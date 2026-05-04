@@ -264,46 +264,21 @@ class DraftController extends AsyncNotifier<DraftState> {
     if (user == null) return;
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
-    final firestore = FirebaseFirestore.instance;
-
-    final projectId = _generateId();
-    final now = DateTime.now();
-
-    // C3.2 AC #3: denormalize lineItemsCount + totalAmount at creation.
-    final totalAmount = items.fold<int>(
-      0,
-      (sum, item) => sum + item.lineTotalInr,
+    final repo = ProjectRepo(
+      firestore: FirebaseFirestore.instance,
+      shopIdProvider: ShopIdProvider(shopId),
     );
-    final projectData = <String, dynamic>{
-      'projectId': projectId,
-      'shopId': shopId,
-      'customerId': user.uid,
-      'customerUid': user.uid,
-      'state': 'draft',
-      'totalAmount': totalAmount,
-      'amountReceivedByShop': 0,
-      'lineItemsCount': items.length,
-      'lineItems': items.map((e) => e.toJson()).toList(),
-      'unreadCountForCustomer': 0,
-      'unreadCountForShopkeeper': 0,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
 
-    await firestore
-        .collection('shops')
-        .doc(shopId)
-        .collection('projects')
-        .doc(projectId)
-        .set(projectData);
+    final projectId = await repo.createDraft(
+      customerUid: user.uid,
+      items: items,
+    );
 
     // P2.1 AC #1: auto-create DecisionCircle when feature flag is enabled.
-    // decisionCircleEnabled is a Remote Config flag (default: true).
-    // Check via FirebaseRemoteConfig.instance.
     final dcEnabled = FirebaseRemoteConfig.instance
         .getBool(FeatureFlags.decisionCircleEnabled);
     if (dcEnabled) {
-      await firestore
+      await FirebaseFirestore.instance
           .collection('shops')
           .doc(shopId)
           .collection('decision_circles')
@@ -330,9 +305,8 @@ class DraftController extends AsyncNotifier<DraftState> {
       customerUid: user.uid,
       state: ProjectState.draft,
       lineItems: items,
-      createdAt: now,
+      createdAt: DateTime.now(),
     );
-
     state = AsyncData(DraftState(project: project, lineItems: items));
   }
 
@@ -341,30 +315,11 @@ class DraftController extends AsyncNotifier<DraftState> {
     List<LineItem> items,
   ) async {
     final shopId = ref.read(shopIdProviderProvider).shopId;
-    final firestore = FirebaseFirestore.instance;
-
-    // Line items are operator-owned per the partition table. However, in the
-    // draft state, the customer is building their list. The security rules
-    // allow customer writes to lineItems when state == 'draft'. We write
-    // directly because ProjectCustomerPatch does not include lineItems
-    // (correct partition discipline). The security rule gates this.
-    //
-    // C3.2 AC #3: recompute lineItemsCount + totalAmount on every edit.
-    final totalAmount = items.fold<int>(
-      0,
-      (sum, item) => sum + item.lineTotalInr,
+    final repo = ProjectRepo(
+      firestore: FirebaseFirestore.instance,
+      shopIdProvider: ShopIdProvider(shopId),
     );
-    await firestore
-        .collection('shops')
-        .doc(shopId)
-        .collection('projects')
-        .doc(projectId)
-        .update({
-      'lineItems': items.map((e) => e.toJson()).toList(),
-      'lineItemsCount': items.length,
-      'totalAmount': totalAmount,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    await repo.applyCustomerDraftLineItemPatch(projectId, items);
 
     final current = state.valueOrNull;
     if (current != null && current.project != null) {
@@ -373,17 +328,14 @@ class DraftController extends AsyncNotifier<DraftState> {
   }
 
   /// C3.2 AC #5: delete the Project document when the last line item is
-  /// removed. The security rule allows customer delete when state == 'draft'.
+  /// removed. Transaction-backed state check ensures only drafts are deleted.
   Future<void> _deleteProject(String projectId) async {
     final shopId = ref.read(shopIdProviderProvider).shopId;
-    final firestore = FirebaseFirestore.instance;
-
-    await firestore
-        .collection('shops')
-        .doc(shopId)
-        .collection('projects')
-        .doc(projectId)
-        .delete();
+    final repo = ProjectRepo(
+      firestore: FirebaseFirestore.instance,
+      shopIdProvider: ShopIdProvider(shopId),
+    );
+    await repo.deleteDraft(projectId);
   }
 
   /// Generate a Firestore-friendly unique ID.
