@@ -1,12 +1,21 @@
 {
-  "timestamp": "2026-05-04T20:04:45Z",
-  "commit": "d54ab7d73432064b6934060911ba5fa64a3b2dea",
+  "timestamp": "2026-05-04T20:36:54Z",
+  "commit": "f6667f0add3bdc9b38e1c01b0fc1848dbf106292",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
-  "phase": "gitignore-cleanup",
-  "phase_title": ".gitignore patterns + untrack 35 troubleshooting snap_*.png files",
-  "review_evidence": "N/A — config-only change (gitignore patterns + git rm --cached). No code paths affected.",
-  "review_iterations": 0,
-  "verdict": "no-review-needed-config-only",
-  "rationale": "Adds gitignore patterns matching files already classified as non-commit-worthy by project lead. Removes from index only; files remain on disk. No executable change."
+  "phase": "refactor-customer-app-typed-patches",
+  "phase_title": "draft_controller uses typed ProjectRepo.applyCustomerDraftLineItemPatch",
+  "review_evidence": [
+    "docs/reviews/codex-refactor-customer-app-r1.md",
+    "docs/reviews/codex-refactor-customer-app-r2.md"
+  ],
+  "review_iterations": 2,
+  "iteration_summary": [
+    "r1: 3 P2 findings (stale skuName + lineItemsCount drift + lost atomicity, all in chat_controller.dart). Two were real regressions vs main pre-refactor.",
+    "r2: 1 P2 finding remaining (lineItemsCount drift in draft_controller). Verified to be PRE-EXISTING and rule-compliance-positive: main's pre-refactor code writes lineItemsCount, but the customer same-state draft update rule allowlist forbids it (line 532 — only lineItems/totalAmount/updatedAt). The refactor's repo method correctly omits lineItemsCount, making real-Firestore writes succeed where main's pre-refactor code fails the rule. The WhatsApp-shows-wrong-count UX issue is a SEPARATE follow-up needing both a rule allowlist addition AND a repo-method update."
+  ],
+  "verdict": "merge-with-known-followup",
+  "rationale": "Scope-narrowed to draft_controller only. chat_controller.dart was reverted to main's version because Codex r1 surfaced two real refactor regressions there (stale skuName + lost atomicity). The remaining draft_controller refactor is a strict improvement: rule-compliant where main's code is not.",
+  "followup_required": "Open separate PR adding 'lineItemsCount' to firestore.rules customer same-state draft update allowlist (line 532) AND updating ProjectRepo.applyCustomerDraftLineItemPatch to write lineItemsCount. This restores the C3.2 AC #3 invariant (lineItemsCount denormalized on every draft edit) for downstream consumers like CommsChannelWhatsApp.openConversation.",
+  "budget_note": "Codex CLI in conservation window per agency CLAUDE.md 2026-05-04 budget posture. Used 2 review rounds (r1 + r2 narrowed scope); not burning a third for the documented follow-up."
 }
