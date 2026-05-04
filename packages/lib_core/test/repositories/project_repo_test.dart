@@ -830,8 +830,8 @@ void main() {
       final data = (await projectsCol.doc(id).get()).data()!;
       expect(data['lineItems'] as List, hasLength(2));
       expect(data['totalAmount'], equals(18000)); // 2×5000 + 8000
-      // lineItemsCount is NOT updated by the patch — remains at create-time value.
-      expect(data['lineItemsCount'], equals(1));
+      // lineItemsCount IS updated by the patch per C3.2 AC #3.
+      expect(data['lineItemsCount'], equals(2));
     });
 
     test('applyCustomerDraftLineItemPatch throws on non-draft (committed)',
