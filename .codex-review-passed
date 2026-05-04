@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-05-04T23:16:56Z",
-  "commit": "856f50d0536d78003a0281864cff85b5048e3125",
+  "timestamp": "2026-05-04T23:46:11Z",
+  "commit": "73c33b55b3eb0f4670ab36ed1f0f9a0944917470",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
-  "phase": "c3.2-lineitems-count-fix",
-  "phase_title": "lineItemsCount kept in sync on draft edits (C3.2 AC#3)",
+  "phase": "legal-docs-marketing-site",
+  "phase_title": "Legal docs v0.1 + marketing-site SVG + gitignore + shopkeeper signing config",
   "review_evidence": [],
   "review_iterations": 0,
   "verdict": "no-codex-needed",
-  "rationale": "Single-field allowlist addition + repo method write + test assertion update. Pre-existing regression with known root cause. No new design decisions."
+  "rationale": "Markdown docs + config changes. No executable or security paths changed."
 }
