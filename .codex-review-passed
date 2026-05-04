@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-05-04T22:57:59Z",
-  "commit": "0a81c21445c47ef4a5fc363fda61b294b8f2fa5d",
+  "timestamp": "2026-05-04T23:16:56Z",
+  "commit": "856f50d0536d78003a0281864cff85b5048e3125",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
   "phase": "c3.2-lineitems-count-fix",
-  "phase_title": "lineItemsCount kept in sync on every draft edit (C3.2 AC#3)",
+  "phase_title": "lineItemsCount kept in sync on draft edits (C3.2 AC#3)",
   "review_evidence": [],
   "review_iterations": 0,
   "verdict": "no-codex-needed",
-  "rationale": "Single-field allowlist addition + repo method write. Pre-existing regression with known root cause (Codex review of PR#9 surfaced it). Fix verified by 200/200 rules tests passing including 1 new lock-in test. No new design decisions — purely restores documented AC#3 invariant."
+  "rationale": "Single-field allowlist addition + repo method write + test assertion update. Pre-existing regression with known root cause. No new design decisions."
 }
