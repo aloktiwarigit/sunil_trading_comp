@@ -1,14 +1,14 @@
 {
-  "timestamp": "2026-05-04T19:18:02Z",
-  "commit": "7c6072e808eeb8cdb286d9ef5ad6780878a17d1a",
+  "timestamp": "2026-05-04T19:29:27Z",
+  "commit": "fae83cc79b1597e8d653b45b620890fbf0973f51",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
-  "phase": "7b",
-  "phase_title": "Remove client-side lastMessagePreview write",
-  "review_evidence": ["docs/reviews/codex-phase-7b-r1.md"],
+  "phase": "7c",
+  "phase_title": "Drop lastMessagePreview/lastMessageAt from operator allowlist (CF-only fields)",
+  "review_evidence": ["docs/reviews/codex-phase-7c-r1.md"],
   "review_iterations": 1,
-  "iteration_summary": ["r1: clean — simple deletion; CF (Phase 7a, deployed + smoke-tested on staging) handles preview server-side."],
+  "iteration_summary": ["r1: clean — consistent removal of project-level last-message fields from operator allowlist."],
   "verdict": "clean",
-  "rebase_note": "Cherry-picked phase-7b's deletion commit onto main (post PR#6 merge of Phase 7a CF).",
-  "staging_verified": "Phase 7a CF deployed to yugma-dukaan-staging on 2026-05-04; smoke test passed (project + thread previews written, unread incremented)."
+  "rebase_note": "Cherry-picked phase-7c commit onto main (post PR#6+#7 merges).",
+  "deploy_status": "Phase 7a CF live on staging; client write removed (Phase 7b merged); rule layer now locks fields to CF-only."
 }
