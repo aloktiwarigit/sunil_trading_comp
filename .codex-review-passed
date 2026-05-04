@@ -1,30 +1,14 @@
 {
-  "timestamp": "2026-05-02T15:45:25Z",
-  "commit": "abb6002f04859859a913b21d9f6e87ef44e20ea7",
+  "timestamp": "2026-05-04T19:18:02Z",
+  "commit": "7c6072e808eeb8cdb286d9ef5ad6780878a17d1a",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
-  "phase": "7a",
-  "phase_title": "updateMessagePreview Cloud Function trigger",
-  "review_evidence": [
-    "docs/reviews/codex-phase-7a-r1.md",
-    "docs/reviews/codex-phase-7a-r2.md",
-    "docs/reviews/codex-phase-7a-r3.md",
-    "docs/reviews/codex-phase-7a-r4.md",
-    "docs/reviews/codex-phase-7a-r5.md",
-    "docs/reviews/codex-phase-7a-r6.md",
-    "docs/reviews/codex-phase-7a-r7.md"
-  ],
-  "review_iterations": 7,
-  "iteration_summary": [
-    "r1: P1 partial chatThread parents + P2 last-message ordering. Switched to batch.update + accepted ordering as best-effort.",
-    "r2: P2 trusted unread routing. authorRole untrusted; switched to authorUid vs thread.customerUid.",
-    "r3: P2 preserve first-message previews + canonical unread allowlist field name.",
-    "r4: P1 cross-customer project-ownership check + P2 actor-specific allowlist split.",
-    "r5: P2 typeof guards on derivePreview.",
-    "r6: P2 reset shopkeeper unread on chat open (pulled into 7a, was originally 7b plan).",
-    "r7: clean — no actionable issues identified."
-  ],
+  "phase": "7b",
+  "phase_title": "Remove client-side lastMessagePreview write",
+  "review_evidence": ["docs/reviews/codex-phase-7b-r1.md"],
+  "review_iterations": 1,
+  "iteration_summary": ["r1: clean — simple deletion; CF (Phase 7a, deployed + smoke-tested on staging) handles preview server-side."],
   "verdict": "clean",
-  "rebase_note": "Branch rebased onto main (post-PR#3+#4+#5 squashes) via cherry-pick of 7 phase-7a work commits. Patches byte-identical to originals reviewed in r1-r7.",
-  "staging_deploy_required": "Yes — Phase 7a CF must be deployed to Firebase staging and smoke-tested BEFORE merging to main, per plan Step 7a.5/7a.6 + the Phase 7 deploy ordering note."
+  "rebase_note": "Cherry-picked phase-7b's deletion commit onto main (post PR#6 merge of Phase 7a CF).",
+  "staging_verified": "Phase 7a CF deployed to yugma-dukaan-staging on 2026-05-04; smoke test passed (project + thread previews written, unread incremented)."
 }
