@@ -526,10 +526,13 @@ service cloud.firestore {
                                 'customerPhone'
                               ])
                               ||
-                              // (b) Draft-only commerce fields: lineItems + totalAmount.
+                              // (b) Draft-only commerce fields: lineItems + lineItemsCount + totalAmount.
+                              // lineItemsCount added per C3.2 AC #3 (denormalized on every draft
+                              // edit so downstream consumers like CommsChannelWhatsApp show the
+                              // correct item count without reading the full lineItems array).
                               (resource.data.state == 'draft'
                                && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                                    'lineItems', 'totalAmount', 'updatedAt'
+                                    'lineItems', 'lineItemsCount', 'totalAmount', 'updatedAt'
                                   ]))
                               ||
                               // (c) Phase 3 COD same-state branch: customer

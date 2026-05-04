@@ -600,6 +600,10 @@ class ProjectRepo {
       final totalAmount = items.fold<int>(0, (s, i) => s + i.lineTotalInr);
       txn.update(ref, <String, dynamic>{
         'lineItems': items.map((e) => e.toJson()).toList(),
+        // C3.2 AC #3: keep denormalized count in sync so downstream
+        // consumers (e.g. CommsChannelWhatsApp.openConversation) can
+        // read item count without fetching the full lineItems array.
+        'lineItemsCount': items.length,
         'totalAmount': totalAmount,
         'updatedAt': FieldValue.serverTimestamp(),
       });

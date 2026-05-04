@@ -1548,6 +1548,28 @@ describe('Cross-tenant integrity (rules.test)', () => {
       );
     });
 
+    test('C3.2 AC#3 — customer can update lineItemsCount on own draft (denormalized count sync)', async () => {
+      // Locks in the firestore.rules branch (b) allowlist addition.
+      // Without lineItemsCount in the allowlist,
+      // ProjectRepo.applyCustomerDraftLineItemPatch fails the rule
+      // and draft edits are rejected entirely.
+      const uid = 'cust-shop_1-uid';
+      const db = ctxAsCustomer('shop_1', uid).firestore();
+      await assertSucceeds(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('projects')
+          .doc('proj-seed')
+          .update({
+            lineItems: [],
+            lineItemsCount: 0,
+            totalAmount: 0,
+            updatedAt: new Date(),
+          }),
+      );
+    });
+
     test('Phase 7a r4 (Codex r4 #2) — customer cannot write unreadCountForShopkeeper (operator-owned counter)', async () => {
       // Pre-r4 the chatThread allowlist was shared by the
       // `customerUid == auth.uid || isShopOperator` predicate, so the
