@@ -89,6 +89,12 @@ coverage/
 # Serena MCP agent cache
 .serena/
 
+# Playwright MCP agent cache
+.playwright-mcp/
+
+# Marketing site review screenshots
+marketing-site-*.png
+
 # -------- Build / runtime scratch --------
 # Firebase emulator + tooling temp dirs (created by `firebase emulators:exec`
 # and child commands when Windows isolates HOME).

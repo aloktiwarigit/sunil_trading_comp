@@ -130,17 +130,35 @@ const occasions = [
 
       <div class="trust-grid">
         <div class="trust-card">
-          <span class="trust-icon">🏛️</span>
+          <span class="trust-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 21L12 11h24l4 10"/>
+              <path d="M6 21h36v19a2 2 0 01-2 2H8a2 2 0 01-2-2V21z"/>
+              <path d="M16 42V31a2 2 0 012-2h12a2 2 0 012 2v11"/>
+            </svg>
+          </span>
           <h3 class="trust-title">{yearsInBusiness} साल का अनुभव</h3>
           <p class="trust-desc">{shop.establishedYear} से हैरिंगटनगंज बाज़ार में — पिता जी के ज़माने से आपकी सेवा में</p>
         </div>
         <div class="trust-card">
-          <span class="trust-icon">🤝</span>
+          <span class="trust-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 23L24 9l18 14"/>
+              <path d="M10 23v17a2 2 0 002 2h24a2 2 0 002-2V23"/>
+              <path d="M18 42V31h12v11"/>
+              <path d="M20 18c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4-4-1.8-4-4z"/>
+            </svg>
+          </span>
           <h3 class="trust-title">पूरे परिवार की पसंद</h3>
           <p class="trust-desc">शादी हो, नया घर हो, या पुरानी अलमारी बदलनी हो — हर ज़रूरत के लिए सही सलाह</p>
         </div>
         <div class="trust-card">
-          <span class="trust-icon">💬</span>
+          <span class="trust-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 8h32a2 2 0 012 2v20a2 2 0 01-2 2H28l-6 8-6-8H8a2 2 0 01-2-2V10a2 2 0 012-2z"/>
+              <path d="M15 23l5 5 13-13"/>
+            </svg>
+          </span>
           <h3 class="trust-title">सीधी बात, सही दाम</h3>
           <p class="trust-desc">कोई छुपी बात नहीं — जो दाम बताएँगे, वही अंतिम। WhatsApp पर भी पूछ सकते हैं</p>
         </div>
@@ -173,7 +191,16 @@ const occasions = [
                   />
                 ) : (
                   <div class="sku-photo-placeholder">
-                    <span class="sku-placeholder-icon">🗄️</span>
+                    <svg class="sku-almirah-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="6" y="4" width="68" height="78" rx="3"/>
+                      <line x1="40" y1="4" x2="40" y2="82"/>
+                      <line x1="6" y1="26" x2="40" y2="26"/>
+                      <line x1="40" y1="26" x2="74" y2="26"/>
+                      <circle cx="33" cy="46" r="3.5"/>
+                      <circle cx="47" cy="46" r="3.5"/>
+                      <line x1="16" y1="82" x2="16" y2="92"/>
+                      <line x1="64" y1="82" x2="64" y2="92"/>
+                    </svg>
                   </div>
                 )}
               </div>
@@ -537,9 +564,20 @@ const occasions = [
   }
 
   .trust-icon {
-    font-size: 2rem;
-    display: block;
-    margin-bottom: var(--s3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(107,52,16,0.08) 0%, rgba(184,134,11,0.10) 100%);
+    margin: 0 auto var(--s4);
+    color: var(--color-primary);
+  }
+
+  .trust-icon svg {
+    width: 30px;
+    height: 30px;
   }
 
   .trust-title {
@@ -604,18 +642,22 @@ const occasions = [
     width: 100%;
     aspect-ratio: 4/3;
     background: linear-gradient(
-      135deg,
-      var(--color-bg-warmer) 0%,
-      var(--color-divider-solid) 100%
+      150deg,
+      #EFE4D0 0%,
+      #E0CFB4 60%,
+      #D4C09A 100%
     );
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .sku-placeholder-icon {
-    font-size: 3rem;
-    opacity: 0.3;
+  .sku-almirah-svg {
+    width: 56px;
+    height: 68px;
+    color: var(--color-primary);
+    opacity: 0.45;
+    stroke-width: 2.2;
   }
 
   .sku-body {
