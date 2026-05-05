@@ -379,7 +379,9 @@ class AppStringsHi extends AppStrings {
 
   @override
   String get opsAppNotAuthorized =>
-      'आप अभी authorized नहीं हैं। Yugma Labs से संपर्क कीजिए।';
+      'आपका account मिल गया — access 1–2 मिनट में तैयार हो जाएगा। '
+      'थोड़ा रुककर दोबारा sign in करें। '
+      'अगर फिर भी नहीं हुआ, Yugma Labs से बात करें।';
 
   // ---- §9 Absence presence ----
 
