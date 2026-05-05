@@ -1,12 +1,11 @@
 {
-  "timestamp": "2026-05-04T23:46:11Z",
-  "commit": "73c33b55b3eb0f4670ab36ed1f0f9a0944917470",
+  "timestamp": "2026-05-05T02:35:58Z",
+  "commit": "2b32c3a44cff8598b42b37d76b780a810c32cf50",
   "reviewer": "codex",
   "reviewer_version": "openai/codex-cli 0.125.0",
-  "phase": "legal-docs-marketing-site",
-  "phase_title": "Legal docs v0.1 + marketing-site SVG + gitignore + shopkeeper signing config",
+  "phase": "operator-auth-ux",
   "review_evidence": [],
   "review_iterations": 0,
   "verdict": "no-codex-needed",
-  "rationale": "Markdown docs + config changes. No executable or security paths changed."
+  "rationale": "String copy + test assertion update + re-provision script. No production security or data paths changed."
 }

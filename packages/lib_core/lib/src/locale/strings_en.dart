@@ -375,7 +375,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get opsAppNotAuthorized =>
-      'You are not yet authorized. Contact Yugma Labs.';
+      'Account recognized — your shopkeeper access is being set up '
+      '(usually within 1–2 minutes). Wait a moment, then sign in again. '
+      'If this continues, contact Yugma Labs.';
 
   // ---- §9 Absence presence ----
 
