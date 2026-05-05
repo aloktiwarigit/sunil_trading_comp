@@ -220,8 +220,13 @@ void main() {
     test('opsAppNotAuthorized already exists and is valid', () {
       const hi = AppStringsHi();
       const en = AppStringsEn();
-      expect(hi.opsAppNotAuthorized, contains('authorized'));
-      expect(en.opsAppNotAuthorized, contains('authorized'));
+      // Updated in Phase 7 post-deploy: message now explains the brief
+      // provisioning window rather than simply saying "not authorized".
+      // Both strings still reference Yugma Labs and are non-empty.
+      expect(hi.opsAppNotAuthorized, isNotEmpty);
+      expect(en.opsAppNotAuthorized, isNotEmpty);
+      expect(hi.opsAppNotAuthorized, contains('Yugma'));
+      expect(en.opsAppNotAuthorized, contains('Yugma'));
     });
 
     test('Hindi todaysTaskMinutes formats correctly', () {
