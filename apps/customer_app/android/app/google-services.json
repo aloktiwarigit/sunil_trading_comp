@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:934939527575:android:d078974109f3774198dcd2",
         "android_client_info": {
-          "package_name": "com.suniltrading.app"
+          "package_name": "ai.yugmalabs.dukaan"
         }
       },
       "oauth_client": [
@@ -45,7 +45,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:934939527575:android:f6700e7b887be9c298dcd2",
         "android_client_info": {
-          "package_name": "com.yugmalabs.customer_app"
+          "package_name": "ai.yugmalabs.dukaan"
         }
       },
       "oauth_client": [
@@ -53,7 +53,7 @@
           "client_id": "934939527575-obm208fd3ti72p9v5klgtj7opniskkv5.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.yugmalabs.customer_app",
+            "package_name": "ai.yugmalabs.dukaan",
             "certificate_hash": "3df23e55392522dfc549d75e69c7c5aec5d2b8fa"
           }
         },
@@ -61,7 +61,7 @@
           "client_id": "934939527575-v6rtmp8vrmg71lh9tp1q9vcneapfvvch.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.yugmalabs.customer_app",
+            "package_name": "ai.yugmalabs.dukaan",
             "certificate_hash": "ca357730b28fa16deab11eec676e1ad19600d1e4"
           }
         },
@@ -97,7 +97,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:934939527575:android:4d1d0fcee98640ae98dcd2",
         "android_client_info": {
-          "package_name": "com.yugmalabs.shopkeeper_app"
+          "package_name": "ai.yugmalabs.dukaan.ops"
         }
       },
       "oauth_client": [

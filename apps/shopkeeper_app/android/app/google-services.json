@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:934939527575:android:f6700e7b887be9c298dcd2",
         "android_client_info": {
-          "package_name": "com.yugmalabs.customer_app"
+          "package_name": "ai.yugmalabs.dukaan"
         }
       },
       "oauth_client": [],
@@ -28,7 +28,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:934939527575:android:4d1d0fcee98640ae98dcd2",
         "android_client_info": {
-          "package_name": "com.yugmalabs.shopkeeper_app"
+          "package_name": "ai.yugmalabs.dukaan.ops"
         }
       },
       "oauth_client": [],
