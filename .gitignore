@@ -113,3 +113,6 @@ snap_*.png
 docs/reviews/.*.log
 docs/reviews/.codex-*.txt
 docs/reviews/.phase-*.log
+
+# Codex review working directory (logcat, XML dumps, temp screens)
+.codex-review/

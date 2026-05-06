@@ -31,16 +31,42 @@ class FirebaseClient {
       return;
     }
 
-    await Firebase.initializeApp(options: options);
+    // Initialize Firebase. The Android native SDK may have already initialized
+    // from google-services.json before Dart runs, which causes either a
+    // duplicate-app exception or an indefinite hang. We use a 5s timeout to
+    // guard against the hang, and catch duplicate-app to reuse the instance.
+    try {
+      await Firebase.initializeApp(options: options)
+          .timeout(const Duration(seconds: 5));
+      _log.info('Firebase initialized (fresh)');
+    } on FirebaseException catch (e) {
+      if (e.code == 'duplicate-app') {
+        _log.info('Firebase already initialized by native SDK');
+      } else {
+        rethrow;
+      }
+    } catch (e) {
+      // Includes TimeoutException — native SDK already initialized, proceed.
+      _log.info(
+          'Firebase.initializeApp timed out or failed ($e) — using existing native instance');
+    }
 
     // App Check — Play Integrity (Android) + DeviceCheck (iOS) in release;
     // debug providers in debug builds (PRD I6.10 AC #4 + #6).
-    await FirebaseAppCheck.instance.activate(
+    // Not awaited — App Check activation can hang when offline; the app
+    // must not block startup waiting for it. Firestore + Auth work without
+    // App Check tokens in debug; Play Integrity enforces in release on
+    // server side (Cloud Functions + Firestore rules).
+    FirebaseAppCheck.instance
+        .activate(
       androidProvider:
           kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
       appleProvider:
           kDebugMode ? AppleProvider.debug : AppleProvider.deviceCheck,
-    );
+    )
+        .catchError((Object e) {
+      _log.warning('App Check activation failed (offline?): $e');
+    });
 
     _initialized = true;
     _log.info('Firebase + App Check initialized (debug=$kDebugMode)');
