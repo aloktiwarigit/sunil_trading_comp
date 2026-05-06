@@ -13,10 +13,11 @@
 // =============================================================================
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:lib_core/src/locale/strings_en.dart';
+import 'package:lib_core/src/locale/strings_hi.dart';
+import 'package:lib_core/src/models/curated_shortlist.dart';
+import 'package:lib_core/src/shop_id_provider.dart';
 import 'package:logging/logging.dart';
-
-import '../models/curated_shortlist.dart';
-import '../shop_id_provider.dart';
 
 /// Normalized exceptions thrown by CuratedShortlistRepo.
 class CuratedShortlistRepoException implements Exception {
@@ -59,13 +60,7 @@ class CuratedShortlistRepo {
     try {
       final snap = await _collection().doc(shortlistId).get();
       if (!snap.exists) return null;
-      final raw = snap.data()!;
-      return CuratedShortlist.fromJson(<String, dynamic>{
-        ...raw,
-        'shortlistId': shortlistId,
-        'createdAt': _normalizeTimestamp(raw['createdAt']),
-        'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-      });
+      return _fromDocumentSnapshot(snap);
     } on FirebaseException catch (e) {
       throw CuratedShortlistRepoException(
         e.code,
@@ -79,30 +74,29 @@ class CuratedShortlistRepo {
   Stream<CuratedShortlist?> watchById(String shortlistId) =>
       _collection().doc(shortlistId).snapshots().map((snap) {
         if (!snap.exists) return null;
-        final raw = snap.data()!;
-        return CuratedShortlist.fromJson(<String, dynamic>{
-          ...raw,
-          'shortlistId': shortlistId,
-          'createdAt': _normalizeTimestamp(raw['createdAt']),
-          'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-        });
+        return _fromDocumentSnapshot(snap);
       });
+
+  /// Stream every active shortlist for the current shop. Used by B1.12
+  /// curation UI so the app consumes the canonical `skuIdsInOrder` field.
+  Stream<List<CuratedShortlist>> watchAllActive() =>
+      _collection().snapshots().map(
+            (snap) => snap.docs
+                .map(_fromQuerySnapshot)
+                .where((shortlist) => shortlist.isActive)
+                .toList(growable: false),
+          );
 
   /// List every active shortlist for the current shop. Used by B1.12
   /// curation UI to render all 6 occasion tabs in one screen.
   /// **Read budget:** up to 6 reads (one per shortlist).
   Future<List<CuratedShortlist>> listAll() async {
     try {
-      final snap = await _collection().where('isActive', isEqualTo: true).get();
-      return snap.docs.map((doc) {
-        final raw = doc.data();
-        return CuratedShortlist.fromJson(<String, dynamic>{
-          ...raw,
-          'shortlistId': doc.id,
-          'createdAt': _normalizeTimestamp(raw['createdAt']),
-          'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-        });
-      }).toList();
+      final snap = await _collection().get();
+      return snap.docs
+          .map(_fromQuerySnapshot)
+          .where((shortlist) => shortlist.isActive)
+          .toList();
     } on FirebaseException catch (e) {
       throw CuratedShortlistRepoException(
         e.code,
@@ -206,6 +200,58 @@ class CuratedShortlistRepo {
   }
 
   /// Normalize Firestore Timestamp → ISO8601.
+  CuratedShortlist _fromDocumentSnapshot(
+    DocumentSnapshot<Map<String, dynamic>> snap,
+  ) {
+    final raw = snap.data()!;
+    final occasionKey =
+        raw['occasion'] as String? ?? raw['occasionTag'] as String? ?? snap.id;
+    return CuratedShortlist.fromJson(<String, dynamic>{
+      ...raw,
+      'shopId': raw['shopId'] ?? _shopIdProvider.shopId,
+      'shortlistId': snap.id,
+      'occasion': occasionKey,
+      'titleDevanagari': raw['titleDevanagari'] ?? _titleHi(occasionKey),
+      'titleEnglish': raw['titleEnglish'] ?? _titleEn(occasionKey),
+      'skuIdsInOrder': raw['skuIdsInOrder'] ?? raw['skuIds'] ?? <String>[],
+      'createdAt': _normalizeTimestamp(raw['createdAt']) ??
+          DateTime.fromMillisecondsSinceEpoch(0).toIso8601String(),
+      'updatedAt': _normalizeTimestamp(raw['updatedAt']),
+      'isActive': raw['isActive'] ?? true,
+    });
+  }
+
+  CuratedShortlist _fromQuerySnapshot(
+    QueryDocumentSnapshot<Map<String, dynamic>> snap,
+  ) =>
+      _fromDocumentSnapshot(snap);
+
+  static String _titleHi(String key) {
+    const strings = AppStringsHi();
+    return switch (key) {
+      'shaadi' => strings.shortlistTitleShaadi,
+      'naya_ghar' => strings.shortlistTitleNayaGhar,
+      'beti_ka_ghar' => strings.shortlistTitleBetiKaGhar,
+      'replacement' => strings.shortlistTitlePuranaBadlne,
+      'budget' => strings.shortlistTitleBudget,
+      'ladies' => strings.shortlistTitleLadies,
+      _ => key,
+    };
+  }
+
+  static String _titleEn(String key) {
+    const strings = AppStringsEn();
+    return switch (key) {
+      'shaadi' => strings.shortlistTitleShaadi,
+      'naya_ghar' => strings.shortlistTitleNayaGhar,
+      'beti_ka_ghar' => strings.shortlistTitleBetiKaGhar,
+      'replacement' => strings.shortlistTitlePuranaBadlne,
+      'budget' => strings.shortlistTitleBudget,
+      'ladies' => strings.shortlistTitleLadies,
+      _ => key,
+    };
+  }
+
   static Object? _normalizeTimestamp(Object? value) {
     if (value == null) return null;
     if (value is Timestamp) return value.toDate().toIso8601String();

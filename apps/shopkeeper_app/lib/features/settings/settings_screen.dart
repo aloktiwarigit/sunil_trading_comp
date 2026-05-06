@@ -19,6 +19,55 @@ import 'package:lib_core/lib_core.dart';
 
 import '../auth/auth_controller.dart';
 
+/// Live settings theme tokens with a binary fallback when the theme doc is
+/// missing or temporarily unreadable.
+final settingsThemeTokensProvider =
+    StreamProvider.autoDispose<ShopThemeTokens>((ref) async* {
+  final shopId = ref.watch(shopIdProviderProvider).shopId;
+  final firestore = ref.watch(firestoreProvider);
+  final fallback = ShopThemeTokens.fallbackForShopId(shopId);
+
+  try {
+    await for (final snapshot in firestore
+        .collection('shops')
+        .doc(shopId)
+        .collection('theme')
+        .doc('current')
+        .snapshots()) {
+      try {
+        yield _themeTokensFromSnapshot(snapshot, fallback);
+      } catch (_) {
+        yield fallback;
+      }
+    }
+  } catch (_) {
+    yield fallback;
+  }
+});
+
+ShopThemeTokens _themeTokensFromSnapshot(
+  DocumentSnapshot<Map<String, dynamic>> snapshot,
+  ShopThemeTokens fallback,
+) {
+  if (!snapshot.exists || snapshot.data() == null) {
+    return fallback;
+  }
+
+  final raw = snapshot.data()!;
+  return ShopThemeTokens.fromJson(<String, dynamic>{
+    ...fallback.toJson(),
+    ...raw,
+    'shopId': raw['shopId'] ?? fallback.shopId,
+    'updatedAt': _normalizeTimestamp(raw['updatedAt'] ?? fallback.updatedAt),
+  });
+}
+
+Object? _normalizeTimestamp(Object? value) {
+  if (value is Timestamp) return value.toDate().toIso8601String();
+  if (value is DateTime) return value.toIso8601String();
+  return value;
+}
+
 /// S4.12 — Settings screen (bhaiya only).
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -62,6 +111,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final shopId = ref.read(shopIdProviderProvider).shopId;
+    final firestore = ref.watch(firestoreProvider);
+    final themeTokensAsync = ref.watch(settingsThemeTokensProvider);
     final strings = _strings;
 
     return Scaffold(
@@ -77,30 +128,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('shops')
-            .doc(shopId)
-            .collection('theme')
-            .doc('current')
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData || !snapshot.data!.exists) {
-            return Center(
-              child: CircularProgressIndicator(color: YugmaColors.primary),
-            );
-          }
-
-          final raw = snapshot.data!.data()!;
-          // Normalize updatedAt timestamp
-          if (raw['updatedAt'] is Timestamp) {
-            raw['updatedAt'] =
-                (raw['updatedAt'] as Timestamp).toDate().toIso8601String();
-          }
-          final tokens = ShopThemeTokens.fromJson(raw);
+      body: themeTokensAsync.when(
+        loading: () => Center(
+          child: CircularProgressIndicator(color: YugmaColors.primary),
+        ),
+        error: (_, __) {
+          final fallback = ShopThemeTokens.fallbackForShopId(shopId);
+          _populateFromTokens(fallback);
+          return _buildSettings(
+            context,
+            fallback,
+            shopId,
+            strings,
+            firestore,
+          );
+        },
+        data: (tokens) {
           _populateFromTokens(tokens);
-
-          return _buildSettings(context, tokens, shopId, strings);
+          return _buildSettings(
+            context,
+            tokens,
+            shopId,
+            strings,
+            firestore,
+          );
         },
       ),
     );
@@ -111,6 +162,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ShopThemeTokens tokens,
     String shopId,
     AppStrings strings,
+    FirebaseFirestore firestore,
   ) {
     return ListView(
       padding: const EdgeInsets.all(YugmaSpacing.s4),
@@ -144,14 +196,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _actionTile(
           icon: Icons.palette,
           label: strings.settingsColorPicker,
-          onTap: () => _showColorPicker(context, tokens, shopId),
+          onTap: () => _showColorPicker(context, tokens, shopId, firestore),
         ),
         const SizedBox(height: YugmaSpacing.s2),
         // D-10: Face photo upload tile
         _actionTile(
           icon: Icons.face,
           label: strings.settingsFaceUpload,
-          onTap: () => _pickAndUploadFace(shopId),
+          onTap: () => _pickAndUploadFace(shopId, firestore),
         ),
         const SizedBox(height: YugmaSpacing.s4),
 
@@ -177,7 +229,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         // ---- Section 4: Operators ----
         _sectionHeader(strings.settingsOperators),
         const SizedBox(height: YugmaSpacing.s2),
-        _operatorsSection(shopId, strings),
+        _operatorsSection(firestore, shopId, strings),
         const SizedBox(height: YugmaSpacing.s4),
 
         // ---- S4.19: Shop closure option ----
@@ -196,7 +248,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           height: YugmaSpacing.s12,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _saving ? null : () => _save(tokens, shopId),
+            onPressed: _saving ? null : () => _save(tokens, shopId, firestore),
             style: ElevatedButton.styleFrom(
               backgroundColor: YugmaColors.primary,
               foregroundColor: YugmaColors.textOnPrimary,
@@ -322,11 +374,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _operatorsSection(String shopId, AppStrings strings) {
+  Widget _operatorsSection(
+    FirebaseFirestore firestore,
+    String shopId,
+    AppStrings strings,
+  ) {
     final currentUid =
         ref.read(opsAuthControllerProvider).valueOrNull?.user?.uid;
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
+      stream: firestore
           .collection('shops')
           .doc(shopId)
           .collection('operators')
@@ -388,7 +444,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     // firestore.rules)
                     if (!isSelf)
                       IconButton(
-                        onPressed: () => _removeOperator(shopId, doc.id),
+                        onPressed: () =>
+                            _removeOperator(shopId, doc.id, firestore),
                         icon: Icon(Icons.close,
                             color: YugmaColors.textMuted, size: 18),
                         tooltip: strings.settingsRemoveOperator,
@@ -404,7 +461,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _actionTile(
               icon: Icons.person_add,
               label: strings.settingsAddOperator,
-              onTap: () => _addOperator(shopId),
+              onTap: () => _addOperator(shopId, firestore),
             ),
           ],
         );
@@ -417,6 +474,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     BuildContext context,
     ShopThemeTokens tokens,
     String shopId,
+    FirebaseFirestore firestore,
   ) {
     final currentHex = tokens.primaryColorHex;
     Color pickerColor =
@@ -444,7 +502,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onPressed: () async {
               final hexString =
                   '#${pickerColor.value.toRadixString(16).substring(2).toUpperCase()}';
-              await FirebaseFirestore.instance
+              await firestore
                   .collection('shops')
                   .doc(shopId)
                   .collection('theme')
@@ -469,7 +527,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   // ---- D-10: Face photo upload ----
-  Future<void> _pickAndUploadFace(String shopId) async {
+  Future<void> _pickAndUploadFace(
+    String shopId,
+    FirebaseFirestore firestore,
+  ) async {
     final picker = ImagePicker();
     final xFile = await picker.pickImage(
       source: ImageSource.camera,
@@ -485,7 +546,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await storageRef.putData(bytes);
     final downloadUrl = await storageRef.getDownloadURL();
 
-    await FirebaseFirestore.instance
+    await firestore
         .collection('shops')
         .doc(shopId)
         .collection('theme')
@@ -505,7 +566,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // ---- D-10: Add operator ----
   // SK006 fix: use a proper Firebase UID-based docId (email serves as lookup
   // context, not docId). SK007 fix: add role dropdown (beta/munshi).
-  Future<void> _addOperator(String shopId) async {
+  Future<void> _addOperator(
+    String shopId,
+    FirebaseFirestore firestore,
+  ) async {
     final nameController = TextEditingController();
     final emailController = TextEditingController();
     var selectedRole = 'beta'; // Default to beta (nephew) per playbook
@@ -587,7 +651,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       // Function will create a proper doc keyed by their Firebase UID.
       // This pre-registration doc serves as an invitation marker.
       final operatorId = 'pending_${DateTime.now().millisecondsSinceEpoch}';
-      await FirebaseFirestore.instance
+      await firestore
           .collection('shops')
           .doc(shopId)
           .collection('operators')
@@ -607,7 +671,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ---- D-10: Remove operator ----
   // SK008 fix: add confirmation dialog before destructive action.
-  Future<void> _removeOperator(String shopId, String operatorId) async {
+  Future<void> _removeOperator(
+    String shopId,
+    String operatorId,
+    FirebaseFirestore firestore,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -639,7 +707,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirmed != true) return;
 
-    await FirebaseFirestore.instance
+    await firestore
         .collection('shops')
         .doc(shopId)
         .collection('operators')
@@ -647,12 +715,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .delete();
   }
 
-  Future<void> _save(ShopThemeTokens current, String shopId) async {
+  Future<void> _save(
+    ShopThemeTokens current,
+    String shopId,
+    FirebaseFirestore firestore,
+  ) async {
     setState(() => _saving = true);
 
     try {
       // AC #2: update Firestore + bump version
-      await FirebaseFirestore.instance
+      await firestore
           .collection('shops')
           .doc(shopId)
           .collection('theme')

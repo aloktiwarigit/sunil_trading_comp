@@ -15,7 +15,6 @@
 //   - Indian number formatting for prices
 // =============================================================================
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,33 +24,12 @@ import 'package:lib_core/lib_core.dart';
 final inventoryListProvider =
     StreamProvider.autoDispose<List<InventorySku>>((ref) {
   final shopIdProvider = ref.watch(shopIdProviderProvider);
-  final firestore = FirebaseFirestore.instance;
-
-  return firestore
-      .collection('shops')
-      .doc(shopIdProvider.shopId)
-      .collection('inventory')
-      .where('isActive', isEqualTo: true)
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) {
-            final raw = doc.data();
-            return InventorySku.fromJson(<String, dynamic>{
-              ...raw,
-              'skuId': doc.id,
-              'createdAt': _normalizeTimestamp(raw['createdAt']),
-              'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-            });
-          }).toList());
+  final repo = InventorySkuRepo(
+    firestore: ref.watch(firestoreProvider),
+    shopIdProvider: shopIdProvider,
+  );
+  return repo.watchActiveNewestFirst();
 });
-
-/// Normalize Firestore Timestamp to ISO8601 string for Freezed parsing.
-Object? _normalizeTimestamp(Object? value) {
-  if (value == null) return null;
-  if (value is Timestamp) return value.toDate().toIso8601String();
-  if (value is DateTime) return value.toIso8601String();
-  return value;
-}
 
 /// The inventory list screen — shows all active SKUs with a + FAB.
 class InventoryListScreen extends ConsumerStatefulWidget {
@@ -101,20 +79,7 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
       ),
       body: inventoryAsync.when(
         loading: () => const YugmaListSkeleton(),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(YugmaSpacing.s4),
-            child: Text(
-              error.toString(),
-              style: TextStyle(
-                fontFamily: YugmaFonts.enBody,
-                fontSize: YugmaTypeScale.body,
-                color: YugmaColors.error,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
+        error: (_, __) => _InventoryErrorState(strings: strings),
         data: (skus) {
           if (skus.isEmpty) {
             return Center(
@@ -230,6 +195,42 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _InventoryErrorState extends StatelessWidget {
+  const _InventoryErrorState({required this.strings});
+
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(YugmaSpacing.s6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.warning_amber_rounded,
+              color: YugmaColors.error,
+              size: 40,
+            ),
+            const SizedBox(height: YugmaSpacing.s3),
+            Text(
+              strings.inventoryLoadError,
+              style: TextStyle(
+                fontFamily: YugmaFonts.devaBody,
+                fontSize: YugmaTypeScale.body,
+                color: YugmaColors.textPrimary,
+                height: YugmaLineHeights.normal,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

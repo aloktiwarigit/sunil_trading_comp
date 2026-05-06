@@ -28,6 +28,7 @@ class GreetingManagementScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shopId = ref.read(shopIdProviderProvider).shopId;
+    final firestore = ref.watch(firestoreProvider);
 
     return Scaffold(
       backgroundColor: YugmaColors.background,
@@ -43,7 +44,7 @@ class GreetingManagementScreen extends ConsumerWidget {
         ),
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
+        stream: firestore
             .collection('shops')
             .doc(shopId)
             .collection('theme')
@@ -112,6 +113,8 @@ class GreetingManagementScreen extends ConsumerWidget {
                   _GreetingPlaybackCard(
                     shopId: shopId,
                     voiceNoteId: currentVoiceNoteId,
+                    firestore: firestore,
+                    voiceNoteRepo: ref.watch(voiceNoteRepoProvider),
                   ),
                 ],
 
@@ -124,6 +127,7 @@ class GreetingManagementScreen extends ConsumerWidget {
                     child: OutlinedButton(
                       onPressed: () => _confirmReset(
                         context,
+                        firestore,
                         shopId,
                         version,
                       ),
@@ -154,6 +158,7 @@ class GreetingManagementScreen extends ConsumerWidget {
                     onPressed: () => _showRecorder(
                       context,
                       ref,
+                      firestore,
                       shopId,
                       version,
                     ),
@@ -184,6 +189,7 @@ class GreetingManagementScreen extends ConsumerWidget {
   /// B-11 AC #7: confirm and reset greeting voice note to default (empty).
   void _confirmReset(
     BuildContext context,
+    FirebaseFirestore firestore,
     String shopId,
     int currentVersion,
   ) {
@@ -216,7 +222,7 @@ class GreetingManagementScreen extends ConsumerWidget {
             onPressed: () async {
               Navigator.of(ctx).pop();
               try {
-                await FirebaseFirestore.instance
+                await firestore
                     .collection('shops')
                     .doc(shopId)
                     .collection('theme')
@@ -258,6 +264,7 @@ class GreetingManagementScreen extends ConsumerWidget {
   void _showRecorder(
     BuildContext context,
     WidgetRef ref,
+    FirebaseFirestore firestore,
     String shopId,
     int currentVersion,
   ) {
@@ -292,10 +299,7 @@ class GreetingManagementScreen extends ConsumerWidget {
             );
 
             // Create VoiceNote doc
-            final vnRepo = VoiceNoteRepo(
-              firestore: FirebaseFirestore.instance,
-              shopIdProvider: ShopIdProvider(shopId),
-            );
+            final vnRepo = ref.read(voiceNoteRepoProvider);
             await vnRepo.create(VoiceNote(
               voiceNoteId: voiceNoteId,
               shopId: shopId,
@@ -310,7 +314,7 @@ class GreetingManagementScreen extends ConsumerWidget {
             ));
 
             // AC #2+3: Update ShopThemeTokens with new voice note ID + bump version
-            await FirebaseFirestore.instance
+            await firestore
                 .collection('shops')
                 .doc(shopId)
                 .collection('theme')
@@ -349,10 +353,14 @@ class _GreetingPlaybackCard extends StatefulWidget {
   const _GreetingPlaybackCard({
     required this.shopId,
     required this.voiceNoteId,
+    required this.firestore,
+    required this.voiceNoteRepo,
   });
 
   final String shopId;
   final String voiceNoteId;
+  final FirebaseFirestore firestore;
+  final VoiceNoteRepo voiceNoteRepo;
 
   @override
   State<_GreetingPlaybackCard> createState() => _GreetingPlaybackCardState();
@@ -385,7 +393,7 @@ class _GreetingPlaybackCardState extends State<_GreetingPlaybackCard> {
 
     try {
       // Try to read duration from the theme doc (stored since B-11)
-      final themeDoc = await FirebaseFirestore.instance
+      final themeDoc = await widget.firestore
           .collection('shops')
           .doc(widget.shopId)
           .collection('theme')
@@ -403,17 +411,11 @@ class _GreetingPlaybackCardState extends State<_GreetingPlaybackCard> {
         return;
       }
 
-      // Fallback: read from the VoiceNote doc
-      final vnDoc = await FirebaseFirestore.instance
-          .collection('shops')
-          .doc(widget.shopId)
-          .collection('voice_notes')
-          .doc(widget.voiceNoteId)
-          .get();
+      // Fallback: read from the canonical VoiceNote metadata repo.
+      final voiceNote = await widget.voiceNoteRepo.getById(widget.voiceNoteId);
 
       setState(() {
-        _durationSeconds =
-            (vnDoc.data()?['durationSeconds'] as num?)?.toInt() ?? 10;
+        _durationSeconds = voiceNote?.durationSeconds ?? 10;
         _loading = false;
       });
     } catch (e) {

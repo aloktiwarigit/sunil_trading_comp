@@ -64,6 +64,7 @@ void main() {
       expect(hi.validationFloorExceedsBase, isNotEmpty);
       expect(hi.validationDimensionPositive, isNotEmpty);
       expect(hi.inventoryEmpty, isNotEmpty);
+      expect(hi.inventoryLoadError, isNotEmpty);
     });
 
     test('inventoryTitle is domain-grounded Hindi', () {
@@ -100,6 +101,7 @@ void main() {
       expect(en.validationFloorExceedsBase, isNotEmpty);
       expect(en.validationDimensionPositive, isNotEmpty);
       expect(en.inventoryEmpty, isNotEmpty);
+      expect(en.inventoryLoadError, isNotEmpty);
     });
 
     test('inventoryTitle is English', () {
@@ -133,6 +135,7 @@ void main() {
       hi.validationFloorExceedsBase,
       hi.validationDimensionPositive,
       hi.inventoryEmpty,
+      hi.inventoryLoadError,
     ];
 
     final enStrings = [
@@ -157,6 +160,7 @@ void main() {
       en.validationFloorExceedsBase,
       en.validationDimensionPositive,
       en.inventoryEmpty,
+      en.inventoryLoadError,
     ];
 
     test('no forbidden udhaar vocabulary in inventory strings', () {
@@ -752,6 +756,8 @@ void main() {
       expect(en.skuSaveButton.isNotEmpty, isTrue);
       expect(hi.inventoryEmpty.isNotEmpty, isTrue);
       expect(en.inventoryEmpty.isNotEmpty, isTrue);
+      expect(hi.inventoryLoadError.isNotEmpty, isTrue);
+      expect(en.inventoryLoadError.isNotEmpty, isTrue);
     });
   });
 }

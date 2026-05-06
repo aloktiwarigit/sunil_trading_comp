@@ -955,12 +955,7 @@ class ProjectDetailScreen extends ConsumerWidget {
 
               Navigator.of(ctx).pop();
 
-              final repo = UdhaarLedgerRepo(
-                firestore: FirebaseFirestore.instance,
-                shopIdProvider: ShopIdProvider(
-                  ref.read(shopIdProviderProvider).shopId,
-                ),
-              );
+              final repo = ref.read(udhaarLedgerRepoProvider);
 
               try {
                 await repo.createLedger(
@@ -1060,12 +1055,7 @@ class ProjectDetailScreen extends ConsumerWidget {
 
                 Navigator.of(ctx).pop();
 
-                final repo = UdhaarLedgerRepo(
-                  firestore: FirebaseFirestore.instance,
-                  shopIdProvider: ShopIdProvider(
-                    ref.read(shopIdProviderProvider).shopId,
-                  ),
-                );
+                final repo = ref.read(udhaarLedgerRepoProvider);
 
                 try {
                   await repo.recordPayment(

@@ -11,7 +11,6 @@
 // AC #8: badge showing count per tab
 // =============================================================================
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
@@ -23,6 +22,7 @@ const _occasionKeys = <String>[
   'beti_ka_ghar',
   'replacement',
   'budget',
+  'ladies',
 ];
 
 /// D-2: Resolve occasion label from AppStrings.
@@ -32,60 +32,42 @@ String _occasionLabel(String key, AppStrings strings) => switch (key) {
       'beti_ka_ghar' => strings.shortlistTitleBetiKaGhar,
       'replacement' => strings.shortlistTitlePuranaBadlne,
       'budget' => strings.shortlistTitleBudget,
+      'ladies' => strings.shortlistTitleLadies,
       _ => key,
     };
 
-/// Provider for all shortlists in the shop.
-final shortlistsProvider =
-    StreamProvider.autoDispose<Map<String, List<String>>>((ref) {
-  final firestore = FirebaseFirestore.instance;
-  final shopId = ref.read(shopIdProviderProvider).shopId;
+String _occasionEnglishLabel(String key) {
+  const strings = AppStringsEn();
+  return _occasionLabel(key, strings);
+}
 
-  return firestore
-      .collection('shops')
-      .doc(shopId)
-      .collection('curatedShortlists')
-      .snapshots()
-      .map((snap) {
-    final result = <String, List<String>>{};
-    for (final doc in snap.docs) {
-      final skuIds = List<String>.from(
-        doc.data()['skuIds'] as List? ?? <String>[],
+ShortlistOccasion _occasionFromKey(String key) => switch (key) {
+      'shaadi' => ShortlistOccasion.shaadi,
+      'naya_ghar' => ShortlistOccasion.nayaGhar,
+      'beti_ka_ghar' => ShortlistOccasion.betiKaGhar,
+      'replacement' => ShortlistOccasion.replacement,
+      'budget' => ShortlistOccasion.budget,
+      'ladies' => ShortlistOccasion.ladies,
+      _ => throw ArgumentError.value(key, 'key', 'Unknown occasion key'),
+    };
+
+/// Provider for canonical active shortlists in the shop.
+final shortlistsProvider =
+    StreamProvider.autoDispose<Map<String, CuratedShortlist>>((ref) {
+  final repo = ref.watch(curatedShortlistRepoProvider);
+  return repo.watchAllActive().map(
+        (shortlists) => <String, CuratedShortlist>{
+          for (final shortlist in shortlists) shortlist.shortlistId: shortlist,
+        },
       );
-      result[doc.id] = skuIds;
-    }
-    return result;
-  });
 });
 
 /// Provider for all inventory SKUs (for the "add" section).
 final allInventoryProvider =
     StreamProvider.autoDispose<List<InventorySku>>((ref) {
-  final firestore = FirebaseFirestore.instance;
-  final shopId = ref.read(shopIdProviderProvider).shopId;
-
-  return firestore
-      .collection('shops')
-      .doc(shopId)
-      .collection('inventory')
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) {
-            final raw = doc.data();
-            return InventorySku.fromJson(<String, dynamic>{
-              ...raw,
-              'skuId': doc.id,
-              'createdAt': _normalizeTimestamp(raw['createdAt']),
-              'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-            });
-          }).toList());
+  final repo = ref.watch(inventorySkuRepoProvider);
+  return repo.watchActiveNewestFirst();
 });
-
-Object? _normalizeTimestamp(Object? value) {
-  if (value == null) return null;
-  if (value is Timestamp) return value.toDate().toIso8601String();
-  if (value is DateTime) return value.toIso8601String();
-  return value;
-}
 
 /// B1.12 — Curation screen.
 class CurationScreen extends ConsumerStatefulWidget {
@@ -113,7 +95,7 @@ class _CurationScreenState extends ConsumerState<CurationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final strings = const AppStringsHi();
+    const strings = AppStringsHi();
     final shortlistsAsync = ref.watch(shortlistsProvider);
     final inventoryAsync = ref.watch(allInventoryProvider);
 
@@ -142,7 +124,8 @@ class _CurationScreenState extends ConsumerState<CurationScreen>
             fontWeight: FontWeight.w600,
           ),
           tabs: _occasionKeys.map((key) {
-            final count = shortlistsAsync.valueOrNull?[key]?.length ?? 0;
+            final count =
+                shortlistsAsync.valueOrNull?[key]?.skuIdsInOrder.length ?? 0;
             return Tab(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -186,7 +169,8 @@ class _CurationScreenState extends ConsumerState<CurationScreen>
           return TabBarView(
             controller: _tabController,
             children: _occasionKeys.map((occasionTag) {
-              final skuIds = shortlists[occasionTag] ?? <String>[];
+              final skuIds =
+                  shortlists[occasionTag]?.skuIdsInOrder ?? <String>[];
               return _OccasionTab(
                 occasionTag: occasionTag,
                 skuIds: skuIds,
@@ -239,12 +223,12 @@ class _OccasionTab extends ConsumerWidget {
               : ReorderableListView.builder(
                   padding: const EdgeInsets.all(YugmaSpacing.s2),
                   itemCount: skuIds.length,
-                  onReorder: (oldIndex, newIndex) {
+                  onReorder: (oldIndex, newIndex) async {
                     final updated = List<String>.from(skuIds);
                     if (newIndex > oldIndex) newIndex--;
                     final item = updated.removeAt(oldIndex);
                     updated.insert(newIndex, item);
-                    _saveOrder(ref, updated);
+                    await _saveOrder(ref, updated);
                   },
                   itemBuilder: (ctx, i) {
                     final sku = allInventory
@@ -261,9 +245,9 @@ class _OccasionTab extends ConsumerWidget {
                             color: YugmaColors.commit),
                       ),
                       // AC #5: long-press or swipe to remove
-                      onDismissed: (_) {
+                      onDismissed: (_) async {
                         final updated = List<String>.from(skuIds)..removeAt(i);
-                        _saveOrder(ref, updated);
+                        await _saveOrder(ref, updated);
                       },
                       child: Container(
                         margin: const EdgeInsets.only(bottom: YugmaSpacing.s1),
@@ -306,7 +290,8 @@ class _OccasionTab extends ConsumerWidget {
                 ),
         ),
         // AC #4: "Add from inventory" horizontal scroll
-        if (available.isNotEmpty)
+        if (available.isNotEmpty &&
+            skuIds.length < CuratedShortlistRepo.finiteCap)
           Container(
             height: 80,
             decoration: BoxDecoration(
@@ -324,9 +309,9 @@ class _OccasionTab extends ConsumerWidget {
               itemBuilder: (ctx, i) {
                 final sku = available[i];
                 return InkWell(
-                  onTap: () {
+                  onTap: () async {
                     final updated = List<String>.from(skuIds)..add(sku.skuId);
-                    _saveOrder(ref, updated);
+                    await _saveOrder(ref, updated);
                   },
                   borderRadius: BorderRadius.circular(YugmaRadius.md),
                   child: Container(
@@ -369,17 +354,26 @@ class _OccasionTab extends ConsumerWidget {
   }
 
   /// AC #7: auto-save on every change.
-  void _saveOrder(WidgetRef ref, List<String> updatedSkuIds) {
+  Future<void> _saveOrder(WidgetRef ref, List<String> updatedSkuIds) async {
     final shopId = ref.read(shopIdProviderProvider).shopId;
-    FirebaseFirestore.instance
-        .collection('shops')
-        .doc(shopId)
-        .collection('curatedShortlists')
-        .doc(occasionTag)
-        .set(<String, dynamic>{
-      'occasionTag': occasionTag,
-      'skuIds': updatedSkuIds,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    final repo = ref.read(curatedShortlistRepoProvider);
+    final existing = ref.read(shortlistsProvider).valueOrNull?[occasionTag];
+    final now = DateTime.now();
+    const strings = AppStringsHi();
+    final shortlist = existing ??
+        CuratedShortlist(
+          shortlistId: occasionTag,
+          shopId: shopId,
+          occasion: _occasionFromKey(occasionTag),
+          titleDevanagari: _occasionLabel(occasionTag, strings),
+          titleEnglish: _occasionEnglishLabel(occasionTag),
+          createdAt: now,
+        );
+    await repo.upsert(
+      shortlist.copyWith(
+        skuIdsInOrder: updatedSkuIds,
+        updatedAt: now,
+      ),
+    );
   }
 }

@@ -360,14 +360,22 @@ const occasions = [
   .hero-bg-pattern {
     position: absolute;
     inset: 0;
-    opacity: 0.04;
-    background-image: repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 20px,
-      rgba(255,255,255,0.1) 20px,
-      rgba(255,255,255,0.1) 21px
-    );
+    opacity: 1;
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 18px,
+        rgba(255,255,255,0.03) 18px,
+        rgba(255,255,255,0.03) 19px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 36px,
+        rgba(255,255,255,0.015) 36px,
+        rgba(255,255,255,0.015) 37px
+      );
     pointer-events: none;
   }
 
@@ -413,10 +421,10 @@ const occasions = [
 
   .hero-photo-ring {
     position: absolute;
-    inset: -6px;
+    inset: -8px;
     border-radius: 50%;
-    border: 2px solid var(--color-accent-glow);
-    opacity: 0.4;
+    border: 3px solid var(--color-accent-glow);
+    opacity: 0.75;
     pointer-events: none;
   }
 
@@ -785,7 +793,7 @@ const occasions = [
   .stat-number {
     display: block;
     font-family: var(--font-mono);
-    font-size: 1.5rem;
+    font-size: 2rem;
     font-weight: 700;
     color: var(--color-primary);
     margin-bottom: var(--s1);

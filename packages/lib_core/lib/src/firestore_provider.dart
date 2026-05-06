@@ -19,9 +19,12 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'repositories/project_repo.dart';
-import 'shop_id_provider.dart';
+import 'package:lib_core/src/repositories/curated_shortlist_repo.dart';
+import 'package:lib_core/src/repositories/inventory_sku_repo.dart';
+import 'package:lib_core/src/repositories/project_repo.dart';
+import 'package:lib_core/src/repositories/udhaar_ledger_repo.dart';
+import 'package:lib_core/src/repositories/voice_note_repo.dart';
+import 'package:lib_core/src/shop_id_provider.dart';
 
 /// Riverpod provider for the active FirebaseFirestore instance.
 ///
@@ -39,6 +42,38 @@ final firestoreProvider = Provider<FirebaseFirestore>(
 /// constructed by this provider then reads/writes through the fake.
 final projectRepoProvider = Provider<ProjectRepo>((ref) {
   return ProjectRepo(
+    firestore: ref.watch(firestoreProvider),
+    shopIdProvider: ref.watch(shopIdProviderProvider),
+  );
+});
+
+/// Riverpod provider for InventorySkuRepo wired to active firestore + shop ID.
+final inventorySkuRepoProvider = Provider<InventorySkuRepo>((ref) {
+  return InventorySkuRepo(
+    firestore: ref.watch(firestoreProvider),
+    shopIdProvider: ref.watch(shopIdProviderProvider),
+  );
+});
+
+/// Riverpod provider for CuratedShortlistRepo wired to active firestore.
+final curatedShortlistRepoProvider = Provider<CuratedShortlistRepo>((ref) {
+  return CuratedShortlistRepo(
+    firestore: ref.watch(firestoreProvider),
+    shopIdProvider: ref.watch(shopIdProviderProvider),
+  );
+});
+
+/// Riverpod provider for UdhaarLedgerRepo wired to active firestore.
+final udhaarLedgerRepoProvider = Provider<UdhaarLedgerRepo>((ref) {
+  return UdhaarLedgerRepo(
+    firestore: ref.watch(firestoreProvider),
+    shopIdProvider: ref.watch(shopIdProviderProvider),
+  );
+});
+
+/// Riverpod provider for VoiceNoteRepo wired to active firestore.
+final voiceNoteRepoProvider = Provider<VoiceNoteRepo>((ref) {
+  return VoiceNoteRepo(
     firestore: ref.watch(firestoreProvider),
     shopIdProvider: ref.watch(shopIdProviderProvider),
   );

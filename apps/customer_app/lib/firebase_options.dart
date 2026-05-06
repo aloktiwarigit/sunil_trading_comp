@@ -50,11 +50,12 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyD9ISAvBP2PVJVSu9ggtDLeYw78gao7L_8',
-    appId: '1:934939527575:android:f6700e7b887be9c298dcd2',
-    messagingSenderId: '934939527575',
-    projectId: 'yugma-dukaan-dev',
-    storageBucket: 'yugma-dukaan-dev.firebasestorage.app',
+    apiKey: 'AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk',
+    appId: '1:1066843618613:android:8ccf1b6e793194e927e07c',
+    messagingSenderId: '1066843618613',
+    projectId: 'yugma-dukaan-prod',
+    storageBucket: 'yugma-dukaan-prod.firebasestorage.app',
+    androidClientId: '1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

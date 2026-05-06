@@ -1,45 +1,65 @@
 {
   "project_info": {
-    "project_number": "934939527575",
-    "project_id": "yugma-dukaan-dev",
-    "storage_bucket": "yugma-dukaan-dev.firebasestorage.app"
+    "project_number": "1066843618613",
+    "project_id": "yugma-dukaan-prod",
+    "storage_bucket": "yugma-dukaan-prod.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:934939527575:android:f6700e7b887be9c298dcd2",
+        "mobilesdk_app_id": "1:1066843618613:android:8ccf1b6e793194e927e07c",
         "android_client_info": {
-          "package_name": "com.yugmalabs.customer_app"
+          "package_name": "ai.yugmalabs.dukaan"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyD9ISAvBP2PVJVSu9ggtDLeYw78gao7L_8"
+          "current_key": "AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:934939527575:android:4d1d0fcee98640ae98dcd2",
+        "mobilesdk_app_id": "1:1066843618613:android:070562deae6db91c27e07c",
         "android_client_info": {
-          "package_name": "com.yugmalabs.shopkeeper_app"
+          "package_name": "ai.yugmalabs.dukaan.ops"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyD9ISAvBP2PVJVSu9ggtDLeYw78gao7L_8"
+          "current_key": "AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

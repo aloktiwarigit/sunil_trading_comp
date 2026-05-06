@@ -12,7 +12,6 @@
 // Edge #3: beta role → tab hidden (handled by router/dashboard)
 // =============================================================================
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +21,7 @@ import 'package:lib_core/lib_core.dart';
 /// Falls back to the raw customerId if no project is found.
 final udhaarCustomerNameProvider = FutureProvider.autoDispose
     .family<String, UdhaarLedger>((ref, ledger) async {
-  final firestore = FirebaseFirestore.instance;
+  final firestore = ref.watch(firestoreProvider);
   final shopId = ref.read(shopIdProviderProvider).shopId;
 
   // Look up the project that references this udhaar ledger.
@@ -44,22 +43,8 @@ final udhaarCustomerNameProvider = FutureProvider.autoDispose
 /// Provider for all udhaar ledgers in the shop, sorted by runningBalance desc.
 final udhaarLedgersProvider =
     StreamProvider.autoDispose<List<UdhaarLedger>>((ref) {
-  final firestore = FirebaseFirestore.instance;
-  final shopId = ref.read(shopIdProviderProvider).shopId;
-
-  return firestore
-      .collection('shops')
-      .doc(shopId)
-      .collection('udhaarLedger')
-      .orderBy('runningBalance', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) {
-            final raw = doc.data();
-            return UdhaarLedger.fromJson(<String, dynamic>{
-              ...raw,
-              'ledgerId': doc.id,
-            });
-          }).toList());
+  final repo = ref.watch(udhaarLedgerRepoProvider);
+  return repo.watchAllByRunningBalance();
 });
 
 /// S4.10 — Udhaar ledger list screen.
@@ -283,12 +268,7 @@ class _UdhaarCard extends ConsumerWidget {
                     value: ledger.reminderOptInByBhaiya,
                     activeColor: YugmaColors.primary,
                     onChanged: (value) async {
-                      final repo = UdhaarLedgerRepo(
-                        firestore: FirebaseFirestore.instance,
-                        shopIdProvider: ShopIdProvider(
-                          ref.read(shopIdProviderProvider).shopId,
-                        ),
-                      );
+                      final repo = ref.read(udhaarLedgerRepoProvider);
                       await repo.applyOperatorPatch(
                         ledger.ledgerId,
                         UdhaarLedgerOperatorPatch(

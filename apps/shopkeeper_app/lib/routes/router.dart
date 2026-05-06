@@ -38,9 +38,51 @@ import '../features/udhaar/udhaar_detail_screen.dart';
 import '../features/udhaar/udhaar_list_screen.dart';
 import '../features/voice/greeting_management_screen.dart';
 
+/// ChangeNotifier bridge so GoRouter re-evaluates its redirect whenever
+/// the OpsAuthController state changes (loading → signedOut → authorized).
+class _AuthStateNotifier extends ChangeNotifier {
+  _AuthStateNotifier(ProviderRef<GoRouter> ref) {
+    ref.listen<AsyncValue<OpsAuthState>>(opsAuthControllerProvider, (_, __) {
+      notifyListeners();
+    });
+  }
+}
+
+/// Returns true when [role] can navigate directly to [location].
+@visibleForTesting
+bool operatorRoleCanAccessRoute(OperatorRole role, String location) {
+  final path = location.split('?').first;
+  bool matches(String prefix) => path == prefix || path.startsWith('$prefix/');
+
+  if (path == '/home' ||
+      path == '/dashboard' ||
+      path == '/presence' ||
+      matches('/orders')) {
+    return true;
+  }
+
+  if (matches('/inventory') || matches('/golden-hour') || path == '/curation') {
+    return role == OperatorRole.bhaiya || role == OperatorRole.beta;
+  }
+
+  if (matches('/udhaar')) {
+    return role == OperatorRole.bhaiya || role == OperatorRole.munshi;
+  }
+
+  if (path == '/settings' || path == '/greeting' || path == '/deactivate') {
+    return role == OperatorRole.bhaiya;
+  }
+
+  return false;
+}
+
 final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
+  final authNotifier = _AuthStateNotifier(ref);
+  ref.onDispose(authNotifier.dispose);
+
   return GoRouter(
     initialLocation: '/',
+    refreshListenable: authNotifier,
     redirect: (context, state) {
       final authAsync = ref.read(opsAuthControllerProvider);
       final authState = authAsync.value;
@@ -63,21 +105,12 @@ final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
           return isOnSignIn ? null : '/sign-in';
 
         case OpsAuthStatus.authorized:
-          // Allow navigation to sub-routes when authorized.
-          if (isOnHome ||
-              state.matchedLocation.startsWith('/inventory') ||
-              state.matchedLocation.startsWith('/orders') ||
-              state.matchedLocation.startsWith('/udhaar') ||
-              state.matchedLocation.startsWith('/dashboard') ||
-              state.matchedLocation.startsWith('/greeting') ||
-              state.matchedLocation.startsWith('/curation') ||
-              state.matchedLocation.startsWith('/golden-hour') ||
-              state.matchedLocation.startsWith('/settings') ||
-              state.matchedLocation.startsWith('/deactivate') ||
-              state.matchedLocation.startsWith('/presence')) {
-            return null;
-          }
-          return '/home';
+          final role = authState.operator?.role;
+          if (role == null) return '/sign-in';
+          return isOnHome ||
+                  operatorRoleCanAccessRoute(role, state.matchedLocation)
+              ? null
+              : '/home';
       }
     },
     routes: <RouteBase>[

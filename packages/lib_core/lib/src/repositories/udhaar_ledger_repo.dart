@@ -40,21 +40,26 @@ class UdhaarLedgerRepo {
   Future<UdhaarLedger?> getById(String ledgerId) async {
     final snap = await _collection().doc(ledgerId).get();
     if (!snap.exists) return null;
-    return UdhaarLedger.fromJson(<String, dynamic>{
-      ...snap.data()!,
-      'ledgerId': ledgerId,
-    });
+    return _fromDocumentSnapshot(snap);
   }
+
+  /// Stream a single ledger by ID.
+  Stream<UdhaarLedger?> watchById(String ledgerId) =>
+      _collection().doc(ledgerId).snapshots().map((snap) {
+        if (!snap.exists) return null;
+        return _fromDocumentSnapshot(snap);
+      });
+
+  /// Stream all ledgers sorted by running balance descending.
+  Stream<List<UdhaarLedger>> watchAllByRunningBalance() => _collection()
+      .orderBy('runningBalance', descending: true)
+      .snapshots()
+      .map((snap) => snap.docs.map(_fromQuerySnapshot).toList(growable: false));
 
   Stream<List<UdhaarLedger>> watchByCustomer(String customerId) => _collection()
       .where('customerId', isEqualTo: customerId)
       .snapshots()
-      .map((snap) => snap.docs
-          .map((d) => UdhaarLedger.fromJson(<String, dynamic>{
-                ...d.data(),
-                'ledgerId': d.id,
-              }))
-          .toList());
+      .map((snap) => snap.docs.map(_fromQuerySnapshot).toList());
 
   /// Create a new udhaar ledger entry. Operator-only. Links the ledger
   /// to the project by setting `Project.udhaarLedgerId` in the same
@@ -175,5 +180,29 @@ class UdhaarLedgerRepo {
     if (map.isEmpty) return;
     await _collection().doc(ledgerId).set(map, SetOptions(merge: true));
     _log.info('operator patch applied: ledgerId=$ledgerId');
+  }
+
+  static UdhaarLedger _fromDocumentSnapshot(
+    DocumentSnapshot<Map<String, dynamic>> snap,
+  ) {
+    final raw = snap.data()!;
+    return UdhaarLedger.fromJson(<String, dynamic>{
+      ...raw,
+      'ledgerId': snap.id,
+      'acknowledgedAt': _normalizeTimestamp(raw['acknowledgedAt']),
+      'closedAt': _normalizeTimestamp(raw['closedAt']),
+    });
+  }
+
+  static UdhaarLedger _fromQuerySnapshot(
+    QueryDocumentSnapshot<Map<String, dynamic>> snap,
+  ) =>
+      _fromDocumentSnapshot(snap);
+
+  static Object? _normalizeTimestamp(Object? value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate().toIso8601String();
+    if (value is DateTime) return value.toIso8601String();
+    return value;
   }
 }

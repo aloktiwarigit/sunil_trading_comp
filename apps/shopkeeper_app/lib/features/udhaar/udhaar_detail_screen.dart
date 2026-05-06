@@ -9,41 +9,15 @@
 // AC #9: cadence stepper (7–30 days)
 // =============================================================================
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 
-/// Normalize Firestore Timestamp → ISO8601.
-Object? _normalizeTimestamp(Object? value) {
-  if (value == null) return null;
-  if (value is Timestamp) return value.toDate().toIso8601String();
-  if (value is DateTime) return value.toIso8601String();
-  return value;
-}
-
 /// Provider for a single ledger, streamed by ID.
 final udhaarDetailProvider =
     StreamProvider.autoDispose.family<UdhaarLedger?, String>((ref, ledgerId) {
-  final firestore = FirebaseFirestore.instance;
-  final shopId = ref.read(shopIdProviderProvider).shopId;
-
-  return firestore
-      .collection('shops')
-      .doc(shopId)
-      .collection('udhaarLedger')
-      .doc(ledgerId)
-      .snapshots()
-      .map((snap) {
-    if (!snap.exists) return null;
-    final raw = snap.data()!;
-    return UdhaarLedger.fromJson(<String, dynamic>{
-      ...raw,
-      'ledgerId': snap.id,
-      'acknowledgedAt': _normalizeTimestamp(raw['acknowledgedAt']),
-      'closedAt': _normalizeTimestamp(raw['closedAt']),
-    });
-  });
+  final repo = ref.watch(udhaarLedgerRepoProvider);
+  return repo.watchById(ledgerId);
 });
 
 /// S4.10 — Udhaar ledger detail screen.
@@ -349,12 +323,7 @@ class UdhaarDetailScreen extends ConsumerWidget {
 
                 Navigator.of(ctx).pop();
 
-                final repo = UdhaarLedgerRepo(
-                  firestore: FirebaseFirestore.instance,
-                  shopIdProvider: ShopIdProvider(
-                    ref.read(shopIdProviderProvider).shopId,
-                  ),
-                );
+                final repo = ref.read(udhaarLedgerRepoProvider);
 
                 try {
                   await repo.recordPayment(
@@ -454,12 +423,7 @@ class _CadenceStepper extends ConsumerWidget {
   }
 
   Future<void> _updateCadence(WidgetRef ref, int newCadence) async {
-    final repo = UdhaarLedgerRepo(
-      firestore: FirebaseFirestore.instance,
-      shopIdProvider: ShopIdProvider(
-        ref.read(shopIdProviderProvider).shopId,
-      ),
-    );
+    final repo = ref.read(udhaarLedgerRepoProvider);
     await repo.applyOperatorPatch(
       ledgerId,
       UdhaarLedgerOperatorPatch(reminderCadenceDays: newCadence),

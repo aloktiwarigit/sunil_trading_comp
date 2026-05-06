@@ -553,6 +553,9 @@ class AppStringsHi extends AppStrings {
   @override
   String get inventoryEmpty =>
       'अभी कोई सामान नहीं है। + बटन से नया सामान जोड़िए।';
+  @override
+  String get inventoryLoadError =>
+      'सामान अभी नहीं खुल सका। थोड़ी देर बाद फिर कोशिश कीजिए।';
 
   // ---- §19 S4.7 Project detail ----
 

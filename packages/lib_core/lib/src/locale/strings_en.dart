@@ -549,6 +549,9 @@ class AppStringsEn extends AppStrings {
   String get validationDimensionPositive => 'Dimension must be greater than 0';
   @override
   String get inventoryEmpty => 'No items yet. Tap + to add your first item.';
+  @override
+  String get inventoryLoadError =>
+      'Inventory could not load. Try again in a moment.';
 
   // ---- §19 S4.7 Project detail ----
 

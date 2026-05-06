@@ -49,6 +49,14 @@
         { "fieldPath": "closedAt", "order": "ASCENDING" },
         { "fieldPath": "runningBalance", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "inventory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isActive", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
