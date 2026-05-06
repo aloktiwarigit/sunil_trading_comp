@@ -205,11 +205,17 @@ export const joinDecisionCircle = onCall(
         // Legacy path (phone collision, no token): full account merge —
         // sourceUid is being deprecated. Move DC membership to destUid.
         if (!tokenPayload) {
+          // A3 (drift §15.1.X): canonical collection is `decision_circles`
+          // (snake_case plural — matches firestore.rules:920, customer-app
+          // draft_controller.dart, persona_toggle.dart, and the cross-tenant
+          // rules harness). Earlier `decisionCircle` (camelCase singular) was
+          // a ghost-collection write — Admin SDK bypassed rules so runtime
+          // succeeded, but no client read the path it produced.
           const sourceMemberRef = shopRef
-            .collection('decisionCircle')
+            .collection('decision_circles')
             .doc(sourceUid);
           const destMemberRef = shopRef
-            .collection('decisionCircle')
+            .collection('decision_circles')
             .doc(destUid);
 
           const sourceMemberSnap = await txn.get(sourceMemberRef);
