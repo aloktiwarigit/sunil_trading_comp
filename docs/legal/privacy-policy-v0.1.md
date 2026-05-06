@@ -1,15 +1,16 @@
 # Privacy Policy — Yugma Dukaan
-**Effective Date:** [TO BE SET ON PUBLIC LAUNCH]
-**Last Updated:** 2026-05-04 (v0.1 draft — pending lawyer review)
+**Effective Date:** 2026-05-06 (v0.1 — pending formal legal review before Phase B play store open beta)
+**Last Updated:** 2026-05-06
+**Hosted at:** https://sunil-trading-company.yugmalabs.ai/privacy
 **Applies to:** Yugma Dukaan Customer App, Yugma Dukaan Shopkeeper App, and the marketing website at `sunil-trading-company.yugmalabs.ai` and all `*.yugmalabs.ai` shop subdomains.
 
-> **NOTE (v0.1):** This is a first draft prepared by the engineering team and reviewed by a Hindi-language context specialist. It **must** be reviewed and approved by a qualified Indian lawyer before publishing. DPDP Act 2023 compliance is a legal requirement, not an optional enhancement.
+> **NOTE (v0.1):** This is a first draft prepared by the engineering team and reviewed by a Hindi-language context specialist. It **must** be reviewed and approved by a qualified Indian lawyer before the Phase B Play Store open beta. DPDP Act 2023 compliance is a legal requirement, not an optional enhancement. The v0.1 effective date above governs only the closed-pilot rollout to Sunil Trading Company.
 
 ---
 
 ## 1. Who We Are
 
-Yugma Labs ("we", "our", "us") operates the Yugma Dukaan platform — a Hindi-first digital shop assistant for furniture retailers in Tier-2/3 India. Our registered address: [TO BE INSERTED]. Contact: [email TO BE INSERTED].
+Yugma Labs ("we", "our", "us") operates the Yugma Dukaan platform — a Hindi-first digital shop assistant for furniture retailers in Tier-2/3 India. Our registered address: [Yugma Labs registered address — to be filled by founder]. Website: https://yugmalabs.ai. Data privacy contact: data-privacy@yugmalabs.ai.
 
 For the purpose of the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000, Yugma Labs is the **Data Fiduciary**.
 
@@ -75,10 +76,10 @@ Under the Digital Personal Data Protection Act, 2023, you have the right to:
 
 | Right | What it means | How to exercise it |
 |---|---|---|
-| **Access** | Know what personal data we hold about you | Email us at [data-privacy@yugmalabs.ai — TO BE SET UP] |
+| **Access** | Know what personal data we hold about you | Email us at data-privacy@yugmalabs.ai |
 | **Correction** | Correct inaccurate personal data | Same as above |
 | **Erasure** | Request deletion of your personal data | Same as above — we will delete your data within 30 days and confirm by email |
-| **Grievance redressal** | Raise a complaint with our Data Protection Officer | DPO: [NAME + CONTACT — TO BE DESIGNATED] |
+| **Grievance redressal** | Raise a complaint with our Data Protection Officer | DPO: [NAME + CONTACT — to be designated by founder before Phase B open beta] |
 | **Nominate** | Nominate another person to exercise your rights if you are incapacitated | Contact us as above |
 
 We will respond to all requests within **30 days**.
@@ -120,10 +121,10 @@ We will notify you of material changes to this policy via the app (in-app notifi
 ## 10. Contact and Grievance Redressal
 
 **Data Protection Officer (Grievance Officer under DPDP Act 2023 + IT Act §5A):**
-[NAME — TO BE DESIGNATED]
-[Email — TO BE SET UP: dpo@yugmalabs.ai]
-[Phone — TO BE ADDED]
-[Address — TO BE ADDED]
+[NAME — to be designated by founder before Phase B open beta]
+Email: data-privacy@yugmalabs.ai (interim — will route to designated DPO once appointed; dpo@yugmalabs.ai alias to follow)
+[Phone — to be added before Phase B open beta]
+Postal address: [Yugma Labs registered address — to be filled by founder]
 
 We aim to resolve all grievances within **30 days** of receipt.
 
