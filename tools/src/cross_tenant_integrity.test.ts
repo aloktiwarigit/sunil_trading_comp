@@ -517,6 +517,101 @@ describe('Cross-tenant integrity (rules.test)', () => {
     });
   });
 
+  describe('curated shortlist canonical contract', () => {
+    const canonicalShortlist = (
+      overrides: Record<string, unknown> = {},
+    ): Record<string, unknown> => ({
+      shopId: 'shop_1',
+      shortlistId: 'occasion-ladies',
+      occasion: 'ladies',
+      titleDevanagari: 'Ladies',
+      titleEnglish: 'For ladies',
+      skuIdsInOrder: ['sku-1', 'sku-2'],
+      isActive: true,
+      createdAt: new Date(),
+      ...overrides,
+    });
+
+    test('allows bhaiya to write canonical skuIdsInOrder shape', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertSucceeds(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('curatedShortlists')
+          .doc('occasion-ladies')
+          .set(canonicalShortlist()),
+      );
+    });
+
+    test('rejects legacy skuIds field', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('curatedShortlists')
+          .doc('legacy-sku-ids')
+          .set(canonicalShortlist({ skuIds: ['sku-1'] })),
+      );
+    });
+
+    test('rejects legacy occasionTag field', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('curatedShortlists')
+          .doc('legacy-occasion-tag')
+          .set(canonicalShortlist({ occasionTag: 'shaadi' })),
+      );
+    });
+
+    test('rejects more than six ordered SKU ids', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('curatedShortlists')
+          .doc('too-many-skus')
+          .set(
+            canonicalShortlist({
+              skuIdsInOrder: [
+                'sku-1',
+                'sku-2',
+                'sku-3',
+                'sku-4',
+                'sku-5',
+                'sku-6',
+                'sku-7',
+              ],
+            }),
+          ),
+      );
+    });
+
+    test('rejects munshi curated shortlist writes', async () => {
+      const db = testEnv
+        .authenticatedContext('op-shop_1-munshi', {
+          shopId: 'shop_1',
+          role: 'munshi',
+          firebase: { sign_in_provider: 'google.com' },
+        })
+        .firestore();
+
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('curatedShortlists')
+          .doc('munshi-write')
+          .set(canonicalShortlist()),
+      );
+    });
+  });
+
   // ---- Default deny ----
 
   describe('catch-all default deny', () => {
