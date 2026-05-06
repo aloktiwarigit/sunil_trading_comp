@@ -585,6 +585,7 @@ abstract class AppStrings {
   String get validationFloorExceedsBase;
   String get validationDimensionPositive;
   String get inventoryEmpty;
+  String get inventoryLoadError;
 
   // =========================================================================
   // §19 — S4.7 Project detail (Sprint 8)

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
+import 'package:shopkeeper_app/shared/shopkeeper_app_bar.dart';
 
 /// Normalize Firestore Timestamp → ISO8601 for Freezed JSON parsing.
 Object? _normalizeTimestamp(Object? value) {
@@ -81,16 +82,7 @@ class AnalyticsDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: theme.shopBackground,
-      appBar: AppBar(
-        backgroundColor: theme.shopPrimary,
-        foregroundColor: theme.shopTextOnPrimary,
-        title: Text(
-          strings.opsDashboardTitle,
-          style: theme.h2Deva.copyWith(
-            fontSize: YugmaTypeScale.h3,
-          ),
-        ),
-      ),
+      appBar: ShopkeeperAppBar(title: strings.opsDashboardTitle),
       body: projectsAsync.when(
         loading: () => Center(
           child: CircularProgressIndicator(color: theme.shopPrimary),

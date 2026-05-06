@@ -176,6 +176,13 @@ service cloud.firestore {
       ]);
     }
 
+    function hasValidCuratedShortlistShape(data) {
+      return !data.keys().hasAny(['skuIds', 'occasionTag'])
+          && (!('skuIdsInOrder' in data)
+              || (data.skuIdsInOrder is list
+                  && data.skuIdsInOrder.size() <= 6));
+    }
+
     // -------------------------------------------------------------------------
     // Catch-all default deny (REQUIRED — every collection must be explicit)
     // -------------------------------------------------------------------------
@@ -305,20 +312,18 @@ service cloud.firestore {
       // Read: public to any shop member — customers browse shortlists on
       //       B1.4.
       // Write: operator-only (bhaiya + beta can curate; munshi cannot).
-      //       Finite cap of 6 per UX Spec §4.3 is enforced in the Dart
-      //       CuratedShortlistRepo, not here — the rule layer doesn't know
-      //       about the SKU count invariant (would require a list-length
-      //       check on `request.resource.data.skuIdsInOrder` which is
-      //       possible but adds rule complexity). Defense-in-depth via
-      //       repo + security rule would require a future `hasAtMost(6)`
-      //       helper; queued as Phase 2+ refinement.
+      //       Finite cap of 6 per UX Spec is enforced here and in the
+      //       CuratedShortlistRepo. Legacy `skuIds` / `occasionTag` writes
+      //       are rejected so apps do not drift away from the lib_core model.
 
+      // Phase 2 hardening: canonical shortlist shape is validated below.
       match /curatedShortlists/{shortlistId} {
         allow read: if isSignedIn();
         allow create, update: if isShopOperator(shopId)
                               && callerRole() != 'munshi'
                               && shopIdMatches(shopId)
-                              && shopIsWritable(shopId);
+                              && shopIsWritable(shopId)
+                              && hasValidCuratedShortlistShape(request.resource.data);
         // Soft-delete via `isActive: false` update — hard delete forbidden.
         allow delete: if false;
       }

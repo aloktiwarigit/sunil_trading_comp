@@ -13,11 +13,11 @@
 //   - ALL theme via YugmaColors/YugmaFonts
 // =============================================================================
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
+import 'package:shopkeeper_app/shared/shopkeeper_app_bar.dart';
 
 import '../auth/auth_controller.dart';
 import '../auth/role_gate.dart';
@@ -32,12 +32,9 @@ import 'todays_task_card.dart';
 
 /// Streams the shop's current presence status from Firestore.
 final _shopPresenceProvider = StreamProvider<PresenceStatus>((ref) {
+  final firestore = ref.watch(firestoreProvider);
   final shopId = ref.read(shopIdProviderProvider).shopId;
-  return FirebaseFirestore.instance
-      .collection('shops')
-      .doc(shopId)
-      .snapshots()
-      .map((snap) {
+  return firestore.collection('shops').doc(shopId).snapshots().map((snap) {
     final data = snap.data();
     final raw = data?['presenceStatus'] as String? ?? 'available';
     return PresenceStatus.values.firstWhere(
@@ -47,28 +44,18 @@ final _shopPresenceProvider = StreamProvider<PresenceStatus>((ref) {
   });
 });
 
-/// Streams the count of orders with status != 'delivered' for this shop.
+/// Streams the count of open projects using canonical Project.state.
 final _pendingOrdersCountProvider = StreamProvider<int>((ref) {
-  final shopId = ref.read(shopIdProviderProvider).shopId;
-  return FirebaseFirestore.instance
-      .collection('shops')
-      .doc(shopId)
-      .collection('projects')
-      .where('status', isNotEqualTo: 'delivered')
-      .snapshots()
-      .map((snap) => snap.docs.length);
+  final repo = ref.watch(projectRepoProvider);
+  return repo.watchOpenOrderCount();
 });
 
-/// Streams the count of open udhaar entries (unpaid) for this shop.
+/// Streams the count of open udhaar ledger entries using runningBalance.
 final _openUdhaarCountProvider = StreamProvider<int>((ref) {
-  final shopId = ref.read(shopIdProviderProvider).shopId;
-  return FirebaseFirestore.instance
-      .collection('shops')
-      .doc(shopId)
-      .collection('udhaar')
-      .where('status', isEqualTo: 'unpaid')
-      .snapshots()
-      .map((snap) => snap.docs.length);
+  final repo = ref.watch(udhaarLedgerRepoProvider);
+  return repo
+      .watchAllByRunningBalance()
+      .map((ledgers) => ledgers.where((ledger) => !ledger.isClosed).length);
 });
 
 /// The ops app home dashboard — the primary screen after successful auth.
@@ -84,15 +71,8 @@ class HomeDashboard extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: theme.shopBackground,
-      appBar: AppBar(
-        backgroundColor: theme.shopPrimary,
-        foregroundColor: theme.shopTextOnPrimary,
-        title: Text(
-          strings.opsDashboardTitle,
-          style: theme.h2Deva.copyWith(
-            fontSize: YugmaTypeScale.h3,
-          ),
-        ),
+      appBar: ShopkeeperAppBar(
+        title: strings.opsDashboardTitle,
         actions: [
           // Sign-out (S4.1 AC #6)
           PopupMenuButton<String>(

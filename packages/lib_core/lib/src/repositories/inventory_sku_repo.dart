@@ -106,6 +106,27 @@ class InventorySkuRepo {
         });
       });
 
+  /// Stream active SKUs newest-first for the shopkeeper inventory list.
+  ///
+  /// This keeps the query and index contract in the shared repo instead of
+  /// duplicating it in app widgets.
+  Stream<List<InventorySku>> watchActiveNewestFirst() {
+    return _collection()
+        .where('isActive', isEqualTo: true)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map((doc) {
+              final raw = doc.data();
+              return InventorySku.fromJson(<String, dynamic>{
+                ...raw,
+                'skuId': doc.id,
+                'shopId': raw['shopId'] ?? _shopIdProvider.shopId,
+                'createdAt': _normalizeTimestamp(raw['createdAt']),
+                'updatedAt': _normalizeTimestamp(raw['updatedAt']),
+              });
+            }).toList(growable: false));
+  }
+
   /// Bulk read by ID. Used by B1.4 to resolve a CuratedShortlist's
   /// skuIdsInOrder into actual SKU objects in one whereIn query (max
   /// 10 per Firestore `whereIn` limit — fits well within the 6-SKU cap).

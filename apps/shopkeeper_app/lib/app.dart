@@ -72,6 +72,16 @@ class ShopkeeperApp extends ConsumerWidget {
         seedColor: const Color(0xFF6B3410), // Workshop Almanac sheesham
         brightness: Brightness.light,
       ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: yugmaExt.shopPrimary,
+        foregroundColor: yugmaExt.shopTextOnPrimary,
+        iconTheme: IconThemeData(color: yugmaExt.shopTextOnPrimary),
+        actionsIconTheme: IconThemeData(color: yugmaExt.shopTextOnPrimary),
+        titleTextStyle: yugmaExt.h2Deva.copyWith(
+          fontSize: YugmaTypeScale.h3,
+          color: yugmaExt.shopTextOnPrimary,
+        ),
+      ),
       extensions: <ThemeExtension<dynamic>>[yugmaExt],
     );
   }

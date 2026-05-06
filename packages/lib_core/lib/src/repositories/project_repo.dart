@@ -101,6 +101,22 @@ class ProjectRepo {
         });
       });
 
+  /// Stream count of non-terminal customer orders for shopkeeper dashboard
+  /// badges. Uses canonical `Project.state`, not legacy `status`.
+  Stream<int> watchOpenOrderCount() => _projectsCollection()
+      .where(
+        'state',
+        whereIn: const <String>[
+          'negotiating',
+          'committed',
+          'awaiting_verification',
+          'paid',
+          'delivering',
+        ],
+      )
+      .snapshots()
+      .map((snap) => snap.docs.length);
+
   // ---------------------------------------------------------------------------
   // The three — and only three — write methods.
   // ---------------------------------------------------------------------------
