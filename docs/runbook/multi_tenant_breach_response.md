@@ -21,12 +21,15 @@ The platform's strongest single claim is per-shop isolation: every Firestore doc
 
 | Channel | Signal |
 |---|---|
-| **`multiTenantAudit` weekly run** | Sun 03:00 IST writes `/system/audit_results/{date}/summary` with `flagged > 0` (`shopId_mismatch` / `shop_0_missing` / `shop_0_mutated`). |
+| **`multiTenantAudit` weekly run** | Sun 03:00 IST writes `/system/audit_results/{date}/summary` with `violationCount > 0` (`shopId_mismatch` / `shop_0_missing` / `shop_0_mutated`). |
+| **FCM push to operators** | Prod-readiness A11 wires `sendBreachAlert()` to fire on every violation. Operators receive a "Yugma Dukaan: cross-tenant breach detected" notification with violation count. The page lands on every operator FCM token across the affected shops. |
+| **`/system/breach_alerts/history/{auto}`** | Audit row written by `breach_notifier.ts` for every dispatched alert. Carries `violationCount`, `violations[]` (capped at 100), `shopIds`, `tokensSent`, `tokensFailed`. Use this to confirm the page actually went out and to whom. |
+| **Auto kill-switch flip (>10 violations)** | Systemic breaches automatically flip `firestoreWritesBlocked: true` + `killSwitchActive: true` on every active shop's `/shops/{shopId}/featureFlags/runtime` doc, attributed `updatedByUid: 'system_multi_tenant_audit'` (distinguishes from a budget-driven flip whose UID is `system_kill_switch`). Apps go read-only within ~5s. |
 | **CI gate failure** | `ci-cross-tenant-test.yml` fails on a PR (the gate is no-path-filter). |
 | **Customer / shopkeeper report** | "I see a customer/order/almirah that isn't ours." Treat as immediate P0 until disproven. |
 | **Firestore console manual review** | Operator notices anomalous data. |
 
-Per drift §15.3.I, audit-flagged violations don't auto-page yet. Until that's wired, the operator must manually check the `system/audit_results/{date}/summary` doc weekly. **Add a calendar reminder for every Sunday at 09:00 IST.**
+Drift §15.3.I (auto-paging gap) is **resolved as of prod-readiness Phase A gate A11**. The previous manual-Sunday-check workaround is no longer required — paging is automatic. Operators must, however, register their FCM token on the shopkeeper_app for the push to land (drift MT-2 / §15.2.L tracks the customer-side registration gap; operator-side registration ships with the standard auth flow).
 
 ---
 
