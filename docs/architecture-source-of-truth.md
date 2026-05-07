@@ -1262,9 +1262,9 @@ The canonical PR-blocker. Three jobs:
 
 ## 12. Security & compliance
 
-### 12.1 STRIDE-lite threat model
+### 12.1 STRIDE threat model
 
-There is no `docs/threat-model.md`. Drift §15.3.H — author one. Pending that, headline threats:
+Full STRIDE-by-asset threat model lives at **[`docs/threat-model.md`](./threat-model.md)** (v0.1, 2026-05-06 — Phase A · P0 gate A10 deliverable, drift §15.3.H closed). It covers 11 assets, 5 trust zones, 5 top residual risks, 11 compensating controls, and 12 open follow-ups; Codex (gpt-5.5) consulted on the threat surface before drafting per the cross-model review policy. Headline threats summarised here:
 
 | Threat (STRIDE) | Surface | Current mitigation | Gap |
 |---|---|---|---|
