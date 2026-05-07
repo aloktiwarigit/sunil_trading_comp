@@ -175,44 +175,84 @@ interface SkipDecision {
   reason: string;
 }
 
-function shouldSkipDoc(data: Record<string, unknown>): SkipDecision {
-  for (const [k, v] of Object.entries(data)) {
-    // Check forbidden key names before the string-only guard so numeric PII
-    // (e.g. phone stored as a number) is also caught.
-    if (FORBIDDEN_FIELD_NAMES.has(k)) {
-      if (typeof v === 'string' && isSystemValue(v)) continue;
-      return { skip: true, reason: `forbidden field '${k}' carries non-system value` };
+// Fields that reference voice-note documents excluded from seeding.
+// When these appear in an inventory/theme doc, the referenced /voiceNotes/{id}
+// docs are not seeded (voiceNotes excluded from CATALOG_COLLECTIONS), so the
+// references would dangle. Strip them from copied docs instead of skipping.
+const VOICE_NOTE_REF_FIELDS = new Set([
+  'voiceNoteIds',
+  'greetingVoiceNoteId',
+  'greetingVoiceNote',
+]);
+
+function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
+  // Recurse into nested maps.
+  if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+    for (const [nk, nv] of Object.entries(v as Record<string, unknown>)) {
+      const result = checkValueForPii(nk, nv, `${path}.${nk}`);
+      if (result.skip) return result;
     }
-
-    if (typeof v !== 'string') continue;
-
-    const keyLower = k.toLowerCase();
-
-    if (/phone/.test(keyLower)) {
-      if (isSystemValue(v)) continue;
-      if (/^\+?\d{6,}$/.test(v)) {
-        return { skip: true, reason: `phone-shaped value in field '${k}'` };
-      }
+    return { skip: false, reason: '' };
+  }
+  // Recurse into arrays.
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      const result = checkValueForPii(`${k}[${i}]`, v[i], `${path}[${i}]`);
+      if (result.skip) return result;
     }
+    return { skip: false, reason: '' };
+  }
 
-    if (/email/.test(keyLower)) {
-      if (isSystemValue(v)) continue;
-      if (v.includes('@')) {
-        return { skip: true, reason: `email-shaped value in field '${k}'` };
-      }
-    }
+  // Check forbidden key names — catches numeric PII (stored as number) too.
+  if (FORBIDDEN_FIELD_NAMES.has(k)) {
+    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
+    return { skip: true, reason: `forbidden field '${path}' carries non-system value` };
+  }
 
-    // 'uid' substring in field name — but exclude shopId (always system).
-    if (/uid/.test(keyLower) && k !== 'shopId') {
-      if (isSystemValue(v)) continue;
-      // Firebase Auth UIDs are 28 chars by default. Anything ≥20 chars in a
-      // *uid field that isn't system-prefixed is treated as real-user PII.
-      if (v.length >= 20) {
-        return { skip: true, reason: `firebase-auth-shaped uid in field '${k}'` };
-      }
+  if (typeof v !== 'string') return { skip: false, reason: '' };
+  const keyLower = k.toLowerCase();
+
+  if (/phone/.test(keyLower)) {
+    if (isSystemValue(v)) return { skip: false, reason: '' };
+    if (/^\+?\d{6,}$/.test(v)) {
+      return { skip: true, reason: `phone-shaped value in field '${path}'` };
     }
   }
+
+  if (/email/.test(keyLower)) {
+    if (isSystemValue(v)) return { skip: false, reason: '' };
+    if (v.includes('@')) {
+      return { skip: true, reason: `email-shaped value in field '${path}'` };
+    }
+  }
+
+  // 'uid' substring — exclude shopId (always system).
+  if (/uid/.test(keyLower) && k !== 'shopId') {
+    if (isSystemValue(v)) return { skip: false, reason: '' };
+    if (v.length >= 20) {
+      return { skip: true, reason: `firebase-auth-shaped uid in field '${path}'` };
+    }
+  }
+
   return { skip: false, reason: '' };
+}
+
+function shouldSkipDoc(data: Record<string, unknown>): SkipDecision {
+  for (const [k, v] of Object.entries(data)) {
+    const result = checkValueForPii(k, v, k);
+    if (result.skip) return result;
+  }
+  return { skip: false, reason: '' };
+}
+
+// Strip voice-note reference fields from a doc before writing to prod.
+// The referenced /voiceNotes docs are not seeded, so the IDs would dangle.
+function stripVoiceNoteRefs(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (!VOICE_NOTE_REF_FIELDS.has(k)) out[k] = v;
+  }
+  return out;
 }
 
 // -----------------------------------------------------------------------------
@@ -297,7 +337,11 @@ async function copyCollection(
       skipped++;
       continue;
     }
-    const normalized = normalizeTimestamps(data);
+    // Strip voice-note reference fields before normalizing — the referenced
+    // /voiceNotes docs are not seeded, so copying their IDs would produce
+    // dangling references that break catalog/landing voice-note lookups.
+    const stripped = stripVoiceNoteRefs(data);
+    const normalized = normalizeTimestamps(stripped);
     // destBasePath is either /sandbox/{shopId} or /shops/{shopId}.
     const destRef = destDb
       .doc(destBasePath)
