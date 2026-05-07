@@ -101,6 +101,13 @@ marketing-site-*.png
 .tmp-*/
 tools/.tmp-*/
 
+# -------- Flutter parent-relative asset mirror --------
+# Flutter mirrors assets referenced via ../../ paths into apps/<app>/assets/
+# during certain build modes. The canonical fonts live at
+# <root>/assets/fonts/subset|full — never commit the mirror.
+apps/customer_app/assets/
+apps/shopkeeper_app/assets/
+
 # -------- Troubleshooting screenshots --------
 # Per project lead: snap_*.png are local troubleshooting captures, not
 # meaningful as commits. Pattern matches at any depth.
