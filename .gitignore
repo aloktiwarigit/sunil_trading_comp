@@ -101,10 +101,13 @@ marketing-site-*.png
 .tmp-*/
 tools/.tmp-*/
 
-# -------- Flutter parent-relative asset mirror --------
-# Flutter mirrors assets referenced via ../../ paths into apps/<app>/assets/
-# during certain build modes. The canonical fonts live at
-# <root>/assets/fonts/subset|full — never commit the mirror.
+# -------- Flutter package-asset mirror --------
+# Flutter materializes package-namespaced assets (referenced via
+# `packages/<name>/...`) into apps/<app>/packages/<name>/... at build/test
+# time. The canonical fonts live in packages/lib_core/assets/ — these are
+# build artifacts that must never be committed.
+apps/*/packages/
+# Older Flutter modes also mirror parent-relative paths into apps/<app>/assets/.
 apps/customer_app/assets/
 apps/shopkeeper_app/assets/
 

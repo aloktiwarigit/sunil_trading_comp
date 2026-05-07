@@ -42,11 +42,14 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="$PROJECT_ROOT/assets/fonts/subset"
+# Mirror destinations — see generate_devanagari_subset.sh header.
+OUT_DIR_TTF="$PROJECT_ROOT/packages/lib_core/assets/fonts/subset"
+OUT_DIR_WOFF2="$PROJECT_ROOT/assets/fonts/subset"
+OUT_DIR="$OUT_DIR_WOFF2"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-mkdir -p "$OUT_DIR"
+mkdir -p "$OUT_DIR_TTF" "$OUT_DIR_WOFF2"
 
 # Pick a working Python interpreter.
 if command -v python >/dev/null 2>&1 && python -c "import fontTools" >/dev/null 2>&1; then
@@ -121,8 +124,8 @@ for font in "${!FONT_URLS[@]}"; do
   url="${FONT_URLS[$font]}"
   src_var="$TMP_DIR/${font}.src.ttf"
   src_static="$TMP_DIR/${font}.static.ttf"
-  out_woff2="$OUT_DIR/${font}.woff2"
-  out_ttf="$OUT_DIR/${font}.ttf"
+  out_woff2="$OUT_DIR_WOFF2/${font}.woff2"
+  out_ttf="$OUT_DIR_TTF/${font}.ttf"
 
   echo ""
   echo "--- $font ---"
