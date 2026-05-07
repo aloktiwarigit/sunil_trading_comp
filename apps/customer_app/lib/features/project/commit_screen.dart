@@ -110,12 +110,26 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
           // write fails, abort: fail-safe, not fail-open.
           // UID migration on credential-already-in-use is handled by
           // PhoneUpgradeCoordinator as part of the account merge.
-          await repo.recordConsent(
-            shopId: shopId,
-            uid: uid,
-            version: kDpdpConsentNoticeVersion,
-            noticeText: kDpdpConsentNoticeText,
-          );
+          try {
+            await repo.recordConsent(
+              shopId: shopId,
+              uid: uid,
+              version: kDpdpConsentNoticeVersion,
+              noticeText: kDpdpConsentNoticeText,
+            );
+          } catch (e) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'सहमति सहेजना विफल — कृपया फिर कोशिश करें',
+                  // "Consent save failed — please try again"
+                ),
+                duration: Duration(seconds: 4),
+              ),
+            );
+            return; // abort commit — fail-safe
+          }
           if (!mounted) return;
         }
         memo.add(memoKey);

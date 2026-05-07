@@ -126,78 +126,75 @@ export const firestoreBackup = onSchedule(
       startedAt: startedAt.toISOString(),
     });
 
+    // Separate export from audit so a Firestore audit-write failure never
+    // masks an export failure (and vice versa).
+    let exportError: unknown = null;
+    let operationName = '';
+
     try {
       const client = new v1.FirestoreAdminClient();
       const databaseName = client.databasePath(projectId, '(default)');
-
       const [operation] = await client.exportDocuments({
         name: databaseName,
         outputUriPrefix: outputUri,
         collectionIds: [], // empty = all collection groups
       });
-
-      // exportDocuments() returns after the LRO is SUBMITTED, not completed.
-      // A full Firestore export takes minutes; we cannot wait for the LRO
-      // within a Cloud Function invocation. Record 'submittedAt' (not
-      // 'completedAt') so the DR runbook knows to verify the export file
-      // exists in GCS before treating the row as restorable.
-      const submittedAt = new Date();
-      const durationMs = submittedAt.getTime() - startedMs;
-      const operationName = operation.name ?? '';
-
-      logger.info('firestoreBackup: export operation submitted (async LRO — verify GCS before restore)', {
+      operationName = operation.name ?? '';
+      logger.info('firestoreBackup: export LRO submitted — verify GCS before restore', {
         projectId,
         outputUri,
         operationName,
-        durationMs,
       });
-
-      await db
-        .collection(AUDIT_COLLECTION)
-        .doc(AUDIT_DOC_ID)
-        .collection(AUDIT_HISTORY_SUBCOLLECTION)
-        .add({
-          startedAt: admin.firestore.Timestamp.fromDate(startedAt),
-          submittedAt: admin.firestore.Timestamp.fromDate(submittedAt),
-          durationMs,
-          outputUri,
-          operationName,
-          projectId,
-          executedByUid: SYSTEM_UID,
-          // completedAt intentionally absent — export is async (LRO).
-          // Verify gs://outputUri exists before restore per disaster_recovery.md.
-        });
     } catch (err) {
-      const failedAt = new Date();
-      const durationMs = failedAt.getTime() - startedMs;
-      const errorMessage = err instanceof Error ? err.message : String(err);
-
-      logger.error('firestoreBackup: export failed', {
+      exportError = err;
+      logger.error('firestoreBackup: export RPC failed', {
         projectId,
         outputUri,
-        durationMs,
-        error: errorMessage,
+        error: err instanceof Error ? err.message : String(err),
       });
+    }
 
-      try {
+    // Best-effort audit write — never throws back to the caller.
+    const eventAt = new Date();
+    const durationMs = eventAt.getTime() - startedMs;
+    try {
+      if (exportError) {
         await db
           .collection(AUDIT_COLLECTION)
           .doc(AUDIT_DOC_ID)
           .collection(AUDIT_HISTORY_SUBCOLLECTION)
           .add({
             startedAt: admin.firestore.Timestamp.fromDate(startedAt),
-            failedAt: admin.firestore.Timestamp.fromDate(failedAt),
+            failedAt: admin.firestore.Timestamp.fromDate(eventAt),
             durationMs,
             outputUri,
-            error: errorMessage,
+            error: exportError instanceof Error ? exportError.message : String(exportError),
             projectId,
             executedByUid: SYSTEM_UID,
           });
-      } catch (writeErr) {
-        logger.error('firestoreBackup: audit write failed after export failure', {
-          error: writeErr instanceof Error ? writeErr.message : String(writeErr),
-        });
+      } else {
+        await db
+          .collection(AUDIT_COLLECTION)
+          .doc(AUDIT_DOC_ID)
+          .collection(AUDIT_HISTORY_SUBCOLLECTION)
+          .add({
+            startedAt: admin.firestore.Timestamp.fromDate(startedAt),
+            submittedAt: admin.firestore.Timestamp.fromDate(eventAt),
+            durationMs,
+            outputUri,
+            operationName,
+            projectId,
+            executedByUid: SYSTEM_UID,
+          });
       }
+    } catch (writeErr) {
+      logger.error('firestoreBackup: audit write failed (best-effort)', {
+        error: writeErr instanceof Error ? writeErr.message : String(writeErr),
+      });
     }
+
+    // Re-throw export failure AFTER the best-effort audit write so Cloud
+    // Scheduler marks the invocation failed and fires standard alerts.
+    if (exportError) throw exportError;
   },
 );

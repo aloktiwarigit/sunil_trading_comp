@@ -190,16 +190,17 @@ describe('firestoreBackup — happy path', () => {
 });
 
 describe('firestoreBackup — failure paths', () => {
-  test('export RPC failure logs error and writes failure audit row', async () => {
+  test('export RPC failure logs error, writes failure audit row, and re-throws', async () => {
     mockExportDocuments.mockRejectedValueOnce(
       new Error('PERMISSION_DENIED: missing roles/datastore.importExportAdmin'),
     );
 
-    await capturedHandler!();
+    // Handler must re-throw so Cloud Scheduler marks the invocation failed.
+    await expect(capturedHandler!()).rejects.toThrow('PERMISSION_DENIED');
 
     // Error logger fired with structured fields.
     expect(mockLoggerError).toHaveBeenCalledWith(
-      'firestoreBackup: export failed',
+      'firestoreBackup: export RPC failed',
       expect.objectContaining({
         projectId: 'yugma-dukaan-test',
         error: expect.stringContaining('PERMISSION_DENIED'),
