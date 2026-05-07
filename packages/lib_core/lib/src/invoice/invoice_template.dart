@@ -128,9 +128,20 @@ class InvoiceTemplate {
     final bodyStyle = pw.TextStyle(font: devaBodyFont, fontSize: 11);
     final bodyBold = pw.TextStyle(
         font: devaBodyFont, fontSize: 11, fontWeight: pw.FontWeight.bold);
-    final monoStyle = pw.TextStyle(font: monoFont, fontSize: 11);
+    // U+20B9 (₹) is absent from DMMono-Regular. Add Mukta (devaBody) as a
+    // fontFallback so the pdf package can substitute the rupee glyph from
+    // Mukta when DM Mono cannot render it. Mukta covers the Indian Rupee sign.
+    final monoStyle = pw.TextStyle(
+      font: monoFont,
+      fontSize: 11,
+      fontFallback: [devaBodyFont],
+    );
     final monoBold = pw.TextStyle(
-        font: monoFont, fontSize: 14, fontWeight: pw.FontWeight.bold);
+      font: monoFont,
+      fontSize: 14,
+      fontWeight: pw.FontWeight.bold,
+      fontFallback: [devaBodyFont],
+    );
     final signatureStyle = pw.TextStyle(
       font: devaBodyFontItalic,
       fontSize: 16,

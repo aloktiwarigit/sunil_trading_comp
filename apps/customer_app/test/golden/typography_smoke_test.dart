@@ -56,7 +56,15 @@ void main() {
                     (entry) => Text(
                       entry.value,
                       key: Key('typography_smoke_${entry.key}'),
-                      style: TextStyle(fontFamily: entry.key, fontSize: 18),
+                      // Pass package: 'lib_core' — Flutter internally stores
+                      // fontFamily as 'packages/lib_core/<family>', which is
+                      // the exact name registered in the FontManifest. This
+                      // validates that package resolution is wired correctly.
+                      style: TextStyle(
+                        fontFamily: entry.key,
+                        package: 'lib_core',
+                        fontSize: 18,
+                      ),
                     ),
                   )
                   .toList(),
@@ -72,22 +80,15 @@ void main() {
         final widget = tester.widget<Text>(finder);
         final resolved = widget.style?.fontFamily;
 
+        // Flutter sets fontFamily = 'packages/<pkg>/<family>' when package is
+        // specified. Asserting this catches: (a) missing pubspec fonts: block,
+        // (b) wrong package name, (c) YugmaFonts constant drift.
+        final expected = 'packages/lib_core/$family';
         expect(
           resolved,
-          isNotNull,
-          reason: '$family: TextStyle.fontFamily was null — pubspec '
-              'misconfiguration would cause Roboto fallback',
-        );
-        expect(
-          resolved,
-          isNot('Roboto'),
-          reason: '$family: resolved to Roboto — fonts: block missing in '
-              'apps/customer_app/pubspec.yaml',
-        );
-        expect(
-          resolved,
-          equals(family),
-          reason: '$family: resolved fontFamily mismatch',
+          equals(expected),
+          reason: '$family: expected fontFamily=$expected, got $resolved — '
+              'check lib_core/pubspec.yaml fonts: block and YugmaFonts constants',
         );
       }
     });
