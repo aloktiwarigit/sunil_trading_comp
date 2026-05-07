@@ -253,8 +253,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// exception on devices without a default browser.
   Future<void> _openExternalUrl(String url) async {
     final uri = Uri.parse(url);
-    final ok = await canLaunchUrl(uri) &&
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    // Use launchUrl directly for known HTTPS links — canLaunchUrl returns false
+    // on Android 11+ without an explicit ACTION_VIEW https query in the manifest.
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Browser नहीं खुला — link खुद copy कीजिए')),

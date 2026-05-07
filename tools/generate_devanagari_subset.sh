@@ -87,7 +87,7 @@ mkdir -p "$OUT_DIR_TTF" "$OUT_DIR_WOFF2"
 # Windows is not callable, so prefer `python` if available.
 if command -v python >/dev/null 2>&1 && python -c "import fontTools" >/dev/null 2>&1; then
   PYBIN="python"
-elif command -v python3 >/dev/null 2>&1 && "$PYBIN" -c "import fontTools" >/dev/null 2>&1; then
+elif command -v python3 >/dev/null 2>&1 && python3 -c "import fontTools" >/dev/null 2>&1; then
   PYBIN="python3"
 else
   echo "ERROR: no Python with fontTools found. Run: pip install fonttools brotli zopfli"

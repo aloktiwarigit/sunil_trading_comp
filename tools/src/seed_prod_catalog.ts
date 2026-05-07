@@ -177,12 +177,14 @@ interface SkipDecision {
 
 function shouldSkipDoc(data: Record<string, unknown>): SkipDecision {
   for (const [k, v] of Object.entries(data)) {
-    if (typeof v !== 'string') continue;
-
+    // Check forbidden key names before the string-only guard so numeric PII
+    // (e.g. phone stored as a number) is also caught.
     if (FORBIDDEN_FIELD_NAMES.has(k)) {
-      if (isSystemValue(v)) continue;
+      if (typeof v === 'string' && isSystemValue(v)) continue;
       return { skip: true, reason: `forbidden field '${k}' carries non-system value` };
     }
+
+    if (typeof v !== 'string') continue;
 
     const keyLower = k.toLowerCase();
 

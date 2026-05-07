@@ -115,7 +115,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
         memo.add(memoKey);
       }
 
-      ref
+      await ref
           .read(commitControllerProvider(widget.projectId).notifier)
           .startCommit();
     } finally {
