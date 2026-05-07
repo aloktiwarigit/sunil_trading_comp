@@ -143,12 +143,12 @@ class _DpdpConsentSheet extends StatelessWidget {
                     InkWell(
                       onTap: () async {
                         final uri = Uri.parse(kPrivacyPolicyUrl);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
+                        // Use launchUrl directly — canLaunchUrl returns false
+                        // for HTTPS on Android 11+ without an ACTION_VIEW query.
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(

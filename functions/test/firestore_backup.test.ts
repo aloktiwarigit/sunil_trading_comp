@@ -92,17 +92,17 @@ function resetEnv(): void {
   process.env.GCLOUD_PROJECT = 'yugma-dukaan-test';
 }
 
-function loadModule(): void {
+async function loadModule(): Promise<void> {
   jest.resetModules();
-  jest.isolateModules(() => {
-    require('../src/firestore_backup');
+  await jest.isolateModulesAsync(async () => {
+    await import('../src/firestore_backup');
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   resetEnv();
-  loadModule();
+  await loadModule();
 });
 
 afterAll(() => {

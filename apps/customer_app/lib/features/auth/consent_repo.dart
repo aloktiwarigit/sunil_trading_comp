@@ -29,6 +29,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 
+import 'dpdp_consent_sheet.dart' show kDpdpConsentNoticeVersion;
+
 /// DPDP §6 consent persistence — reads and writes the per-customer
 /// consentLog sub-collection. See file header for the surrounding
 /// architecture and Codex-validated design notes.
@@ -58,14 +60,18 @@ class ConsentRepo {
       .collection('customers')
       .doc(uid);
 
-  /// Whether the customer has previously recorded consent for ANY notice
-  /// version. Reads at most one document.
+  /// Whether the customer has previously recorded consent for the CURRENT
+  /// notice version. Reads at most one matching document.
+  ///
+  /// Filtering by version ensures a notice bump re-prompts the user, which is
+  /// required for DPDP §6 re-consent on material notice changes.
   ///
   /// Returns false on read error (fail-closed — DPDP requires evidence
   /// before personal-data collection; absent evidence, re-show the sheet).
   Future<bool> hasConsented(String shopId, String uid) async {
     try {
       final snap = await _consentLogCollection(uid)
+          .where('version', isEqualTo: kDpdpConsentNoticeVersion)
           .orderBy('consentedAt', descending: true)
           .limit(1)
           .get();

@@ -11,6 +11,8 @@
 // commit button + payment success per handoff §4).
 // =============================================================================
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,13 +70,13 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
     _isCommitting = true;
 
     try {
-      HapticFeedback.heavyImpact();
+      unawaited(HapticFeedback.heavyImpact());
 
       final authProvider = ref.read(authProviderInstanceProvider);
       final user = authProvider.currentUser;
       if (user == null) {
         // No signed-in user — let the controller surface its own error.
-        ref
+        await ref
             .read(commitControllerProvider(widget.projectId).notifier)
             .startCommit();
         return;
@@ -84,6 +86,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
       final memoKey = '$shopId|$uid';
       final memo = ref.read(consentSessionMemoProvider);
 
+      bool needsConsentRecord = false;
       if (!memo.contains(memoKey)) {
         final repo = ref.read(consentRepoProvider);
         final already = await repo.hasConsented(shopId, uid);
@@ -102,22 +105,34 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
             );
             return;
           }
-
-          // Idempotent — successive consent grants append new dated rows.
-          await repo.recordConsent(
-            shopId: shopId,
-            uid: uid,
-            version: kDpdpConsentNoticeVersion,
-            noticeText: kDpdpConsentNoticeText,
-          );
-          if (!mounted) return;
+          // Defer writing the consent row until after startCommit() so the
+          // row is recorded under the post-OTP-upgrade UID, not the abandoned
+          // anonymous UID in case of a credential-already-in-use merge path.
+          needsConsentRecord = true;
         }
-        memo.add(memoKey);
       }
 
       await ref
           .read(commitControllerProvider(widget.projectId).notifier)
           .startCommit();
+
+      // Write consent under the resolved UID (post-upgrade if phone merge
+      // occurred inside startCommit). Re-read currentUser here for safety.
+      if (needsConsentRecord && mounted) {
+        final resolvedUser = ref.read(authProviderInstanceProvider).currentUser;
+        final resolvedUid = resolvedUser?.uid ?? uid;
+        final resolvedKey = '$shopId|$resolvedUid';
+        final repo = ref.read(consentRepoProvider);
+        await repo.recordConsent(
+          shopId: shopId,
+          uid: resolvedUid,
+          version: kDpdpConsentNoticeVersion,
+          noticeText: kDpdpConsentNoticeText,
+        );
+        ref.read(consentSessionMemoProvider).add(resolvedKey);
+      } else if (!needsConsentRecord) {
+        ref.read(consentSessionMemoProvider).add(memoKey);
+      }
     } finally {
       if (mounted) _isCommitting = false;
     }
