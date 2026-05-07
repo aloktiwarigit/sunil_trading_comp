@@ -157,17 +157,20 @@ Per agency `~/.claude/CLAUDE.md` §"Per-Story Protocol", ceremony tiers (A/B/C) 
 | What functions exist? | `solution-architecture.md` §7 (8 functions) + `functions/src/` |
 | What blocks merge? | `.github/workflows/` + cross-tenant integrity test + Codex review gate |
 | What's planned next? | `epics-and-stories.md` §9 dependency graph + open Sprint 0 I6.11 (Hindi-design-capacity gate) |
+| **How to onboard a new client shop?** | **`docs/runbook/new_shop_onboarding.md`** — the single end-to-end guide (Phase 0 gate → provisioning → content session → seed → soft launch → go-live). Read this before doing anything for a new tenant. |
 
 ---
 
 ## 8. Open items future sessions inherit
 
-- **Sprint 0 / I6.11** — Hindi-native design capacity verification gate. Either secure capacity (END A) or accept Constraint 4 scope reduction via `defaultLocale: hi → en` flip (END B). Founder-decision pending.
-- **Doc migration** — agency greenfield expects `docs/prd.md`, `docs/architecture.md`, `docs/adr/0001-*.md`, `docs/threat-model.md`. Bridge via `docs/architecture-source-of-truth.md`; full migration TBD.
-- **SAD-prescribed runbooks missing** — `kill_switch_response.md`, `multi_tenant_breach_response.md`, `phone_quota_breach_response.md`.
-- **SAD enum drift** — CuratedShortlist still lists `dahej`; codebase has removed it. SAD needs a re-patch.
-- **Brief §4.3 typography drift** — line still references Noto Sans Devanagari / Inter / Roboto despite v1.4 Constraint 4 lock. Mary owns the patch.
+- **Sprint 0 / I6.11** — CLOSED. END STATE A (Alok is Hindi reviewer). Typography stack shipped in Phase A (Tiro/Mukta/Fraunces/EBGaramond/DMMono bundled).
+- **Doc migration** — agency greenfield expects `docs/prd.md`, `docs/architecture.md`, `docs/adr/0001-*.md`. Bridge via `docs/architecture-source-of-truth.md`; full migration Phase C.
+- **SAD-prescribed runbooks** — all present now in `docs/runbook/`. (Previously "missing" — resolved in Phase A.)
+- **SAD enum drift** — `dahej` removed from codebase (commits `99d319c`, `c72cf1f`). SAD enum still lists it; needs re-patch in Phase C.
+- **Threat model** — `docs/threat-model.md` now exists (Phase A, A10). Links to `docs/architecture-source-of-truth.md §12.1`.
+- **Phase B open items** — see `C:\Users\alokt\.claude\plans\staged-zooming-trinket.md §4` for the full 26-gate P1 batch (signupNewOperator, SAST/dep scanning, 5-device matrix, version bumps, app icons, Sentry, font namespace sweep, etc.).
+- **Font namespace gap** — direct `TextStyle` usages outside `YugmaThemeExtension` still need `package: 'lib_core'`. Phase B sweep. See `docs/reviews/codex-phase-A-prod-readiness-r15.md P2-2`.
 
 ---
 
-*Last updated: 2026-04-26. Update this file whenever the canonical source-of-truth doc relocates, an ADR is added, or a non-negotiable convention changes.*
+*Last updated: 2026-05-07. Update this file whenever the canonical source-of-truth doc relocates, an ADR is added, or a non-negotiable convention changes.*
