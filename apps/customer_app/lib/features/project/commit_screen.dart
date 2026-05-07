@@ -86,7 +86,6 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
       final memoKey = '$shopId|$uid';
       final memo = ref.read(consentSessionMemoProvider);
 
-      bool needsConsentRecord = false;
       if (!memo.contains(memoKey)) {
         final repo = ref.read(consentRepoProvider);
         final already = await repo.hasConsented(shopId, uid);
@@ -105,34 +104,26 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
             );
             return;
           }
-          // Defer writing the consent row until after startCommit() so the
-          // row is recorded under the post-OTP-upgrade UID, not the abandoned
-          // anonymous UID in case of a credential-already-in-use merge path.
-          needsConsentRecord = true;
+          // DPDP §6 requires consent evidence BEFORE personal-data collection.
+          // The OTP phone number is that collection moment — write and persist
+          // consent here, under the current UID (may be anonymous). If the
+          // write fails, abort: fail-safe, not fail-open.
+          // UID migration on credential-already-in-use is handled by
+          // PhoneUpgradeCoordinator as part of the account merge.
+          await repo.recordConsent(
+            shopId: shopId,
+            uid: uid,
+            version: kDpdpConsentNoticeVersion,
+            noticeText: kDpdpConsentNoticeText,
+          );
+          if (!mounted) return;
         }
+        memo.add(memoKey);
       }
 
       await ref
           .read(commitControllerProvider(widget.projectId).notifier)
           .startCommit();
-
-      // Write consent under the resolved UID (post-upgrade if phone merge
-      // occurred inside startCommit). Re-read currentUser here for safety.
-      if (needsConsentRecord && mounted) {
-        final resolvedUser = ref.read(authProviderInstanceProvider).currentUser;
-        final resolvedUid = resolvedUser?.uid ?? uid;
-        final resolvedKey = '$shopId|$resolvedUid';
-        final repo = ref.read(consentRepoProvider);
-        await repo.recordConsent(
-          shopId: shopId,
-          uid: resolvedUid,
-          version: kDpdpConsentNoticeVersion,
-          noticeText: kDpdpConsentNoticeText,
-        );
-        ref.read(consentSessionMemoProvider).add(resolvedKey);
-      } else if (!needsConsentRecord) {
-        ref.read(consentSessionMemoProvider).add(memoKey);
-      }
     } finally {
       if (mounted) _isCommitting = false;
     }

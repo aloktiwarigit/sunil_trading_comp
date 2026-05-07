@@ -70,9 +70,10 @@ class ConsentRepo {
   /// before personal-data collection; absent evidence, re-show the sheet).
   Future<bool> hasConsented(String shopId, String uid) async {
     try {
+      // No orderBy — only checking existence. A where+limit(1) query needs no
+      // composite index; adding orderBy would require one that doesn't exist yet.
       final snap = await _consentLogCollection(uid)
           .where('version', isEqualTo: kDpdpConsentNoticeVersion)
-          .orderBy('consentedAt', descending: true)
           .limit(1)
           .get();
       return snap.docs.isNotEmpty;
@@ -95,14 +96,22 @@ class ConsentRepo {
     required String version,
     required String noticeText,
   }) async {
-    // Best-effort parent-doc seed. Firestore rules accept create with
-    // {customerId, shopId} (matches /customers/{customerId} create rule),
-    // and accept update because identical-value merge diffs to no keys.
+    // Best-effort parent-doc seed using set+merge. Matches the shape that
+    // CustomerRepo.createAnonymous() produces so that Customer.fromJson()
+    // never throws on a consent-created record. Identical-value merges diff
+    // to an empty keyset so the customer-update rule's hasOnly allowlist still
+    // passes for existing docs.
     try {
       await _customerDoc(uid).set(
         <String, Object?>{
           'customerId': uid,
           'shopId': shopId,
+          'isPhoneVerified': false,
+          'previousProjectIds': <String>[],
+          // SetOptions(merge: true) preserves an existing createdAt server
+          // timestamp — identical-value merge means this field is a no-op on
+          // docs that already have it.
+          'createdAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),
       );

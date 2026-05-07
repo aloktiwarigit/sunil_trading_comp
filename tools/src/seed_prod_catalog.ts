@@ -248,11 +248,12 @@ function normalizeTimestamps(data: Record<string, unknown>): Record<string, unkn
 // is a deliberate change that should be code-reviewed against the PII filter).
 // -----------------------------------------------------------------------------
 
+// voiceNotes excluded: docs carry attachmentType 'project'|'customer',
+// attachmentRefId, and optional transcripts — not catalog-safe for prod seeding.
 const CATALOG_COLLECTIONS: readonly string[] = [
   'inventory',
   'curatedShortlists',
   'theme',
-  'voiceNotes',
   'golden_hour_photos',
 ];
 
