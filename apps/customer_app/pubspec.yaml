@@ -69,10 +69,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Constraint 4 fonts are declared in `packages/lib_core/pubspec.yaml` and
-  # auto-bundled via the lib_core dependency. To use them in TextStyle:
-  #   TextStyle(fontFamily: 'Mukta', package: 'lib_core')
-  # or the family-name constants exposed by `YugmaFonts`.
+  # Constraint 4 fonts are declared in packages/lib_core/pubspec.yaml.
+  # YugmaThemeExtension TextStyle getters use package: 'lib_core' and cover
+  # all primary display surfaces. Direct TextStyle usages elsewhere must also
+  # specify package: 'lib_core' — Phase B sweep item (see docs/reviews/
+  # codex-phase-A-prod-readiness-r15.md P2-2).
 
 dependency_overrides:
   # analyzer_plugin 0.12.x is incompatible with analyzer 7.6.0

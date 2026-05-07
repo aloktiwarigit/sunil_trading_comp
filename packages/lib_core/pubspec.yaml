@@ -114,10 +114,21 @@ flutter:
 
   # Full-glyph TTFs loaded by the `pdf` package via rootBundle.load() at
   # invoice generation time. NOT registered as fonts: — raw assets only.
+  # Also list subset TTFs so apps can reference them via packages/lib_core/...
+  # in their own fonts: blocks (Flutter requires assets: entry for package refs).
   assets:
     - assets/fonts/full/DMMono-Regular.ttf
     - assets/fonts/full/Mukta-Regular.ttf
     - assets/fonts/full/TiroDevanagariHindi-Regular.ttf
+    - assets/fonts/full/Fraunces-Regular.ttf
+    - assets/fonts/full/EBGaramond-Regular.ttf
+    - assets/fonts/subset/TiroDevanagariHindi-Regular.ttf
+    - assets/fonts/subset/Mukta-Regular.ttf
+    - assets/fonts/subset/Mukta-Medium.ttf
+    - assets/fonts/subset/Fraunces-Regular.ttf
+    - assets/fonts/subset/Fraunces-Medium.ttf
+    - assets/fonts/subset/EBGaramond-Regular.ttf
+    - assets/fonts/subset/DMMono-Regular.ttf
 
 dependency_overrides:
   # analyzer_plugin 0.12.x is incompatible with analyzer 7.6.0

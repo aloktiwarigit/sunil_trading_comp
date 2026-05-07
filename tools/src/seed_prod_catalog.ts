@@ -232,10 +232,13 @@ function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
     }
     return { skip: false, reason: '' };
   }
-  // Recurse into arrays.
+  // Recurse into arrays — pass the PARENT key (k), not the indexed key
+  // (`${k}[${i}]`), so SAFE_UID_LOOKING_FIELDS still matches. Without this,
+  // `skuIdsInOrder[0]` doesn't match the safe-fields set and a 20-char
+  // Firestore auto ID is treated as a Firebase Auth UID, skipping the doc.
   if (Array.isArray(v)) {
     for (let i = 0; i < v.length; i++) {
-      const result = checkValueForPii(`${k}[${i}]`, v[i], `${path}[${i}]`);
+      const result = checkValueForPii(k, v[i], `${path}[${i}]`);
       if (result.skip) return result;
     }
     return { skip: false, reason: '' };
