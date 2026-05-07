@@ -185,11 +185,10 @@ export const joinDecisionCircle = onCall(
       callerUid,
     });
 
-    // Pre-fetch DC docs owned by sourceUid before the transaction.
-    // Firestore transactions only allow document reads (not collection queries),
-    // so we resolve refs here and pass them into the transaction body.
-    // Only needed on the legacy phone-collision path (no token).
-    let dcRefsToMigrate: FirebaseFirestore.DocumentReference[] = [];
+    // Pre-fetch DC refs owned by sourceUid before the transaction.
+    // Firestore disallows collection queries inside transactions; resolve refs
+    // here and pass them in. Only needed on the legacy phone-collision path.
+    let dcRefsToMigrate: admin.firestore.DocumentReference[] = [];
     if (!tokenPayload) {
       const dcSnap = await shopRef
         .collection('decision_circles')
@@ -210,11 +209,15 @@ export const joinDecisionCircle = onCall(
         // Token path (wa.me DC join): PARTICIPANT ADD — skip DC migration.
         // Legacy path (phone collision, no token): reassign primaryCustomerUid.
         // Docs are keyed by projectId, not uid — use the pre-fetched refs.
+        // All txn.get() calls must precede txn.update() calls: Firestore
+        // rejects reads after writes within the same transaction.
         if (!tokenPayload && dcRefsToMigrate.length > 0) {
-          for (const dcRef of dcRefsToMigrate) {
-            const snap = await txn.get(dcRef);
+          const dcSnaps = await Promise.all(
+            dcRefsToMigrate.map((r) => txn.get(r)),
+          );
+          for (const snap of dcSnaps) {
             if (snap.exists) {
-              txn.update(dcRef, {
+              txn.update(snap.ref, {
                 primaryCustomerUid: destUid,
                 mergedFrom: sourceUid,
                 mergedAt: admin.firestore.FieldValue.serverTimestamp(),

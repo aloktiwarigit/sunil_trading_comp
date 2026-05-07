@@ -63,14 +63,15 @@ jest.mock('firebase-functions/v2', () => ({
 //                           legacy phone-collision path to actually write)
 //   anything else         → returns { exists: false }
 const mockTxnGet = jest.fn(async (ref: any) => {
-  if (ref && ref._isShopRef) return { exists: true };
+  if (ref && ref._isShopRef) return { exists: true, ref };
   if (ref && ref._isSourceMemberRef) {
     return {
       exists: true,
+      ref,
       data: () => ({ uid: ref._memberUid, personas: [] }),
     };
   }
-  return { exists: false };
+  return { exists: false, ref };
 });
 const mockTxnSet = jest.fn();
 const mockTxnUpdate = jest.fn();
