@@ -114,7 +114,10 @@ export const firestoreBackup = onSchedule(
           error: writeErr instanceof Error ? writeErr.message : String(writeErr),
         });
       }
-      return;
+      // Re-throw so Cloud Scheduler marks invocation failed — same as export
+      // errors. A missing project-ID means no backup was attempted; treating
+      // this as green would silently skip daily backups.
+      throw err;
     }
 
     const dateKey = dateKeyIst(startedAt);

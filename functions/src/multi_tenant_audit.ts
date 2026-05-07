@@ -182,10 +182,19 @@ export const multiTenantAudit = onSchedule(
       });
 
       // ── A11 (drift §15.3.I): page operators on every breach ──
-      // Previous behaviour: violations only logger.error'd. Nobody was paged.
-      // Now: FCM to every operator across the affected shops + audit row at
-      // /system/breach_alerts/history/{auto}.
-      const affectedShopIds = Array.from(new Set(violations.map((v) => v.shopId)));
+      // For sentinel violations (shop_0_missing / shop_0_mutated), the shopId
+      // is 'shop_0' which is the synthetic sentinel — it has no operator docs.
+      // Route these to ALL real shops' operators so the page actually fires.
+      const violationShopIds = Array.from(new Set(violations.map((v) => v.shopId)));
+      const hasSentinelViolation = violationShopIds.includes('shop_0');
+      const realShopIds = shopsSnap.docs
+        .map((d) => d.id)
+        .filter((id) => id !== 'shop_0');
+      const affectedShopIds = hasSentinelViolation
+        ? realShopIds.length > 0
+          ? realShopIds
+          : violationShopIds // fallback if somehow no real shops yet
+        : violationShopIds;
       try {
         const result = await sendBreachAlert(violations, affectedShopIds);
         logger.warn('multiTenantAudit: breach alert dispatched', {

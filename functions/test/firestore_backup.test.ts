@@ -227,7 +227,9 @@ describe('firestoreBackup — failure paths', () => {
     delete process.env.FIREBASE_PROJECT_ID;
     loadModule();
 
-    await capturedHandler!();
+    // Missing project ID must cause the handler to throw so Cloud Scheduler
+    // marks the run failed — not silently green with no backup attempted.
+    await expect(capturedHandler!()).rejects.toThrow(/GCLOUD_PROJECT/);
 
     // Never reached the LRO client.
     expect(mockExportDocuments).not.toHaveBeenCalled();
@@ -249,7 +251,7 @@ describe('firestoreBackup — failure paths', () => {
     mockExportDocuments.mockResolvedValueOnce([{ name: 'op/xyz' }]);
     mockHistoryAdd.mockRejectedValueOnce(new Error('Firestore unavailable'));
 
-    // Handler must not throw — audit failure is best-effort.
+    // Handler must not throw — audit write failure is best-effort.
     await expect(capturedHandler!()).resolves.toBeUndefined();
   });
 });

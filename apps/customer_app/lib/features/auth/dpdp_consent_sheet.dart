@@ -200,6 +200,7 @@ class _DpdpConsentSheet extends StatelessWidget {
                           ),
                           textStyle: TextStyle(
                             fontFamily: theme.fontFamilyDevanagariBody,
+                            package: 'lib_core',
                             fontSize: theme.isElderTier ? 18.0 : 15.0,
                             fontWeight: FontWeight.w700,
                           ),
@@ -216,6 +217,7 @@ class _DpdpConsentSheet extends StatelessWidget {
                           foregroundColor: theme.shopTextSecondary,
                           textStyle: TextStyle(
                             fontFamily: theme.fontFamilyDevanagariBody,
+                            package: 'lib_core',
                             fontSize: theme.isElderTier ? 16.0 : 14.0,
                             fontWeight: FontWeight.w600,
                           ),
