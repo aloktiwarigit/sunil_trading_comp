@@ -1,12 +1,18 @@
 # Production catalog seed — runbook (A6)
 
 Routine operation: copy catalog collections (inventory, curatedShortlists,
-theme, voiceNotes metadata, golden_hour_photos metadata) from a source env
+theme, golden_hour_photos metadata) from a source env
 (dev or staging) into `yugma-dukaan-prod` for a specific tenant `shopId`.
 
 > **Why this exists.** Production catalog is empty until the product team
 > approves the dev→prod copy. This is a manually triggered, audited operation
 > with a sandbox dry-run preview. It is not part of any auto-deploy.
+>
+> **voiceNotes are NOT seeded** — voice-note docs may contain customer/project
+> references, attachment IDs, and optional transcripts that are not safe to
+> copy wholesale. Voice note references (`voiceNoteIds`, `greetingVoiceNoteId`)
+> are stripped from seeded inventory/theme docs. Operators must record and
+> upload voice notes directly in the prod environment via the Shopkeeper app.
 
 ---
 
@@ -21,7 +27,7 @@ Run this when **all** are true:
   reviewed by Sunil-bhaiya / Sunita-ji and signed off as the catalog they
   want customers to see on Day 1.
 - Dest env is `yugma-dukaan-prod` AND that project currently has zero docs
-  in `/shops/{shopId}/{inventory,curatedShortlists,theme,voiceNotes,golden_hour_photos}`,
+  in `/shops/{shopId}/{inventory,curatedShortlists,theme,golden_hour_photos}`,
   OR an explicit decision has been logged to overwrite existing prod docs.
 
 Do **not** run this to "fix" an in-flight customer flow. The seed overwrites
@@ -59,7 +65,6 @@ Output goes to `/sandbox/sunil-trading-company/{collection}/...` in
 firestore-prod / sandbox / sunil-trading-company / inventory / sku-...
                                                 / curatedShortlists / shaadi
                                                 / theme / current
-                                                / voiceNotes / vn-...
                                                 / golden_hour_photos / gh-...
 ```
 

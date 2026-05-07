@@ -3,7 +3,7 @@
 //
 // Coverage:
 //   1. Happy path: export submitted, /system/firestore_backups/history/{auto}
-//      written with completedAt + outputUri + operationName.
+//      written with submittedAt + outputUri + operationName.
 //   2. Failure path: exportDocuments throws → error logged + history doc
 //      written with failedAt + error.
 //   3. Project-id resolution failure: no GCLOUD_PROJECT → audit row written
@@ -161,7 +161,7 @@ describe('firestoreBackup — happy path', () => {
         durationMs: expect.any(Number),
       }),
     );
-    expect(auditDoc.completedAt).toBeDefined();
+    expect(auditDoc.submittedAt).toBeDefined();
     expect(auditDoc.startedAt).toBeDefined();
     expect(auditDoc.failedAt).toBeUndefined();
     expect(auditDoc.error).toBeUndefined();
@@ -217,7 +217,7 @@ describe('firestoreBackup — failure paths', () => {
       }),
     );
     expect(auditDoc.failedAt).toBeDefined();
-    expect(auditDoc.completedAt).toBeUndefined();
+    expect(auditDoc.submittedAt).toBeUndefined();
   });
 
   test('missing project ID short-circuits before exportDocuments and writes failure row', async () => {

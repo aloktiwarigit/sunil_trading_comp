@@ -99,7 +99,10 @@ Cross-check against `/system/firestore_backups/history`:
 firebase firestore:get system/firestore_backups/history \
   --project "${PROJECT}" --limit 5
 ```
-Pick the latest entry with `completedAt` set (not just `failedAt`).
+Pick the latest entry with `submittedAt` set (not `failedAt`). Note:
+`exportDocuments()` submits an async LRO — `submittedAt` marks when the
+operation was queued, not when the GCS file is ready. Verify the export exists
+before restoring: `gsutil ls gs://yugma-dukaan-prod-firestore-backups/YYYY-MM-DD/`
 
 ### 2. Decide: restore-in-place vs restore-to-test-project
 

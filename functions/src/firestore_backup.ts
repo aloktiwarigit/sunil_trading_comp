@@ -136,11 +136,16 @@ export const firestoreBackup = onSchedule(
         collectionIds: [], // empty = all collection groups
       });
 
-      const completedAt = new Date();
-      const durationMs = completedAt.getTime() - startedMs;
+      // exportDocuments() returns after the LRO is SUBMITTED, not completed.
+      // A full Firestore export takes minutes; we cannot wait for the LRO
+      // within a Cloud Function invocation. Record 'submittedAt' (not
+      // 'completedAt') so the DR runbook knows to verify the export file
+      // exists in GCS before treating the row as restorable.
+      const submittedAt = new Date();
+      const durationMs = submittedAt.getTime() - startedMs;
       const operationName = operation.name ?? '';
 
-      logger.info('firestoreBackup: export operation submitted', {
+      logger.info('firestoreBackup: export operation submitted (async LRO — verify GCS before restore)', {
         projectId,
         outputUri,
         operationName,
@@ -153,12 +158,14 @@ export const firestoreBackup = onSchedule(
         .collection(AUDIT_HISTORY_SUBCOLLECTION)
         .add({
           startedAt: admin.firestore.Timestamp.fromDate(startedAt),
-          completedAt: admin.firestore.Timestamp.fromDate(completedAt),
+          submittedAt: admin.firestore.Timestamp.fromDate(submittedAt),
           durationMs,
           outputUri,
           operationName,
           projectId,
           executedByUid: SYSTEM_UID,
+          // completedAt intentionally absent — export is async (LRO).
+          // Verify gs://outputUri exists before restore per disaster_recovery.md.
         });
     } catch (err) {
       const failedAt = new Date();

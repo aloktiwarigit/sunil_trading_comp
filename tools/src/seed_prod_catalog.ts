@@ -209,15 +209,25 @@ function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
     return { skip: true, reason: `forbidden field '${path}' carries non-system value` };
   }
 
-  if (typeof v !== 'string') return { skip: false, reason: '' };
   const keyLower = k.toLowerCase();
 
+  // Phone key check BEFORE the string-only guard — catches numeric phone values
+  // (e.g. phoneNumber: 9876543210) and formatted strings ('+91 98765 43210').
   if (/phone/.test(keyLower)) {
-    if (isSystemValue(v)) return { skip: false, reason: '' };
-    if (/^\+?\d{6,}$/.test(v)) {
-      return { skip: true, reason: `phone-shaped value in field '${path}'` };
+    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
+    if (typeof v === 'number') {
+      return { skip: true, reason: `numeric phone value in field '${path}'` };
+    }
+    if (typeof v === 'string') {
+      // Strip formatting chars (spaces, dashes, dots, parens) then test digit run.
+      const digits = v.replace(/[\s\-\.\(\)]/g, '');
+      if (/^\+?\d{6,}$/.test(digits)) {
+        return { skip: true, reason: `phone-shaped value in field '${path}'` };
+      }
     }
   }
+
+  if (typeof v !== 'string') return { skip: false, reason: '' };
 
   if (/email/.test(keyLower)) {
     if (isSystemValue(v)) return { skip: false, reason: '' };
