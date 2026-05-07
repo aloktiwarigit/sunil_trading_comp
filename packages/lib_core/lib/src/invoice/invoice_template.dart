@@ -135,6 +135,9 @@ class InvoiceTemplate {
       font: devaBodyFontItalic,
       fontSize: 16,
       fontWeight: pw.FontWeight.bold,
+      // Mukta has no true italic variant; pw.FontStyle.italic produces
+      // synthetic slant from the regular weight — acceptable for the signature.
+      fontStyle: pw.FontStyle.italic,
     );
     final captionStyle = pw.TextStyle(font: devaBodyFont, fontSize: 9);
 

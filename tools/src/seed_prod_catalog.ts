@@ -179,11 +179,8 @@ interface SkipDecision {
 // When these appear in an inventory/theme doc, the referenced /voiceNotes/{id}
 // docs are not seeded (voiceNotes excluded from CATALOG_COLLECTIONS), so the
 // references would dangle. Strip them from copied docs instead of skipping.
-const VOICE_NOTE_REF_FIELDS = new Set([
-  'voiceNoteIds',
-  'greetingVoiceNoteId',
-  'greetingVoiceNote',
-]);
+// Replaced by the more granular VOICE_NOTE_REF_FIELDS_NULLABLE /
+// VOICE_NOTE_REF_FIELDS_REQUIRED_STRING split below (r10 fix).
 
 function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
   // Recurse into nested maps.
@@ -260,12 +257,30 @@ function shouldSkipDoc(data: Record<string, unknown>): SkipDecision {
   return { skip: false, reason: '' };
 }
 
+// Fields that are voice-note refs but are REQUIRED by the Dart model with a
+// non-null type. Deleting them causes fromJson() to throw; replace with ''
+// (the "no voice note" sentinel) instead of omitting.
+const VOICE_NOTE_REF_FIELDS_NULLABLE = new Set([
+  'voiceNoteIds',      // List<String> — replace with []
+  'greetingVoiceNote', // String? — safe to omit
+]);
+const VOICE_NOTE_REF_FIELDS_REQUIRED_STRING = new Set([
+  'greetingVoiceNoteId', // String required in ShopThemeTokens.fromJson
+]);
+
 // Strip voice-note reference fields from a doc before writing to prod.
 // The referenced /voiceNotes docs are not seeded, so the IDs would dangle.
+// Required-String fields are replaced with '' instead of deleted so that
+// fromJson() doesn't throw on the seeded doc.
 function stripVoiceNoteRefs(data: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) {
-    if (!VOICE_NOTE_REF_FIELDS.has(k)) out[k] = v;
+    if (VOICE_NOTE_REF_FIELDS_NULLABLE.has(k)) continue; // omit
+    if (VOICE_NOTE_REF_FIELDS_REQUIRED_STRING.has(k)) {
+      out[k] = ''; // keep key, clear value — satisfies required String field
+    } else {
+      out[k] = v;
+    }
   }
   return out;
 }
