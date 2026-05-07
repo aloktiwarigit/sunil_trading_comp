@@ -425,6 +425,7 @@ class OrderDetailScreen extends ConsumerWidget {
       // to pw.Font.helvetica() which has zero Devanagari coverage —
       // customers received empty boxes for every Hindi string (F021).
       final fonts = await InvoiceFonts.loadFromBundle();
+      if (!context.mounted) return;
 
       final template = InvoiceTemplate(
         devaDisplayFont: fonts.devaDisplay,

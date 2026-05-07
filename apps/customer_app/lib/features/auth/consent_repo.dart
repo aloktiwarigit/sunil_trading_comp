@@ -120,7 +120,11 @@ class ConsentRepo {
       debugPrint('[ConsentRepo] parent customer-doc seed skipped: $e');
     }
 
-    final hash = sha256.convert(utf8.encode(noticeText)).toString();
+    // Hash the trimmed/normalized text — identical to what the consent sheet
+    // displays via kDpdpConsentNoticeText.trim(). Raw triple-quoted strings
+    // can carry leading/trailing newlines not visible to the user; hashing
+    // the raw value would fail audit cross-verification against the display copy.
+    final hash = sha256.convert(utf8.encode(noticeText.trim())).toString();
     await _consentLogCollection(uid).add(<String, Object?>{
       'version': version,
       'noticeHash': hash,
