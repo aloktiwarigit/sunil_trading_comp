@@ -206,6 +206,95 @@ Repeat the same for any other long-lived branches (none today).
 
 ---
 
+## Step 5.7 — Provision Firestore backup GCS bucket (P0-A9 ops step)
+
+`functions/src/firestore_backup.ts` runs daily at 04:00 IST and exports the entire `(default)` Firestore database to `gs://{projectId}-firestore-backups/{YYYY-MM-DD}/`. The bucket and its IAM bindings are not created automatically by `firebase deploy`, so each environment needs this one-time manual provisioning.
+
+See `docs/runbook/disaster_recovery.md` for the corresponding restore drill (RTO=4h, RPO=24h).
+
+### Step 5.7.1 — Create the bucket per environment
+
+```bash
+# Replace {env} with dev | staging | prod.
+PROJECT="yugma-dukaan-{env}"
+BUCKET="gs://${PROJECT}-firestore-backups"
+
+# Standard storage class, asia-south1 region (matches Firestore + Cloud Functions).
+gsutil mb -p "${PROJECT}" -c standard -l asia-south1 -b on "${BUCKET}"
+```
+
+`-b on` enables uniform bucket-level access (rules out per-object ACL drift).
+
+### Step 5.7.2 — Lifecycle: delete after 30 days
+
+Per ADR / drift §15.2.X retention budget — 30 days of dailies is enough for RPO=24h coverage and well under DPDP §8(7) erasure timelines. Save the following as `lifecycle.json`:
+
+```json
+{
+  "lifecycle": {
+    "rule": [
+      {
+        "action": { "type": "Delete" },
+        "condition": { "age": 30 }
+      }
+    ]
+  }
+}
+```
+
+Apply it:
+
+```bash
+gsutil lifecycle set lifecycle.json "${BUCKET}"
+# Verify:
+gsutil lifecycle get "${BUCKET}"
+```
+
+### Step 5.7.3 — IAM bindings
+
+Two bindings are required:
+
+```bash
+# 1. Cloud Functions runtime SA needs Datastore export/import on the project.
+#    The default Gen 2 runtime SA is the Compute Engine default SA:
+#    {project-number}-compute@developer.gserviceaccount.com
+PROJECT_NUMBER="$(gcloud projects describe "${PROJECT}" --format='value(projectNumber)')"
+RUNTIME_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+
+gcloud projects add-iam-policy-binding "${PROJECT}" \
+  --member="serviceAccount:${RUNTIME_SA}" \
+  --role="roles/datastore.importExportAdmin"
+
+# 2. Firestore service agent needs storage.admin on the backup bucket.
+#    The Firestore service agent is provisioned the first time you use
+#    Firestore export — its email is service-{project-number}@gcp-sa-firestore.iam.gserviceaccount.com.
+FIRESTORE_SA="service-${PROJECT_NUMBER}@gcp-sa-firestore.iam.gserviceaccount.com"
+
+gsutil iam ch \
+  "serviceAccount:${FIRESTORE_SA}:roles/storage.admin" \
+  "${BUCKET}"
+```
+
+> If the Firestore service agent doesn't exist yet (fresh project), trigger it once with a manual `gcloud firestore export gs://${PROJECT}-firestore-backups/bootstrap` — the first export auto-provisions the agent.
+
+### Step 5.7.4 — Verify the schedule lands after deploy
+
+After `firebase deploy --only functions:firestoreBackup --project {env}`:
+
+```bash
+# Confirm the Cloud Scheduler job exists and runs at 04:00 IST.
+gcloud scheduler jobs list --project="${PROJECT}" --location=asia-south1 \
+  | grep firestoreBackup
+
+# After the first run (next day 04:00 IST), confirm output:
+gsutil ls "${BUCKET}/"
+firebase firestore:get system/firestore_backups/history --project "${PROJECT}" --limit 1
+```
+
+The audit row at `/system/firestore_backups/history/{auto}` should show `completedAt`, `outputUri`, and a non-empty `operationName`.
+
+---
+
 ## Step 6 — Blaze upgrade + budget alerts + kill-switch function deploy
 
 **Required before:** Cloud Functions deploy (Sprint 5–6), Phone Auth SMS beyond free quota, or any scheduled job.
