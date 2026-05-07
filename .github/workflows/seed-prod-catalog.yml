@@ -107,14 +107,27 @@ jobs:
           echo "$DEST_SA_JSON" > /tmp/sa-dest.json
           echo "GOOGLE_APPLICATION_CREDENTIALS_DEST=/tmp/sa-dest.json" >> $GITHUB_ENV
 
+      - name: Validate shop_id (slug-only — prevent shell injection)
+        env:
+          SHOP_ID: ${{ github.event.inputs.shop_id }}
+        run: |
+          if ! echo "$SHOP_ID" | grep -qE '^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$'; then
+            echo "::error::shop_id '$SHOP_ID' is not a valid slug (lowercase alphanumeric + hyphens, 2-64 chars)"
+            exit 1
+          fi
+
       - name: Run seed (commit mode)
         working-directory: tools
         env:
           YUGMA_ALLOW_PROD_COMMIT: '1'
+          # Pass inputs through env vars — never interpolate untrusted strings
+          # directly into shell scripts (shell injection risk).
+          SEED_SHOP_ID: ${{ github.event.inputs.shop_id }}
+          SEED_SRC_ENV: ${{ github.event.inputs.src_env }}
         run: |
           npm run seed-prod-catalog -- \
-            --shop-id "${{ github.event.inputs.shop_id }}" \
-            --src-env "${{ github.event.inputs.src_env }}" \
+            --shop-id "$SEED_SHOP_ID" \
+            --src-env "$SEED_SRC_ENV" \
             --dest-env prod \
             --commit
 

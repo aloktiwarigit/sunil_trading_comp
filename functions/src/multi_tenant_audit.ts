@@ -255,11 +255,18 @@ async function flipKillSwitchOnBreach(
       const flagsRef = shopDoc.ref
         .collection(RUNTIME_FLAGS_SUBCOLLECTION)
         .doc(RUNTIME_FLAGS_DOC_ID);
+      // Mirror the complete flag set from kill_switch.ts lines 250-254 so
+      // KillSwitchListener.isXBlocked / otpAtCommitEnabled / authProviderStrategy
+      // all reflect the freeze state. Without the full set, clients rebuild
+      // auth as Firebase (not upi_only) and OTP stays enabled.
       batch.set(
         flagsRef,
         {
           killSwitchActive: true,
+          cloudinaryUploadsBlocked: true,
           firestoreWritesBlocked: true,
+          otpAtCommitEnabled: false,
+          authProviderStrategy: 'upi_only',
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedByUid: SYSTEM_UID,
         },

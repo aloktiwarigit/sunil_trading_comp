@@ -183,7 +183,48 @@ interface SkipDecision {
 // VOICE_NOTE_REF_FIELDS_REQUIRED_STRING split below (r10 fix).
 
 function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
-  // Recurse into nested maps.
+  // Key-name checks FIRST — before any recursion. A PII-named field is
+  // suspicious regardless of whether its value is a string, number, map, or
+  // array. If the key is PII-suspicious and the value is non-system, skip
+  // the entire doc immediately without descending into the value's children.
+  const keyLower = k.toLowerCase();
+
+  if (FORBIDDEN_FIELD_NAMES.has(k)) {
+    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
+    // Non-string values under forbidden keys are always flagged.
+    if (typeof v !== 'string') return { skip: true, reason: `forbidden field '${path}' is non-string` };
+    return { skip: true, reason: `forbidden field '${path}' carries non-system value` };
+  }
+
+  // Phone key: skip if value is any non-system non-empty value (string/number/object).
+  if (/phone/.test(keyLower)) {
+    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
+    if (typeof v === 'string') {
+      const digits = v.replace(/[\s\-\.\(\)]/g, '');
+      if (/^\+?\d{6,}$/.test(digits)) {
+        return { skip: true, reason: `phone-shaped value in field '${path}'` };
+      }
+    }
+    if (typeof v === 'number') {
+      return { skip: true, reason: `numeric phone value in field '${path}'` };
+    }
+    if (typeof v === 'object' && v !== null) {
+      return { skip: true, reason: `phone field '${path}' has object value — skipping conservatively` };
+    }
+  }
+
+  // Email key: skip conservatively for non-string compound values too.
+  if (/email/.test(keyLower)) {
+    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
+    if (typeof v === 'string' && v.includes('@')) {
+      return { skip: true, reason: `email-shaped value in field '${path}'` };
+    }
+    if (typeof v === 'object' && v !== null) {
+      return { skip: true, reason: `email field '${path}' has object value — skipping conservatively` };
+    }
+  }
+
+  // After key checks, recurse into nested maps.
   if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
     for (const [nk, nv] of Object.entries(v as Record<string, unknown>)) {
       const result = checkValueForPii(nk, nv, `${path}.${nk}`);
@@ -200,38 +241,8 @@ function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
     return { skip: false, reason: '' };
   }
 
-  // Check forbidden key names — catches numeric PII (stored as number) too.
-  if (FORBIDDEN_FIELD_NAMES.has(k)) {
-    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
-    return { skip: true, reason: `forbidden field '${path}' carries non-system value` };
-  }
-
-  const keyLower = k.toLowerCase();
-
-  // Phone key check BEFORE the string-only guard — catches numeric phone values
-  // (e.g. phoneNumber: 9876543210) and formatted strings ('+91 98765 43210').
-  if (/phone/.test(keyLower)) {
-    if (typeof v === 'string' && isSystemValue(v)) return { skip: false, reason: '' };
-    if (typeof v === 'number') {
-      return { skip: true, reason: `numeric phone value in field '${path}'` };
-    }
-    if (typeof v === 'string') {
-      // Strip formatting chars (spaces, dashes, dots, parens) then test digit run.
-      const digits = v.replace(/[\s\-\.\(\)]/g, '');
-      if (/^\+?\d{6,}$/.test(digits)) {
-        return { skip: true, reason: `phone-shaped value in field '${path}'` };
-      }
-    }
-  }
-
+  // Below this point v is a string (primitives only — maps/arrays returned above).
   if (typeof v !== 'string') return { skip: false, reason: '' };
-
-  if (/email/.test(keyLower)) {
-    if (isSystemValue(v)) return { skip: false, reason: '' };
-    if (v.includes('@')) {
-      return { skip: true, reason: `email-shaped value in field '${path}'` };
-    }
-  }
 
   // 'uid' substring check — but exclude catalog/SKU field names that contain
   // 'uid' as a non-UID substring (e.g. 'skuId', 'skuIds', 'skuIdsInOrder').
