@@ -443,6 +443,18 @@ async function main(): Promise<void> {
   console.log(`  TOTAL: seeded=${summary.totalSeeded} skipped=${summary.totalSkipped}`);
   console.log('');
 
+  // Guard: refuse to write an audit row if nothing was actually seeded.
+  // A zero-doc result most likely means the source shop ID is wrong or the
+  // source catalog is empty — fail loudly before the commit step so the
+  // workflow surface is red, not a silent green no-op.
+  if (args.commit && summary.totalSeeded === 0) {
+    throw new Error(
+      `[seed-prod-catalog] ABORT: 0 docs seeded from source shop '${args.shopId}' ` +
+        `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
+        `incorrect. Run in dry-run mode first to verify the source data exists.`,
+    );
+  }
+
   if (args.commit) {
     const seedId = `${Date.now()}_${args.shopId}`;
     await destDb

@@ -185,6 +185,19 @@ export const joinDecisionCircle = onCall(
       callerUid,
     });
 
+    // Pre-fetch DC docs owned by sourceUid before the transaction.
+    // Firestore transactions only allow document reads (not collection queries),
+    // so we resolve refs here and pass them into the transaction body.
+    // Only needed on the legacy phone-collision path (no token).
+    let dcRefsToMigrate: FirebaseFirestore.DocumentReference[] = [];
+    if (!tokenPayload) {
+      const dcSnap = await shopRef
+        .collection('decision_circles')
+        .where('primaryCustomerUid', '==', sourceUid)
+        .get();
+      dcRefsToMigrate = dcSnap.docs.map((d) => d.ref);
+    }
+
     try {
       await db.runTransaction(async (txn) => {
         // Verify shop exists.
@@ -194,48 +207,20 @@ export const joinDecisionCircle = onCall(
         }
 
         // ── 1. Migrate Decision Circle membership ──
-        // Token path (wa.me DC join): this is a PARTICIPANT ADD, not a full
-        // account merger. sourceUid is NOT being deprecated — they are still a
-        // valid customer with their own DC memberships and projects. Deleting
-        // sourceMemberRef unconditionally would orphan other projects in the
-        // same shop that weren't part of the shared link. Skip DC migration
-        // entirely; the project + chatThread participant updates in Phases 2
-        // and 3 are sufficient for the wa.me join use case.
-        //
-        // Legacy path (phone collision, no token): full account merge —
-        // sourceUid is being deprecated. Move DC membership to destUid.
-        if (!tokenPayload) {
-          // A3 (drift §15.1.X): canonical collection is `decision_circles`
-          // (snake_case plural — matches firestore.rules:920, customer-app
-          // draft_controller.dart, persona_toggle.dart, and the cross-tenant
-          // rules harness). Earlier `decisionCircle` (camelCase singular) was
-          // a ghost-collection write — Admin SDK bypassed rules so runtime
-          // succeeded, but no client read the path it produced.
-          const sourceMemberRef = shopRef
-            .collection('decision_circles')
-            .doc(sourceUid);
-          const destMemberRef = shopRef
-            .collection('decision_circles')
-            .doc(destUid);
-
-          const sourceMemberSnap = await txn.get(sourceMemberRef);
-          if (sourceMemberSnap.exists) {
-            const memberData = sourceMemberSnap.data() ?? {};
-            const destMemberSnap = await txn.get(destMemberRef);
-            const existingDestData = destMemberSnap.exists
-              ? destMemberSnap.data() ?? {}
-              : {};
-
-            txn.set(destMemberRef, {
-              ...existingDestData,
-              ...memberData,
-              uid: destUid,
-              mergedFrom: sourceUid,
-              mergedAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedByUid: SYSTEM_UID,
-            });
-
-            txn.delete(sourceMemberRef);
+        // Token path (wa.me DC join): PARTICIPANT ADD — skip DC migration.
+        // Legacy path (phone collision, no token): reassign primaryCustomerUid.
+        // Docs are keyed by projectId, not uid — use the pre-fetched refs.
+        if (!tokenPayload && dcRefsToMigrate.length > 0) {
+          for (const dcRef of dcRefsToMigrate) {
+            const snap = await txn.get(dcRef);
+            if (snap.exists) {
+              txn.update(dcRef, {
+                primaryCustomerUid: destUid,
+                mergedFrom: sourceUid,
+                mergedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedByUid: SYSTEM_UID,
+              });
+            }
           }
         }
       });

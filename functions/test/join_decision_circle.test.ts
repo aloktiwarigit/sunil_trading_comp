@@ -73,8 +73,9 @@ const mockTxnGet = jest.fn(async (ref: any) => {
   return { exists: false };
 });
 const mockTxnSet = jest.fn();
+const mockTxnUpdate = jest.fn();
 const mockTxnDelete = jest.fn();
-const mockTxn = { get: mockTxnGet, set: mockTxnSet, delete: mockTxnDelete };
+const mockTxn = { get: mockTxnGet, set: mockTxnSet, update: mockTxnUpdate, delete: mockTxnDelete };
 
 const mockAuditAdd = jest.fn(async () => ({}));
 
@@ -92,16 +93,22 @@ const mockShopRef: any = {
     // and the fixed code (green). The contract test below asserts which
     // name was actually used.
     if (sub === 'decisionCircle' || sub === 'decision_circles') {
+      // Mock doc ref used as the pre-fetched DC ref (keyed by projectId).
+      const mockDcDocRef = { _isSourceMemberRef: true, _memberUid: SOURCE_UID, _collection: sub };
       return {
         doc: (uid: string) => {
-          // Source member ref is the one queried first in the legacy path —
-          // mark it so mockTxnGet returns exists=true and the write fires.
-          // Subsequent doc() calls (destMemberRef) return exists=false.
           if (uid === SOURCE_UID) {
-            return { _isSourceMemberRef: true, _memberUid: uid, _collection: sub };
+            return mockDcDocRef;
           }
           return { _memberRef: true, _collection: sub };
         },
+        // Support the pre-transaction query: where('primaryCustomerUid', '==', sourceUid).get()
+        // Returns a snapshot containing one mock DC doc owned by SOURCE_UID.
+        where: (_field: string, _op: string, _val: string) => ({
+          get: async () => ({
+            docs: [{ ref: mockDcDocRef }],
+          }),
+        }),
       };
     }
     if (sub === 'projects' || sub === 'chatThreads') {
@@ -312,19 +319,15 @@ describe('joinDecisionCircle — joinToken backwards-compat (Codex P1-1)', () =>
       // Defense-in-depth: legacy ghost collection must never be referenced.
       expect(mockShopCollectionNames).not.toContain('decisionCircle');
 
-      // The actual write must land on a ref obtained from the canonical
-      // collection. txn.set is called with destMemberRef (collection
-      // 'decision_circles', doc DEST_UID).
-      expect(mockTxnSet).toHaveBeenCalled();
-      const setCall = mockTxnSet.mock.calls[0];
-      const writtenRef = setCall[0];
-      expect(writtenRef._collection).toBe('decision_circles');
-
-      // Source member doc must be deleted from the canonical collection.
-      expect(mockTxnDelete).toHaveBeenCalled();
-      const deleteCall = mockTxnDelete.mock.calls[0];
-      const deletedRef = deleteCall[0];
-      expect(deletedRef._collection).toBe('decision_circles');
+      // The migration now uses txn.update (not txn.set/delete) — it patches
+      // primaryCustomerUid on the existing projectId-keyed DC doc rather than
+      // moving to a uid-keyed dest doc and deleting the source.
+      expect(mockTxnUpdate).toHaveBeenCalled();
+      const updateCall = mockTxnUpdate.mock.calls[0];
+      const updatedRef = updateCall[0];
+      expect(updatedRef._collection).toBe('decision_circles');
+      const updatePayload = updateCall[1];
+      expect(updatePayload.primaryCustomerUid).toBe(DEST_UID);
     });
 
     test('token path (wa.me join) does not touch the DC collection at all', async () => {
@@ -353,6 +356,7 @@ describe('joinDecisionCircle — joinToken backwards-compat (Codex P1-1)', () =>
       // Token path is a participant add, not a merge — no DC doc rewrite.
       expect(mockShopCollectionNames).not.toContain('decision_circles');
       expect(mockShopCollectionNames).not.toContain('decisionCircle');
+      expect(mockTxnUpdate).not.toHaveBeenCalled();
       expect(mockTxnSet).not.toHaveBeenCalled();
       expect(mockTxnDelete).not.toHaveBeenCalled();
     });
