@@ -21,6 +21,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 import 'package:logging/logging.dart';
 
+import 'package:customer_app/features/auth/consent_repo.dart';
+import 'package:customer_app/features/auth/dpdp_consent_sheet.dart'
+    show kDpdpConsentNoticeText, kDpdpConsentNoticeVersion;
 import 'package:customer_app/main.dart';
 
 /// Stages of the commit flow.
@@ -203,6 +206,25 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
         name: AnalyticsEvents.authPhoneVerified,
         parameters: PhoneUpgradeAnalyticsParams.forResult(result),
       );
+
+      // Consent migration on credential-already-in-use collision:
+      // orphanedAnonymousUid is non-null only on the collisionMerger path,
+      // meaning the UID changed. The primary consent row was written under
+      // the anon UID before OTP; write a second row under the resolved phone
+      // UID so the final account carries its own DPDP evidence.
+      if (result.orphanedAnonymousUid != null) {
+        try {
+          final consentRepo = ref.read(consentRepoProvider);
+          await consentRepo.recordConsent(
+            shopId: shopId,
+            uid: result.user.uid,
+            version: kDpdpConsentNoticeVersion,
+            noticeText: kDpdpConsentNoticeText,
+          );
+        } catch (_) {
+          // Best-effort — primary row under anon UID is still valid DPDP evidence.
+        }
+      }
 
       // Now execute the commit transaction.
       await _executeCommit(

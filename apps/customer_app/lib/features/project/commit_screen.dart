@@ -121,31 +121,13 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
         memo.add(memoKey);
       }
 
+      // Consent migration on the credential-already-in-use collision path is
+      // handled inside verifyOtpAndCommit() in commit_controller.dart, where
+      // PhoneUpgradeResult.orphanedAnonymousUid is available. startCommit()
+      // returns before OTP entry, so UID cannot have changed here.
       await ref
           .read(commitControllerProvider(widget.projectId).notifier)
           .startCommit();
-
-      // Belt-and-braces: if the OTP upgrade resolved a credential-already-in-use
-      // collision, the UID changed (anon → existing phone UID). Write a second
-      // consent row under the resolved UID so the phone account has its own
-      // DPDP evidence alongside the primary anon-UID row written above.
-      if (mounted) {
-        final resolvedUid =
-            ref.read(authProviderInstanceProvider).currentUser?.uid;
-        if (resolvedUid != null && resolvedUid != uid) {
-          try {
-            await ref.read(consentRepoProvider).recordConsent(
-                  shopId: shopId,
-                  uid: resolvedUid,
-                  version: kDpdpConsentNoticeVersion,
-                  noticeText: kDpdpConsentNoticeText,
-                );
-            ref.read(consentSessionMemoProvider).add('$shopId|$resolvedUid');
-          } catch (_) {
-            // Best-effort — primary consent row already written under anon UID.
-          }
-        }
-      }
     } finally {
       if (mounted) _isCommitting = false;
     }

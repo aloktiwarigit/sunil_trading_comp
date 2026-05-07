@@ -226,8 +226,13 @@ function checkValueForPii(k: string, v: unknown, path: string): SkipDecision {
     }
   }
 
-  // 'uid' substring — exclude shopId (always system).
-  if (/uid/.test(keyLower) && k !== 'shopId') {
+  // 'uid' substring check — but exclude catalog/SKU field names that contain
+  // 'uid' as a non-UID substring (e.g. 'skuId', 'skuIds', 'skuIdsInOrder').
+  // The regex 'uid' matches 'sk*uid*' because lowercase('skuId') = 'skuid'.
+  const SAFE_UID_LOOKING_FIELDS = new Set([
+    'skuId', 'skuIds', 'skuIdsInOrder', 'defaultSkuId', 'primarySkuId',
+  ]);
+  if (/uid/.test(keyLower) && k !== 'shopId' && !SAFE_UID_LOOKING_FIELDS.has(k)) {
     if (isSystemValue(v)) return { skip: false, reason: '' };
     if (v.length >= 20) {
       return { skip: true, reason: `firebase-auth-shaped uid in field '${path}'` };
