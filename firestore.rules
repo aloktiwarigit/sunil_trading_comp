@@ -751,9 +751,17 @@ service cloud.firestore {
         // in their shop via isShopOperator (which checks the shopId token claim).
         // WS5.1: replaced bare isSignedIn() — any signed-in user of shop B was
         // able to read shop A's threads before this fix.
-        allow read: if isSignedIn()
-                    && (resource.data.customerUid == request.auth.uid
-                        || isShopOperator(shopId));
+        allow get: if isSignedIn()
+                   && (
+                     (exists(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId))
+                      && (resource.data.customerUid == request.auth.uid
+                          || isShopOperator(shopId)))
+                     ||
+                     (!exists(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId))
+                      && exists(/databases/$(database)/documents/shops/$(shopId)/projects/$(threadId))
+                      && get(/databases/$(database)/documents/shops/$(shopId)/projects/$(threadId)).data.customerUid == request.auth.uid)
+                   );
+        allow list: if isSignedIn() && isShopOperator(shopId);
 
         // Create: thread owner must be the caller; cross-shop callers blocked.
         // callerShopMatchesOrUnset allows anonymous pre-OTP customers (no claim).
