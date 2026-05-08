@@ -250,17 +250,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                   shellRef.watch(onboardingControllerProvider);
               final data = shellOnboarding.valueOrNull;
               if (data == null) return child;
-              return Material(
-                color: Colors.transparent,
-                child: Column(
+              return Scaffold(
+                backgroundColor: Colors.transparent,
+                body: child,
+                bottomNavigationBar: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(child: child),
                     ShopkeeperPresenceDock(
                       onVoiceNote: () {},
                       strings: data.strings,
                       onMyListTap: () => context.go('/draft'),
                       onOrdersTap: () => context.go('/orders'),
                       onUdhaarTap: () => context.go('/udhaar'),
+                    ),
+                    Container(
+                      height: 56,
+                      color: context.yugmaTheme.shopSurface,
                     ),
                   ],
                 ),

@@ -39,18 +39,22 @@ import '../features/udhaar/udhaar_list_screen.dart';
 import '../features/voice/greeting_management_screen.dart';
 
 final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
+  final authAsync = ref.watch(opsAuthControllerProvider);
+
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final authAsync = ref.read(opsAuthControllerProvider);
-      final authState = authAsync.value;
+      final authState = authAsync.valueOrNull;
+      final isOnSignIn = state.matchedLocation == '/sign-in';
 
       // Still loading — stay on splash.
       if (authAsync.isLoading || authState == null) {
+        if (authAsync.hasError) {
+          return isOnSignIn ? null : '/sign-in';
+        }
         return state.matchedLocation == '/' ? null : '/';
       }
 
-      final isOnSignIn = state.matchedLocation == '/sign-in';
       final isOnHome = state.matchedLocation == '/home';
 
       switch (authState.status) {

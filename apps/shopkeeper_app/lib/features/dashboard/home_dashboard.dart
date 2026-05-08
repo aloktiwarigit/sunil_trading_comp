@@ -65,8 +65,8 @@ final _openUdhaarCountProvider = StreamProvider<int>((ref) {
   return FirebaseFirestore.instance
       .collection('shops')
       .doc(shopId)
-      .collection('udhaar')
-      .where('status', isEqualTo: 'unpaid')
+      .collection('udhaarLedger')
+      .where('runningBalance', isGreaterThan: 0)
       .snapshots()
       .map((snap) => snap.docs.length);
 });
@@ -91,6 +91,7 @@ class HomeDashboard extends ConsumerWidget {
           strings.opsDashboardTitle,
           style: theme.h2Deva.copyWith(
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
         actions: [

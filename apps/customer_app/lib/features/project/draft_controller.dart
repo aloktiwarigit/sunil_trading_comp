@@ -123,8 +123,7 @@ class DraftController extends AsyncNotifier<DraftState> {
   ///
   /// C3.2 Edge #1: optimistic UI — state updates before Firestore write.
   Future<bool> addSku(InventorySku sku) async {
-    final current = state.valueOrNull;
-    if (current == null) return false;
+    final current = await _currentOrBuild();
 
     // Check if SKU is already in the draft.
     final alreadyExists =
@@ -257,6 +256,15 @@ class DraftController extends AsyncNotifier<DraftState> {
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
+
+  Future<DraftState> _currentOrBuild() async {
+    final current = state.valueOrNull;
+    if (current != null) return current;
+
+    final loaded = await build();
+    state = AsyncData(loaded);
+    return loaded;
+  }
 
   Future<void> _createDraftProject(List<LineItem> items) async {
     final authProvider = ref.read(authProviderInstanceProvider);
