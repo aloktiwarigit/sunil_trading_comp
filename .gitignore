@@ -123,3 +123,8 @@ snap_*.png
 docs/reviews/.*.log
 docs/reviews/.codex-*.txt
 docs/reviews/.phase-*.log
+
+# Codex review worktree scratch — UI screenshot dumps, logcat tails, package
+# dumps captured during local Codex review runs. Evidence that matters lives
+# in docs/reviews/codex-phase-*.md (committed); this dir is throwaway.
+.codex-review/
