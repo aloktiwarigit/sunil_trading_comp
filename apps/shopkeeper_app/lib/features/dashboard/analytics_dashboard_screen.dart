@@ -88,6 +88,7 @@ class AnalyticsDashboardScreen extends ConsumerWidget {
           strings.opsDashboardTitle,
           style: theme.h2Deva.copyWith(
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
       ),

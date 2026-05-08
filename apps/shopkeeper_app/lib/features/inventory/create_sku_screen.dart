@@ -117,6 +117,7 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),

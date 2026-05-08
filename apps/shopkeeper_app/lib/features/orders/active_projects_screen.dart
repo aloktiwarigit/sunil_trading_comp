@@ -63,6 +63,7 @@ class _ActiveProjectsScreenState extends ConsumerState<ActiveProjectsScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),

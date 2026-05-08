@@ -1001,7 +1001,7 @@ class AppStringsHi extends AppStrings {
   // ---- §40 Shopkeeper Inventory Voice ----
 
   @override
-  String get voiceNoteButtonLabel => '🎤 आवाज़ नोट';
+  String get voiceNoteButtonLabel => 'आवाज़ नोट';
 
   @override
   String get voiceNoteAttached => 'आवाज़ नोट जुड़ गया';
