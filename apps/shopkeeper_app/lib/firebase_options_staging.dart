@@ -1,8 +1,10 @@
-// STAGING environment Firebase options — TEMPLATE FILE.
+// Staging environment Firebase options — generated 2026-05-15.
+// Project: yugma-dukaan-staging (939619699554)
 // ignore_for_file: type=lint
 //
-// These are placeholder values. Before building for staging, run:
-//   flutterfire configure --project yugma-dukaan-staging \
+// iOS app registered via: firebase apps:create ios --bundle-id com.yugmalabs.shopkeeperApp
+// Regenerate: firebase apps:sdkconfig ios 1:939619699554:ios:0009a7a9997dd8e6e3ba3b
+//
 //     --out apps/shopkeeper_app/lib/firebase_options_staging.dart
 //
 // IMPORTANT: Do NOT commit real credentials to git. The CI pipeline and
@@ -59,17 +61,17 @@ class StagingFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'STAGING_API_KEY_PLACEHOLDER',
-    appId: 'STAGING_ANDROID_APP_ID_PLACEHOLDER',
-    messagingSenderId: 'STAGING_MESSAGING_SENDER_ID_PLACEHOLDER',
+    apiKey: 'AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg',
+    appId: '1:939619699554:android:d29c3aca7cf65056e3ba3b',
+    messagingSenderId: '939619699554',
     projectId: 'yugma-dukaan-staging',
     storageBucket: 'yugma-dukaan-staging.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'STAGING_IOS_API_KEY_PLACEHOLDER',
-    appId: 'STAGING_IOS_APP_ID_PLACEHOLDER',
-    messagingSenderId: 'STAGING_MESSAGING_SENDER_ID_PLACEHOLDER',
+    apiKey: 'AIzaSyBU7eQ_dH69J7CCPwl41pV8RP4OcpeSojU',
+    appId: '1:939619699554:ios:0009a7a9997dd8e6e3ba3b',
+    messagingSenderId: '939619699554',
     projectId: 'yugma-dukaan-staging',
     storageBucket: 'yugma-dukaan-staging.firebasestorage.app',
     iosBundleId: 'com.yugmalabs.shopkeeperApp',

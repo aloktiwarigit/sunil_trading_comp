@@ -62,19 +62,20 @@ class ProdFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'PROD_API_KEY_PLACEHOLDER',
-    appId: 'PROD_ANDROID_APP_ID_PLACEHOLDER',
-    messagingSenderId: 'PROD_MESSAGING_SENDER_ID_PLACEHOLDER',
+    apiKey: 'AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk',
+    appId: '1:1066843618613:android:070562deae6db91c27e07c',
+    messagingSenderId: '1066843618613',
     projectId: 'yugma-dukaan-prod',
     storageBucket: 'yugma-dukaan-prod.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'PROD_IOS_API_KEY_PLACEHOLDER',
-    appId: 'PROD_IOS_APP_ID_PLACEHOLDER',
-    messagingSenderId: 'PROD_MESSAGING_SENDER_ID_PLACEHOLDER',
+    apiKey: 'AIzaSyDhLuxPYRda5yhOphuSJa0izgJnS5PKepg',
+    appId: '1:1066843618613:ios:4c64d31d44384cdd27e07c',
+    messagingSenderId: '1066843618613',
     projectId: 'yugma-dukaan-prod',
     storageBucket: 'yugma-dukaan-prod.firebasestorage.app',
     iosBundleId: 'com.yugmalabs.shopkeeperApp',
+    iosClientId: '1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2.apps.googleusercontent.com',
   );
 }
