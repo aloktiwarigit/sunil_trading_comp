@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+// Google Sign-In reversed client ID for debug/dev builds.
+// Source: yugma-dukaan-prod GoogleService-Info.plist REVERSED_CLIENT_ID field.
+// Staging has no OAuth client yet — enable Google Sign-In in Firebase Console
+// for yugma-dukaan-staging, then update this to the staging REVERSED_CLIENT_ID.
+GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2

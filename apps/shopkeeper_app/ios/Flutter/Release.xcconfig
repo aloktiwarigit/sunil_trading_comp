@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+// Google Sign-In reversed client ID for prod release builds.
+// Source: yugma-dukaan-prod GoogleService-Info.plist REVERSED_CLIENT_ID field.
+// For debug builds using dev/staging Firebase, update this to match that project's
+// REVERSED_CLIENT_ID (available in ios/firebase/GoogleService-Info.staging.plist).
+GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2
