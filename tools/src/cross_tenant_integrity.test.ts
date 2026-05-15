@@ -1738,9 +1738,16 @@ describe('Cross-tenant integrity (rules.test)', () => {
           .doc('thread-p1')
           .collection('messages')
           .add({
+            // Complete schema per Message model — rules require keys().hasAll([...])
+            shopId: 'shop_1',
+            threadId: 'thread-p1',
+            projectId: 'thread-p1',
+            type: 'text',
             authorUid: uid,
-            text: 'Hello from the owner',
-            createdAt: new Date(),
+            authorRole: 'customer',
+            sentAt: new Date(),
+            readByUids: [],
+            textBody: 'Hello from the owner',
           }),
       );
     });

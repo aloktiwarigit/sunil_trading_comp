@@ -154,10 +154,14 @@ service cloud.firestore {
           && request.auth.token.get('yugmaAdmin', false) == true;
     }
 
-    // isBhaiyaOf(shopId) helper is intentionally NOT defined until a rule
-    // actually needs to distinguish bhaiya from other operator roles
-    // (currently isShopOperator covers all 3 roles uniformly). Add in
-    // Sprint 3+ when S4.19 shop deactivation introduces bhaiya-only access.
+    // isBhaiyaOf(shopId) — true when the caller is a bhaiya of the shop.
+    // Used to gate writes that affect shop identity fields (shopLifecycle,
+    // branding, UPI VPA, etc.) and theme documents. Added in Sprint 3 as
+    // S4.19 (shop deactivation) and S4.12 (settings) introduced the need to
+    // distinguish bhaiya from the other two operator roles.
+    function isBhaiyaOf(shopId) {
+      return isShopOperator(shopId) && callerRole() == 'bhaiya';
+    }
 
     // -------------------------------------------------------------------------
     // Forbidden vocabulary on Udhaar Ledger (ADR-010, RBI-defensive)
@@ -194,7 +198,24 @@ service cloud.firestore {
     match /shops/{shopId} {
       allow read: if isSignedIn();
       allow create: if false; // shops are created server-side via admin SDK
-      allow update: if isShopOperator(shopId) && shopIsWritable(shopId);
+      // Update: any operator may write operational fields (presence, isOnline,
+      // lastActiveAt). Writes that touch bhaiya-only identity/lifecycle fields
+      // additionally require isBhaiyaOf — enforced via affectedKeys().hasAny().
+      // bhaiya-only fields: shopLifecycle, shopLifecycleChangedAt,
+      // shopLifecycleReason, dpdpRetentionUntil (lifecycle + DPDP),
+      // upiVpa, gstNumber, whatsappNumberE164 (payment / contact identity),
+      // primaryColorHex, shopkeeperFaceUrl, taglineDevanagari, taglineEnglish
+      // (branding — also gated at /branding storage path).
+      allow update: if isShopOperator(shopId) && shopIsWritable(shopId) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'shopLifecycle', 'shopLifecycleChangedAt', 'shopLifecycleReason',
+            'dpdpRetentionUntil', 'upiVpa', 'gstNumber', 'whatsappNumberE164',
+            'primaryColorHex', 'shopkeeperFaceUrl',
+            'taglineDevanagari', 'taglineEnglish'
+          ])
+          || isBhaiyaOf(shopId)
+        );
       allow delete: if false;
 
       // ---------------------------------------------------------------------
@@ -204,7 +225,9 @@ service cloud.firestore {
 
       match /theme/{themeDocId} {
         allow read: if isSignedIn();
-        allow write: if isShopOperator(shopId) && shopIsWritable(shopId);
+        // Theme writes are bhaiya-only — they affect shop branding visible to
+        // all customers. beta/munshi must not be able to change brand tokens.
+        allow write: if isBhaiyaOf(shopId) && shopIsWritable(shopId);
       }
 
       // ---------------------------------------------------------------------
@@ -239,6 +262,15 @@ service cloud.firestore {
       // Create/update/delete: bhaiya-only (PRD S4.2 AC + SAD §5 permissions).
       // The `signupNewOperator` Cloud Function bypasses rules via admin SDK
       // for the very first operator (PRD PQ-C locked answer).
+      //
+      // pending_* docs: bhaiya creates pre-registration invite markers with
+      // docId `pending_{timestamp}` and status: 'pending_invite'. These satisfy
+      // shopIdMatches(shopId) because the shopId field is written into the doc.
+      // When the invitee signs in with Google, the signupNewOperator Cloud
+      // Function matches their email to the pending doc, creates a proper
+      // /operators/{firebase_uid} doc (keyed by real UID), and issues
+      // {role, shopId} custom claims via Admin SDK. The pending_* doc is then
+      // deleted by the Cloud Function. Client code never sets custom claims.
 
       match /operators/{operatorUid} {
         allow read: if isShopOperator(shopId);
@@ -833,6 +865,12 @@ service cloud.firestore {
           allow create: if isSignedIn()
                         && shopIsWritable(shopId)
                         && request.resource.data.authorUid == request.auth.uid
+                        && request.resource.data.keys().hasAll([
+                             'shopId', 'threadId', 'projectId', 'type',
+                             'authorUid', 'authorRole', 'sentAt', 'readByUids'
+                           ])
+                        && request.resource.data.shopId == shopId
+                        && request.resource.data.threadId == threadId
                         && (get(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId)).data.customerUid == request.auth.uid
                             || isShopOperator(shopId));
 

@@ -45,5 +45,26 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Camera — for Golden Hour photo capture (S4.5) -->
+	<key>NSCameraUsageDescription</key>
+	<string>Golden Hour के लिए फ़ोटो खींचने की ज़रूरत है।</string>
+	<!-- Microphone — for voice note recording (B1.6/B1.7) -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>आवाज़ नोट रिकॉर्ड करने के लिए माइक्रोफ़ोन चाहिए।</string>
+	<!-- Photo library — for profile/branding uploads (S4.12) -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>दुकान की ब्रांडिंग के लिए फ़ोटो चुनने की ज़रूरत है।</string>
+	<!-- Google Sign-In URL scheme — set via REVERSED_CLIENT_ID from GoogleService-Info.plist -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_SIGN_IN_CLIENT_ID_REVERSED)</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

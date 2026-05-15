@@ -14,9 +14,14 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    // Phase 5B defensive fix: use Map.get() not dot-access. Dot-access on a
+    // missing claim THROWS in Storage rules (same class as the Firestore fix
+    // applied to callerShopId() in firestore.rules). Operators always carry
+    // the shopId claim; customers (anonymous / phone-OTP) genuinely lack it.
+    // get() returns null safely for customer tokens.
     function isShopMember(shopId) {
       return isSignedIn()
-        && request.auth.token.shopId == shopId;
+        && request.auth.token.get('shopId', null) == shopId;
     }
 
     function isShopOperator(shopId) {
@@ -25,6 +30,13 @@ service firebase.storage {
         && (request.auth.token.role == 'bhaiya'
             || request.auth.token.role == 'beta'
             || request.auth.token.role == 'munshi');
+    }
+
+    // isBhaiyaOf mirrors the Firestore helper. Branding uploads (logo, face
+    // photo) are bhaiya-only — they represent the shop's public identity and
+    // must not be overwritten by beta or munshi.
+    function isBhaiyaOf(shopId) {
+      return isShopOperator(shopId) && request.auth.token.role == 'bhaiya';
     }
 
     function isReasonableSize() {
@@ -56,7 +68,10 @@ service firebase.storage {
 
     match /shops/{shopId}/voice_notes/{noteId} {
       allow read: if isShopMember(shopId);
+      // munshi may not upload or replace voice notes — greeting management
+      // is bhaiya-only (B1.8 AC #5). beta is allowed for operational notes.
       allow write: if isShopOperator(shopId)
+                   && request.auth.token.role != 'munshi'
                    && isReasonableSize()
                    && isAudio()
                    && shopIsWritable(shopId);
@@ -67,12 +82,31 @@ service firebase.storage {
 
     match /shops/{shopId}/branding/{filename} {
       allow read: if true; // public — used by marketing site at build time
-      allow write: if isShopOperator(shopId)
+      // Branding writes are bhaiya-only — logo, face photo, hero image
+      // represent the shop's public identity and must not be overwritten by
+      // beta or munshi operators.
+      allow write: if isBhaiyaOf(shopId)
                    && isReasonableSize()
                    && isImage()
                    && shopIsWritable(shopId);
     }
 
-    // Catalog images go to Cloudinary, NOT Firebase Storage — see ADR-006
+    // ---------- Catalog images (interim Firebase Storage path — F006 fix) ----------
+    // Per ADR-006, catalog images ultimately go to Cloudinary. Until the
+    // generateCloudinarySignature Cloud Function deploys, images are stored
+    // in Firebase Storage at this path and served via download URL.
+    // Write: bhaiya or beta (not munshi — catalog management is content work).
+    // Read: public — catalog images are CDN-served to the customer app.
+
+    match /shops/{shopId}/catalog/{filename} {
+      allow read: if true; // public catalog delivery
+      allow write: if isShopOperator(shopId)
+                   && request.auth.token.role != 'munshi'
+                   && isReasonableSize()
+                   && isImage()
+                   && shopIsWritable(shopId);
+    }
+
+    // NOTE: Catalog images temporarily also use Firebase Storage (see F006 fix above).
   }
 }

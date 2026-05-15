@@ -21,7 +21,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../auth/auth_controller.dart';
 
 // A5 / DPDP: privacy + terms URLs hosted on the marketing site.
-const String _kPrivacyUrl = 'https://sunil-trading-company.yugmalabs.ai/privacy';
+const String _kPrivacyUrl =
+    'https://sunil-trading-company.yugmalabs.ai/privacy';
 const String _kTermsUrl = 'https://sunil-trading-company.yugmalabs.ai/terms';
 
 /// S4.12 — Settings screen (bhaiya only).
@@ -66,6 +67,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // AC #4 — bhaiya role check. Defence-in-depth layer: the router already
+    // redirects non-bhaiya operators away from /settings, but if somehow they
+    // land here (deep link, state race) we render an explicit unauthorized view
+    // rather than silently showing a screen whose writes will be rule-denied.
+    final role =
+        ref.watch(opsAuthControllerProvider).valueOrNull?.operator?.role;
+    if (role != OperatorRole.bhaiya) {
+      return Scaffold(
+        backgroundColor: YugmaColors.background,
+        appBar: AppBar(
+          backgroundColor: YugmaColors.primary,
+          foregroundColor: YugmaColors.textOnPrimary,
+          title: Text(
+            _strings.settingsTitle,
+            style: TextStyle(
+              fontFamily: YugmaFonts.devaDisplay,
+              fontSize: YugmaTypeScale.h3,
+              color: YugmaColors.textOnPrimary,
+            ),
+          ),
+        ),
+        body: Center(
+          child: Text(
+            'यह पेज सिर्फ़ भैया के लिए है',
+            style: TextStyle(
+              fontFamily: YugmaFonts.devaBody,
+              fontSize: YugmaTypeScale.bodyLarge,
+              color: YugmaColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final strings = _strings;
 
@@ -79,34 +114,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('shops')
-            .doc(shopId)
-            .collection('theme')
-            .doc('current')
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData || !snapshot.data!.exists) {
-            return Center(
-              child: CircularProgressIndicator(color: YugmaColors.primary),
-            );
-          }
+      body: SafeArea(
+        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('shops')
+              .doc(shopId)
+              .collection('theme')
+              .doc('current')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!.exists) {
+              return Center(
+                child: CircularProgressIndicator(color: YugmaColors.primary),
+              );
+            }
 
-          final raw = snapshot.data!.data()!;
-          // Normalize updatedAt timestamp
-          if (raw['updatedAt'] is Timestamp) {
-            raw['updatedAt'] =
-                (raw['updatedAt'] as Timestamp).toDate().toIso8601String();
-          }
-          final tokens = ShopThemeTokens.fromJson(raw);
-          _populateFromTokens(tokens);
+            final raw = snapshot.data!.data()!;
+            // Normalize updatedAt timestamp
+            if (raw['updatedAt'] is Timestamp) {
+              raw['updatedAt'] =
+                  (raw['updatedAt'] as Timestamp).toDate().toIso8601String();
+            }
+            final tokens = ShopThemeTokens.fromJson(raw);
+            _populateFromTokens(tokens);
 
-          return _buildSettings(context, tokens, shopId, strings);
-        },
+            return _buildSettings(context, tokens, shopId, strings);
+          },
+        ),
       ),
     );
   }
@@ -258,7 +296,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Browser नहीं खुला — link खुद copy कीजिए')),
+        const SnackBar(
+            content: Text('Browser नहीं खुला — link खुद copy कीजिए')),
       );
     }
   }
@@ -519,7 +558,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final bytes = await xFile.readAsBytes();
     final storageRef =
         FirebaseStorage.instance.ref('shops/$shopId/branding/face.jpg');
-    await storageRef.putData(bytes);
+    await storageRef.putData(
+      bytes,
+      SettableMetadata(contentType: 'image/jpeg'),
+    );
     final downloadUrl = await storageRef.getDownloadURL();
 
     await FirebaseFirestore.instance
@@ -577,6 +619,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: YugmaSpacing.s3),
               TextField(
                 controller: nameController,
+                onChanged: (_) => setDialogState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Name',
                   border: OutlineInputBorder(
@@ -588,6 +631,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
+                onChanged: (_) => setDialogState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Email',
                   border: OutlineInputBorder(
@@ -603,7 +647,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Text(_strings.draftQtyHighCancel),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
+              onPressed: (nameController.text.trim().isNotEmpty &&
+                          emailController.text.trim().isNotEmpty)
+                  ? () => Navigator.of(ctx).pop(true)
+                  : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: YugmaColors.primary,
               ),
@@ -617,12 +664,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ), // StatefulBuilder
     );
 
-    if (result == true && nameController.text.trim().isNotEmpty) {
+    // The ElevatedButton's onPressed is null when name/email are empty, so the
+    // dialog can only pop(true) when both fields are filled. The guard below
+    // is a defensive check only.
+    if (result == true &&
+        nameController.text.trim().isNotEmpty &&
+        emailController.text.trim().isNotEmpty) {
       // SK006 fix: use a timestamp-based docId so auth lookup by UID works.
       // The email is stored as a field for human reference, not as docId.
       // When the operator signs in via Google, the signupNewOperator Cloud
-      // Function will create a proper doc keyed by their Firebase UID.
+      // Function will create a proper doc keyed by their Firebase UID and
+      // issue {role, shopId} custom claims via Admin SDK.
       // This pre-registration doc serves as an invitation marker.
+      final invitedEmail = emailController.text.trim();
       final operatorId = 'pending_${DateTime.now().millisecondsSinceEpoch}';
       await FirebaseFirestore.instance
           .collection('shops')
@@ -631,12 +685,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .doc(operatorId)
           .set(<String, dynamic>{
         'displayName': nameController.text.trim(),
-        'email': emailController.text.trim(),
+        'email': invitedEmail,
         'role': selectedRole,
         'status': 'pending_invite',
         'addedAt': FieldValue.serverTimestamp(),
         'shopId': shopId,
       });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'आमंत्रण भेजा गया — $invitedEmail को साइन-इन के बाद activate होगा',
+            ),
+          ),
+        );
+      }
     }
     nameController.dispose();
     emailController.dispose();

@@ -22,6 +22,7 @@ import 'package:shopkeeper_app/features/chat/shopkeeper_chat_controller.dart';
 import 'package:shopkeeper_app/features/orders/project_detail_screen.dart';
 import 'package:shopkeeper_app/features/voice/voice_recorder_widget.dart';
 import 'package:shopkeeper_app/main.dart';
+import 'package:shopkeeper_app/providers.dart';
 
 /// Shopkeeper-side chat screen.
 class ShopkeeperChatScreen extends ConsumerWidget {
@@ -210,6 +211,21 @@ class _ProposePriceBar extends ConsumerWidget {
 
           final voiceNoteId = 'vn_${DateTime.now().millisecondsSinceEpoch}';
 
+          // Check kill switch before any upload or Firestore write.
+          // Mirrors PRD I6.7 AC #7 — writes blocked within <5 s of flag flip.
+          final killSwitch = ref.read(killSwitchListenerProvider);
+          if (killSwitch.isCloudinaryBlocked || killSwitch.isFirestoreBlocked) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('अभी upload नहीं हो रहा — बाद में कोशिश करें'),
+                  duration: Duration(seconds: 4),
+                ),
+              );
+            }
+            return;
+          }
+
           try {
             // Step 1: Upload audio via shared MediaStore provider.
             final mediaStore = ref.read(mediaStoreProvider);
@@ -241,6 +257,7 @@ class _ProposePriceBar extends ConsumerWidget {
 
             // Step 3: Create chat Message with type voiceNote.
             // B1.7 AC #4: message doc in chat thread.
+            // Full schema required by firestore.rules keys().hasAll() gate.
             await FirebaseFirestore.instance
                 .collection('shops')
                 .doc(shopId)
@@ -248,11 +265,16 @@ class _ProposePriceBar extends ConsumerWidget {
                 .doc(projectId)
                 .collection('messages')
                 .add(<String, dynamic>{
+              'shopId': shopId,
+              'threadId': projectId,
+              'projectId': projectId,
               'type': 'voice_note',
               'voiceNoteId': voiceNoteId,
+              'voiceNoteDurationSeconds': result.durationSeconds,
               'authorUid': op.uid,
-              'authorRole': 'bhaiya',
+              'authorRole': op.isBhaiya ? 'bhaiya' : op.role.name,
               'sentAt': FieldValue.serverTimestamp(),
+              'readByUids': <String>[],
             });
 
             // Phase 7b (post-deploy of updateMessagePreview CF): the

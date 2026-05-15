@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 
+import '../auth/auth_controller.dart';
+
 /// S4.19 — Shop deactivation flow.
 class ShopDeactivationScreen extends ConsumerStatefulWidget {
   const ShopDeactivationScreen({super.key});
@@ -35,6 +37,39 @@ class _ShopDeactivationScreenState
 
   @override
   Widget build(BuildContext context) {
+    // S4.19 bhaiya-only guard. The router redirects non-bhaiya operators to
+    // /home, but this defence-in-depth layer handles any residual edge case
+    // (deep link, state race) so a non-bhaiya operator never sees the
+    // deactivation flow UI.
+    final role =
+        ref.watch(opsAuthControllerProvider).valueOrNull?.operator?.role;
+    if (role != OperatorRole.bhaiya) {
+      return Scaffold(
+        backgroundColor: YugmaColors.background,
+        appBar: AppBar(
+          backgroundColor: YugmaColors.commit,
+          foregroundColor: YugmaColors.textOnPrimary,
+          title: Text(
+            const AppStringsHi().shopClosureSettingsOption,
+            style: TextStyle(
+              fontFamily: YugmaFonts.devaDisplay,
+              fontSize: YugmaTypeScale.h3,
+            ),
+          ),
+        ),
+        body: Center(
+          child: Text(
+            'यह पेज सिर्फ़ भैया के लिए है',
+            style: TextStyle(
+              fontFamily: YugmaFonts.devaBody,
+              fontSize: YugmaTypeScale.bodyLarge,
+              color: YugmaColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
     final strings = const AppStringsHi();
 
     return Scaffold(

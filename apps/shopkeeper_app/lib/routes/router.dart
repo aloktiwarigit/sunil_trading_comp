@@ -67,6 +67,17 @@ final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
           return isOnSignIn ? null : '/sign-in';
 
         case OpsAuthStatus.authorized:
+          // Bhaiya-only routes: settings, deactivation flow, and greeting
+          // management (B1.8 AC #5). beta / munshi are redirected to /home;
+          // the screens themselves also render an unauthorized view as a
+          // defence-in-depth layer.
+          if (state.matchedLocation.startsWith('/settings') ||
+              state.matchedLocation.startsWith('/deactivate') ||
+              state.matchedLocation.startsWith('/greeting')) {
+            final role = authState.operator?.role;
+            if (role != OperatorRole.bhaiya) return '/home';
+          }
+
           // Allow navigation to sub-routes when authorized.
           if (isOnHome ||
               state.matchedLocation.startsWith('/inventory') ||
