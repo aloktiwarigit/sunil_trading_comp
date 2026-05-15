@@ -62,7 +62,7 @@ class StagingFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg',
-    appId: '1:939619699554:android:d29c3aca7cf65056e3ba3b',
+    appId: '1:939619699554:android:270e72adf15c52e6e3ba3b', // com.yugmalabs.shopkeeper_app
     messagingSenderId: '939619699554',
     projectId: 'yugma-dukaan-staging',
     storageBucket: 'yugma-dukaan-staging.firebasestorage.app',

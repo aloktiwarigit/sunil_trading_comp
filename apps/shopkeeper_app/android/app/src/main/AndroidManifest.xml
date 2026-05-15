@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Remove AD_ID permission injected by Firebase/Google SDKs — not needed for B2B shopkeeper app -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
     <application
         android:label="Yugma Dukaan Ops"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- Remove AD_ID permission added by Firebase/Google SDKs — not needed for B2B shopkeeper app -->
-        <uses-permission android:name="com.google.android.gms.permission.AD_ID"
-            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

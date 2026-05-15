@@ -63,7 +63,7 @@ class ProdFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk',
-    appId: '1:1066843618613:android:070562deae6db91c27e07c',
+    appId: '1:1066843618613:android:434b7310b76bf7c627e07c', // com.yugmalabs.shopkeeper_app
     messagingSenderId: '1066843618613',
     projectId: 'yugma-dukaan-prod',
     storageBucket: 'yugma-dukaan-prod.firebasestorage.app',

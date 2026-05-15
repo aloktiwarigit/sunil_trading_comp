@@ -1,3 +1,7 @@
+(node:47444) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+- Downloading configuration data of your Firebase ANDROID app
+✔ Downloading configuration data of your Firebase ANDROID app
 {
   "project_info": {
     "project_number": "939619699554",
@@ -29,6 +33,25 @@
         "mobilesdk_app_id": "1:939619699554:android:d29c3aca7cf65056e3ba3b",
         "android_client_info": {
           "package_name": "ai.yugmalabs.dukaan.ops"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939619699554:android:270e72adf15c52e6e3ba3b",
+        "android_client_info": {
+          "package_name": "com.yugmalabs.shopkeeper_app"
         }
       },
       "oauth_client": [],

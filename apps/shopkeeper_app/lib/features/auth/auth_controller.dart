@@ -130,16 +130,35 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
   /// the Operator doc provides displayName, email, joinedAt, permissions.
   Future<OpsAuthState> _resolveOperator(AppUser user) async {
     final authProvider = ref.read(shopkeeperAuthProviderInstance);
-    final shopIdProvider = ref.read(shopIdProviderProvider);
     final firestore = FirebaseFirestore.instance;
+
+    // Fetch claims FIRST — before constructing OperatorRepo — to avoid a
+    // Riverpod bootstrap cycle. shopIdProviderProvider now watches
+    // opsAuthControllerProvider (for reactivity post-auth), so reading it
+    // here (while auth is still resolving) would return the flagship default
+    // and look up the operator under the wrong shop. Instead, derive shopId
+    // directly from the token claim and construct OperatorRepo with it.
+    final claims = await authProvider.getTokenClaims(forceRefresh: true);
+
+    // Extract shopId from the custom claim. Null means not yet provisioned;
+    // fall back to flagship so the operator can still sign in during setup.
+    final claimedShopId = claims['shopId'] as String?;
+    if (claimedShopId == null) {
+      _log.warning(
+        'token claim "shopId" missing for uid=${user.uid} — '
+        'falling back to flagshipShopId for OperatorRepo lookup',
+      );
+    } else {
+      _log.info('shopId claim resolved: "$claimedShopId" for uid=${user.uid}');
+    }
+    final resolvedId = claimedShopId ?? ShopIdProvider.flagshipShopId;
+
     final operatorRepo = OperatorRepo(
       firestore: firestore,
-      shopIdProvider: shopIdProvider,
+      shopIdProvider: ShopIdProvider(resolvedId),
     );
 
-    // Resolve role and shopId from token claims — these are what Firestore
-    // security rules see on `request.auth.token.*`, so they are authoritative.
-    final claims = await authProvider.getTokenClaims(forceRefresh: true);
+    // Resolve role from claims — this is what Firestore security rules see.
     final roleStr = claims['role'] as String? ?? '';
     final role = OperatorRole.values.firstWhere(
       (r) => r.name == roleStr,
@@ -152,21 +171,7 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       },
     );
 
-    // Extract shopId from the custom claim. Null means the operator has not
-    // been provisioned yet; callers fall back to the flagship shop.
-    final claimedShopId = claims['shopId'] as String?;
-    if (claimedShopId == null) {
-      _log.warning(
-        'token claim "shopId" missing for uid=${user.uid} — '
-        'caller will fall back to flagshipShopId',
-      );
-    } else {
-      _log.info('shopId claim resolved: "$claimedShopId" for uid=${user.uid}');
-    }
-
     // Update observability tags with the definitive shopId now that we have it.
-    // The boot defaults in main.dart used the flagship; this corrects them.
-    final resolvedId = claimedShopId ?? ShopIdProvider.flagshipShopId;
     unawaited(
       Observability.crashlytics.setCustomKey('shopId', resolvedId),
     );

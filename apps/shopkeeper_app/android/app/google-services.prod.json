@@ -1,3 +1,7 @@
+(node:37496) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+- Downloading configuration data of your Firebase ANDROID app
+✔ Downloading configuration data of your Firebase ANDROID app
 {
   "project_info": {
     "project_number": "1066843618613",
@@ -81,6 +85,42 @@
             "certificate_hash": "34248e2ac5fe39990f2e19f76ca279975d2ba123"
           }
         },
+        {
+          "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUiCeFyyhUCUp2Vb84pQ2xBSw5wMwi2Gk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066843618613:android:434b7310b76bf7c627e07c",
+        "android_client_info": {
+          "package_name": "com.yugmalabs.shopkeeper_app"
+        }
+      },
+      "oauth_client": [
         {
           "client_id": "1066843618613-nspjao5c27e8egjg2r39r8bg66k36bh7.apps.googleusercontent.com",
           "client_type": 3

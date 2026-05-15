@@ -67,7 +67,12 @@ service firebase.storage {
     // Path: /shops/{shopId}/voice_notes/{noteId}.aac
 
     match /shops/{shopId}/voice_notes/{noteId} {
-      allow read: if isShopMember(shopId);
+      // Read: any authenticated user. Customers (anonymous/phone) have no shopId
+      // claim so isShopMember would deny them, but they must play greeting and
+      // chat voice notes. Path is already scoped to /shops/{shopId}/; the download
+      // URL itself is shop-specific so cross-shop enumeration is not a concern.
+      // Mirrors the Firestore voiceNotes read rule which uses isSignedIn().
+      allow read: if isSignedIn();
       // munshi may not upload or replace voice notes — greeting management
       // is bhaiya-only (B1.8 AC #5). beta is allowed for operational notes.
       allow write: if isShopOperator(shopId)
