@@ -83,12 +83,15 @@ class HomeDashboard extends ConsumerWidget {
     final strings = const AppStringsHi();
     final operator = authState.value?.operator;
 
-    // Eagerly start the kill-switch listener as soon as the home screen renders.
-    // Without this, killSwitchListenerProvider is lazily constructed on the
-    // first sendText/sendVoiceNote call — that first write can bypass a live
-    // kill-switch because the initial Firestore snapshot hasn't arrived yet.
-    // Watching here ensures the listener is active before any chat interaction.
+    // Eagerly start the kill-switch listener AND await the first snapshot warmup
+    // so that write probes (isCloudinaryBlocked / isFirestoreBlocked) reflect
+    // real server state rather than safeDefaults. killSwitchWarmupProvider is a
+    // FutureProvider that resolves after the first Firestore onSnapshot emission
+    // (or after a 3 s timeout, fail-open). Watching it here means the warmup
+    // runs as soon as the home screen builds, before the operator reaches any
+    // write surface.
     ref.watch(killSwitchListenerProvider);
+    ref.watch(killSwitchWarmupProvider);
 
     return Scaffold(
       backgroundColor: theme.shopBackground,

@@ -7,6 +7,8 @@
 // providers ← auth_controller.
 // =============================================================================
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
@@ -35,22 +37,40 @@ final resolvedShopIdProvider = Provider<String>((ref) {
 /// Watches `/shops/{shopId}/featureFlags/runtime` via Firestore onSnapshot
 /// for <5 s flag propagation per PRD I6.7 AC #7 + SAD ADR-007.
 ///
-/// Starts watching as soon as [resolvedShopIdProvider] emits a shopId.
-/// Uses [RuntimeFeatureFlags.safeDefaults] (all flags off → fail-open) until
-/// the first snapshot arrives, so adapter probes called during app startup
-/// are safe.
-///
 /// Automatically disposes the Firestore subscription when the provider is
 /// no longer watched (e.g., on full app shutdown).
+///
+/// Callers that need probes to reflect actual server state should either:
+///   (a) wait until [KillSwitchListener.firstSnapshot] completes, or
+///   (b) rely on [HomeDashboard] eagerly watching this provider so the first
+///       snapshot arrives before the operator reaches any write surface.
+///
+/// The [_killSwitchWarmupProvider] below awaits the first snapshot with a
+/// timeout so the kill-switch state is definitely server-sourced before any
+/// write probe is consulted.
 final killSwitchListenerProvider = Provider<KillSwitchListener>((ref) {
   final shopId = ref.watch(resolvedShopIdProvider);
   final listener = KillSwitchListener(
     firestore: FirebaseFirestore.instance,
     shopId: shopId,
   );
-  // Start the listener. Fire-and-forget — errors are logged internally with
-  // fail-open posture (see KillSwitchListener class doc comment).
-  listener.start();
+  unawaited(listener.start());
   ref.onDispose(() => listener.dispose());
   return listener;
+});
+
+/// Awaits the first Firestore snapshot from the kill-switch listener so that
+/// probes read by [mediaStoreProvider] and chat write guards reflect the real
+/// server flag state (not safeDefaults). Resolves after the first snapshot or
+/// after a 3 s timeout (fail-open posture: if Firestore is unreachable, the
+/// kill switch is assumed off, same as the KillSwitchListener default).
+///
+/// [HomeDashboard] watches this provider eagerly so the warmup is complete
+/// before the operator can navigate to any write surface.
+final killSwitchWarmupProvider = FutureProvider<void>((ref) async {
+  final listener = ref.watch(killSwitchListenerProvider);
+  await listener.firstSnapshot.timeout(
+    const Duration(seconds: 3),
+    onTimeout: () {/* fail-open: treat safeDefaults as server state */},
+  );
 });
