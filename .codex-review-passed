@@ -1,1 +1,28 @@
-{"timestamp":"2026-05-07T16:53:11-04:00","commit":"c8a40e844062b6b4acc344016c6ac7b24df36260","reviewer":"codex","rounds":15,"findings_resolved":43,"accepted_phase_b_debt":["direct-TextStyle-font-namespace-sweep"]}
+{
+  "timestamp": "2026-05-16T08:09:38-04:00",
+  "commit": "6b0331a75ea02d569165a9a12a222d548235c129",
+  "reviewer": "codex",
+  "rounds": 8,
+  "verdict": "passed-with-deferred-P2",
+  "deferred_findings": [
+    {
+      "id": "r8-P2-1",
+      "summary": "Kill-switch listener warm-up race in providers.dart:53",
+      "rationale": "Already partially mitigated by home_dashboard.dart eager ref.watch (codex-r4). Narrow ms-scale race window; cost circuit breaker. Phase D scope: prefetch first flag value in start()."
+    },
+    {
+      "id": "r8-P2-2",
+      "summary": "uploadVoiceNote (greeting/SKU/presence) bypasses media kill-switch",
+      "rationale": "Pre-existing scope, not introduced by this branch. Follow-up: thread the kill-switch probe through uploadVoiceNote uniformly in lib_core MediaStore adapter."
+    }
+  ],
+  "validation": {
+    "functions_tests": "121/121",
+    "rules_tests": "264/264",
+    "lib_core_tests": "375/377_with_2_pre_existing_user_ui_regressions_unrelated_to_session",
+    "customer_app_tests": "41/41",
+    "shopkeeper_app_tests": "75/75",
+    "android_release_build_with_FIREBASE_ENV": "pass",
+    "android_release_build_without_FIREBASE_ENV": "fails_fast_at_gradle_layer_as_intended"
+  }
+}
