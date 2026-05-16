@@ -178,7 +178,7 @@ class _CustomerChatScreenState extends ConsumerState<CustomerChatScreen> {
               unawaited(playback.play(
                 voiceNoteId: voiceNoteId,
                 durationSeconds: message.voiceNoteDurationSeconds ?? 0,
-                audioStorageRef: 'shops/$shopId/voice_notes/$voiceNoteId.m4a',
+                audioStorageRef: 'shops/$shopId/chat_voice_notes/$voiceNoteId.m4a',
               ));
             } else {
               playback.pause();

@@ -60,13 +60,23 @@ final customerPresenceProvider =
       return CustomerPresenceState.available;
     }
 
+    // Absence voice notes are only meaningful for statuses that represent a
+    // genuine absence — 'away' and 'event_today'. 'busyWithCustomer' is a
+    // transient in-shop state; exposing a stale absence ref recorded from a
+    // prior away session would play misleading audio under the busy banner.
+    const absenceStatuses = {'away', 'event_today'};
+    final supportsAbsenceNote = absenceStatuses.contains(status);
+
     return CustomerPresenceState(
       status: status,
       message: data['presenceMessage'] as String? ?? '',
       returnTime: data['presenceReturnTime'] as String? ?? '',
-      absenceVoiceNoteRef: data['absenceVoiceNoteRef'] as String?,
-      absenceVoiceNoteDuration:
-          (data['absenceVoiceNoteDuration'] as num?)?.toInt() ?? 0,
+      absenceVoiceNoteRef: supportsAbsenceNote
+          ? data['absenceVoiceNoteRef'] as String?
+          : null,
+      absenceVoiceNoteDuration: supportsAbsenceNote
+          ? (data['absenceVoiceNoteDuration'] as num?)?.toInt() ?? 0
+          : 0,
     );
   });
 });
