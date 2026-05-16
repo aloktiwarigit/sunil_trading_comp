@@ -244,6 +244,13 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
 
     try {
       var op = await operatorRepo.getByUid(user.uid);
+      // Effective claim-derived values that may be replaced by the recovery
+      // branch below. Initialized from the pre-recovery resolution; if
+      // signupNewOperator reissues claims with different shopId/role, the
+      // recovery branch rebinds these to the new values.
+      var effectiveShopId = resolvedShopId;
+      var effectiveRole = role;
+      var effectiveRepo = operatorRepo;
 
       // Codex r7 finding #3: claim-set-but-doc-missing recovery.
       //
@@ -261,6 +268,13 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       // the claimed path; if claim+doc both present it returns
       // alreadyProvisioned (no-op), otherwise it re-runs the batch using
       // the same pending-invite query.
+      //
+      // Codex r8 finding #3: after a recovery, the refreshed token may
+      // carry a different shopId/role than the pre-recovery claim (a
+      // bhaiya may have re-issued the invite under a different shop or
+      // role between the partial commit and this sign-in). Re-read the
+      // claims and rebuild OperatorRepo + role against the NEW values
+      // before declaring authorization.
       if (op == null) {
         _log.warning(
           'operator doc missing despite shopId claim — '
@@ -269,9 +283,42 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
         );
         final didRecover = await _attemptSelfProvisioning(user);
         if (didRecover) {
-          // Force-refresh token in case role changed during recovery.
-          await authProvider.getTokenClaims(forceRefresh: true);
-          op = await operatorRepo.getByUid(user.uid);
+          // Force-refresh and rebind to the post-recovery claims.
+          final recoveredClaims =
+              await authProvider.getTokenClaims(forceRefresh: true);
+          final recoveredShopId =
+              (recoveredClaims['shopId'] as String?) ?? '';
+          final recoveredRoleStr =
+              (recoveredClaims['role'] as String?) ?? '';
+          if (recoveredShopId.isEmpty) {
+            _log.warning(
+              'recovery succeeded but refreshed token still missing shopId — '
+              'returning unauthorized (sign out + back in to refresh)',
+            );
+            return OpsAuthState(
+              status: OpsAuthStatus.unauthorized,
+              user: user,
+            );
+          }
+          effectiveShopId = recoveredShopId;
+          effectiveRole = OperatorRole.values.firstWhere(
+            (r) => r.name == recoveredRoleStr,
+            orElse: () => OperatorRole.beta,
+          );
+          effectiveRepo = OperatorRepo(
+            firestore: firestore,
+            shopIdProvider: ShopIdProvider(effectiveShopId),
+          );
+          // Refresh observability tags if the recovered shopId differs.
+          if (effectiveShopId != resolvedShopId) {
+            unawaited(Observability.crashlytics
+                .setCustomKey('shopId', effectiveShopId));
+            unawaited(Observability.analytics.setUserProperty(
+              name: 'shopId',
+              value: effectiveShopId,
+            ));
+          }
+          op = await effectiveRepo.getByUid(user.uid);
         }
       }
 
@@ -284,25 +331,27 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       }
 
       _log.info(
-        'operator resolved: uid=${user.uid} role=${role.name} '
-        'shopId=$resolvedShopId (from claims)',
+        'operator resolved: uid=${user.uid} role=${effectiveRole.name} '
+        'shopId=$effectiveShopId (from claims)',
       );
 
       // Touch lastActiveAt for burnout telemetry (non-blocking).
-      unawaited(operatorRepo.touchLastActive(user.uid));
+      unawaited(effectiveRepo.touchLastActive(user.uid));
 
       // Start watching the operator doc for live deletions / role changes.
-      _startOperatorWatch(operatorRepo, user.uid);
+      // MUST use effectiveRepo (post-recovery scope) so the watch points at
+      // the same tenant we just read from.
+      _startOperatorWatch(effectiveRepo, user.uid);
 
       return OpsAuthState(
         status: OpsAuthStatus.authorized,
         user: user,
-        // Role from token claims; rest (displayName, email, joinedAt,
-        // permissions) from the Operator doc.
-        operator: op.copyWith(role: role),
-        // Real shopId from the custom claim. resolvedShopIdProvider will
-        // propagate this to every downstream repo and provider.
-        shopId: resolvedShopId,
+        // Role from refreshed token claims; rest (displayName, email,
+        // joinedAt, permissions) from the Operator doc.
+        operator: op.copyWith(role: effectiveRole),
+        // Real shopId from the refreshed custom claim — resolvedShopIdProvider
+        // will propagate this to every downstream repo and provider.
+        shopId: effectiveShopId,
       );
     } on OperatorRepoException catch (e) {
       if (e.code == 'permission-denied') {

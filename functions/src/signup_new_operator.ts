@@ -234,12 +234,24 @@ export const signupNewOperator = onCall(
       .doc(shopId)
       .collection('operators')
       .doc(callerUid);
+    // Codex r8 finding #4: setCustomUserClaims REPLACES the entire custom
+    // claims map. An invited account that already holds an orthogonal
+    // claim (e.g. yugmaAdmin issued by provisionNewShop or by Yugma Labs
+    // ops) would silently lose it the moment we call setCustomUserClaims
+    // with just {shopId, role}. Read the user's existing claims first and
+    // merge — only shopId+role are owned by this function.
+    const existingUserRecord = await admin.auth().getUser(callerUid);
+    const existingCustomClaims =
+      (existingUserRecord.customClaims as Record<string, unknown> | undefined) ??
+      {};
+    const mergedClaims = { ...existingCustomClaims, shopId, role };
+
     const existingOpSnap = await existingOpRef.get();
     if (existingOpSnap.exists) {
       // Re-issue claims to recover from the "claim missing but doc exists"
       // case — common when an operator was provisioned manually before
       // this function landed.
-      await admin.auth().setCustomUserClaims(callerUid, { shopId, role });
+      await admin.auth().setCustomUserClaims(callerUid, mergedClaims);
       // Best-effort delete the pending invite if it's still around.
       try {
         await inviteDoc.ref.delete();
@@ -271,7 +283,10 @@ export const signupNewOperator = onCall(
     // Previous order (batch then claims) left operators stuck: invite deleted,
     // operator doc present, but no working claim → every subsequent sign-in
     // returned "no_invite" and required manual admin repair.
-    await admin.auth().setCustomUserClaims(callerUid, { shopId, role });
+    //
+    // Codex r8 #4: pass the merged claims so we don't wipe pre-existing
+    // orthogonal claims (yugmaAdmin, etc).
+    await admin.auth().setCustomUserClaims(callerUid, mergedClaims);
 
     // ---- Atomic Firestore writes ----
     const batch = db.batch();

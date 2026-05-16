@@ -57,6 +57,9 @@ const mockInviteDelete = jest.fn(async () => ({}));
 // Mutable test state — beforeEach resets these.
 let existingOperatorDocExists = false;
 let collectionGroupResult: any[] = [];
+// Codex r8 #4: pre-existing custom claims the function should preserve.
+// Tests can override to verify the merge-not-replace behaviour.
+let existingCustomClaimsForMock: Record<string, unknown> | undefined = undefined;
 
 // Build an existing-operator-doc ref. Tests toggle existingOperatorDocExists
 // to simulate the "already provisioned but claim missing" recovery path.
@@ -116,7 +119,12 @@ jest.mock('firebase-admin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: jest.fn(),
   firestore: mockFirestore,
-  auth: jest.fn(() => ({ setCustomUserClaims: mockSetCustomUserClaims })),
+  auth: jest.fn(() => ({
+    setCustomUserClaims: mockSetCustomUserClaims,
+    // Codex r8 #4: function reads existing claims to merge before writing.
+    // Default mock returns no pre-existing claims; tests can override.
+    getUser: jest.fn(async () => ({ customClaims: existingCustomClaimsForMock })),
+  })),
 }));
 
 // ── Import AFTER mocks ────────────────────────────────────────────────────────
@@ -175,6 +183,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   existingOperatorDocExists = false;
   collectionGroupResult = [];
+  existingCustomClaimsForMock = undefined;
 });
 
 describe('signupNewOperator', () => {
@@ -447,6 +456,37 @@ describe('signupNewOperator', () => {
       provisioned: true,
       shopId: 'shop-B',
       role: 'beta',
+    });
+  });
+
+  test('Codex r8 #4: preserves pre-existing custom claims (yugmaAdmin) when issuing operator claim', async () => {
+    // Scenario: a yugma-admin engineer is also being provisioned as an
+    // operator (e.g., for a test shop). signupNewOperator must MERGE the
+    // {shopId, role} claim with their existing yugmaAdmin claim, not
+    // replace it. Pre-r8, setCustomUserClaims with just {shopId, role}
+    // silently revoked yugmaAdmin.
+    existingCustomClaimsForMock = { yugmaAdmin: true, somethingElse: 'keep' };
+    collectionGroupResult = [
+      makeInviteDoc({
+        email: 'admin-also-op@yugmalabs.ai',
+        role: 'bhaiya',
+        shopId: 'sunil-trading-company',
+      }),
+    ];
+
+    const result = await capturedHandler!(
+      makeRequest({
+        uid: 'admin-uid',
+        email: 'admin-also-op@yugmalabs.ai',
+      }),
+    );
+
+    expect(result).toMatchObject({ provisioned: true });
+    expect(mockSetCustomUserClaims).toHaveBeenCalledWith('admin-uid', {
+      yugmaAdmin: true, // preserved
+      somethingElse: 'keep', // preserved
+      shopId: 'sunil-trading-company', // added
+      role: 'bhaiya', // added
     });
   });
 });
