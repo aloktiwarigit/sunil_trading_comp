@@ -204,6 +204,49 @@ void main() {
       expect((snap.data()!['amountReceivedByShop'] as num?)?.toInt() ?? 0, 0);
     });
 
+    test('Codex r6 fix: commit honours finalPrice over unitPriceInr (C3.3)',
+        () async {
+      // Negotiating-state commit must preserve the customer-accepted
+      // counter-offer prices stored as `finalPrice` on individual line
+      // items. Previously the recompute used only `unitPriceInr`, which
+      // silently restored the catalog total and wiped the negotiated
+      // discount. Mirrors the LineItem model's effectivePrice contract
+      // (`finalPrice ?? unitPriceInr`).
+      final projectId = await seedDraftProject(
+        lineItems: [
+          // Negotiated down from 15000 to 12000.
+          {
+            'lineItemId': 'li-1',
+            'skuId': 'sku-1',
+            'skuName': 'शीशम अलमीरा',
+            'quantity': 2,
+            'unitPriceInr': 15000,
+            'finalPrice': 12000,
+          },
+          // Catalog price (no negotiation).
+          {
+            'lineItemId': 'li-2',
+            'skuId': 'sku-2',
+            'skuName': 'सागवान',
+            'quantity': 1,
+            'unitPriceInr': 22000,
+          },
+        ],
+        state: 'negotiating',
+      );
+
+      await repo.applyCustomerCommitPatch(
+        projectId,
+        const ProjectCustomerCommitPatch(),
+      );
+
+      final snap = await projectsCol.doc(projectId).get();
+      expect(snap.data()!['state'], 'committed');
+      // 2 * 12000 (negotiated) + 1 * 22000 (catalog) = 46000.
+      // The pre-fix code would have computed 2 * 15000 + 22000 = 52000.
+      expect(snap.data()!['totalAmount'], 46000);
+    });
+
     test('throws on non-existent Project', () async {
       expect(
         () => repo.applyCustomerCommitPatch(

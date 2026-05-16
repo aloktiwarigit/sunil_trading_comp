@@ -88,6 +88,21 @@ export const signupNewOperator = onCall(
         ?.sign_in_provider;
 
     // ---- Idempotency: already provisioned? ----
+    //
+    // Codex r6 fix: do NOT short-circuit on claims alone. With the
+    // claims-before-batch order (codex-r4 fix), `setCustomUserClaims` can
+    // succeed but the following Firestore batch fail transiently — leaving
+    // the user with shopId+role claims but NO `/shops/{shopId}/operators/{uid}`
+    // doc. Returning `alreadyProvisioned: true` here would let the client
+    // proceed to read the operator doc, find null, and surface unauthorized
+    // — stuck without manual repair.
+    //
+    // Verify the operator doc actually exists at the claimed path before
+    // declaring victory. If claims present but doc missing → fall through to
+    // the normal invite-match flow, which will run the batch again (and the
+    // existing-doc recovery branch handles the case where the operator doc
+    // is later found to exist after all).
+    const db = admin.firestore();
     const existingShopId = request.auth.token?.shopId as string | undefined;
     const existingRole = request.auth.token?.role as string | undefined;
     if (
@@ -96,16 +111,36 @@ export const signupNewOperator = onCall(
       existingRole &&
       ['bhaiya', 'beta', 'munshi'].includes(existingRole)
     ) {
-      logger.info('signupNewOperator: caller already provisioned', {
-        callerUid,
-        shopId: existingShopId,
-        role: existingRole,
-      });
-      return {
-        alreadyProvisioned: true,
-        shopId: existingShopId,
-        role: existingRole,
-      };
+      const opDocSnap = await db
+        .collection('shops')
+        .doc(existingShopId)
+        .collection('operators')
+        .doc(callerUid)
+        .get();
+      if (opDocSnap.exists) {
+        logger.info('signupNewOperator: caller already provisioned', {
+          callerUid,
+          shopId: existingShopId,
+          role: existingRole,
+        });
+        return {
+          alreadyProvisioned: true,
+          shopId: existingShopId,
+          role: existingRole,
+        };
+      }
+      logger.warn(
+        'signupNewOperator: claim present but operator doc missing — ' +
+          'falling through to re-provision (recovery from prior partial commit)',
+        {
+          callerUid,
+          shopId: existingShopId,
+          role: existingRole,
+        },
+      );
+      // Fall through to the invite-match + batch flow. The existing-doc
+      // recovery branch later in this function will handle the case where
+      // the doc reappears between this check and the batch commit.
     }
 
     if (!callerEmail) {
@@ -132,7 +167,7 @@ export const signupNewOperator = onCall(
       );
     }
 
-    const db = admin.firestore();
+    // db was acquired in the idempotency check above; reuse it.
 
     // ---- Search every shop for a matching pending invite ----
     //

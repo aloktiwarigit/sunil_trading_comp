@@ -185,7 +185,10 @@ describe('signupNewOperator', () => {
     ).rejects.toMatchObject({ code: 'unauthenticated' });
   });
 
-  test('idempotency: caller with valid shopId+role claim returns alreadyProvisioned', async () => {
+  test('idempotency: caller with valid shopId+role claim AND existing operator doc returns alreadyProvisioned', async () => {
+    // Codex r6 fix: idempotency requires BOTH claims AND doc-present.
+    existingOperatorDocExists = true;
+
     const result = await capturedHandler!(
       makeRequest({
         uid: 'already-uid',
@@ -202,6 +205,69 @@ describe('signupNewOperator', () => {
     });
     expect(mockBatchCommit).not.toHaveBeenCalled();
     expect(mockSetCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  test('claim present BUT operator doc missing AND no pending invite → no_invite (claim-only orphan scenario)', async () => {
+    // Codex r6 scenario: a prior signupNewOperator run set claims via
+    // setCustomUserClaims but the following Firestore batch failed
+    // transiently. The user is left with shopId+role claims but NO
+    // /shops/{shopId}/operators/{uid} doc. Previously this returned
+    // `alreadyProvisioned: true`, letting the auth controller proceed to
+    // read the missing doc and return permanently unauthorized.
+    //
+    // The fix: fall through past the idempotency check. With no invite
+    // (likely — original was consumed) we return the real "no_invite"
+    // signal so ops can re-issue the invite or run manual recovery,
+    // instead of the deceptive "alreadyProvisioned" status.
+    existingOperatorDocExists = false;
+    collectionGroupResult = [];
+
+    const result = await capturedHandler!(
+      makeRequest({
+        uid: 'claim-only-uid',
+        email: 'orphan@gmail.com',
+        shopId: 'existing-shop',
+        role: 'beta',
+      }),
+    );
+
+    expect(result).toEqual({ provisioned: false, reason: 'no_invite' });
+  });
+
+  test('claim present BUT operator doc missing AND pending invite still there → re-runs full provisioning', async () => {
+    // The other half of the r6 recovery scenario: if the partial commit
+    // failed BEFORE the invite was deleted, the invite is still in
+    // Firestore. Falling through past idempotency lets us find the invite
+    // and re-run the full batch. setCustomUserClaims is called again
+    // (idempotent; same claim values).
+    existingOperatorDocExists = false;
+    collectionGroupResult = [
+      makeInviteDoc({
+        email: 'orphan@gmail.com',
+        role: 'beta',
+        shopId: 'recovery-shop',
+      }),
+    ];
+
+    const result = await capturedHandler!(
+      makeRequest({
+        uid: 'claim-only-uid',
+        email: 'orphan@gmail.com',
+        shopId: 'existing-shop',
+        role: 'beta',
+      }),
+    );
+
+    expect(result).toEqual({
+      provisioned: true,
+      shopId: 'recovery-shop',
+      role: 'beta',
+    });
+    expect(mockBatchCommit).toHaveBeenCalledTimes(1);
+    expect(mockSetCustomUserClaims).toHaveBeenCalledWith('claim-only-uid', {
+      shopId: 'recovery-shop',
+      role: 'beta',
+    });
   });
 
   test('non-Google sign-in provider is rejected with permission-denied', async () => {

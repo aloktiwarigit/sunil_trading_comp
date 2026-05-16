@@ -512,6 +512,14 @@ class ProjectRepo {
       }
 
       // Compute totalAmount from server-side line items (authoritative).
+      //
+      // Codex r6 fix: honour `finalPrice` when set (C3.3 negotiated price).
+      // Without this, committing a `negotiating` project (where the customer
+      // has accepted a shopkeeper's counter-offer via a price_proposal
+      // message) reverts the agreed total back to the catalog `unitPriceInr`
+      // — silently overwriting the negotiated discount. The LineItem model's
+      // `effectivePrice` getter is `finalPrice ?? unitPriceInr`; the
+      // server-side recompute here must mirror it.
       final rawItems = data['lineItems'] as List<dynamic>? ?? <dynamic>[];
       if (rawItems.isEmpty) {
         throw const ProjectRepoException(
@@ -523,8 +531,10 @@ class ProjectRepo {
       for (final raw in rawItems) {
         final item = raw as Map<String, dynamic>;
         final qty = (item['quantity'] as num?)?.toInt() ?? 1;
-        final price = (item['unitPriceInr'] as num?)?.toInt() ?? 0;
-        totalAmount += qty * price;
+        final unitPrice = (item['unitPriceInr'] as num?)?.toInt() ?? 0;
+        final finalPrice = (item['finalPrice'] as num?)?.toInt();
+        final effectivePrice = finalPrice ?? unitPrice;
+        totalAmount += qty * effectivePrice;
       }
       if (totalAmount <= 0) {
         throw ProjectRepoException(

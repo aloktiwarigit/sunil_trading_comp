@@ -36,8 +36,40 @@ if (keystorePropertiesFile.exists()) {
 //
 // In CI: export FIREBASE_ENV=staging before the flutter build step.
 // Alternatively pass as a Gradle project property: -PFIREBASE_ENV=staging
-val firebaseEnv: String = System.getenv("FIREBASE_ENV")
-    ?: (project.findProperty("FIREBASE_ENV") as String? ?: "dev")
+val firebaseEnvRaw: String? = System.getenv("FIREBASE_ENV")
+    ?: (project.findProperty("FIREBASE_ENV") as String?)
+
+// Codex r6 fail-fast: a release build MUST select an explicit env.
+// Without this guard, `flutter build apk --release --dart-define=FIREBASE_ENV=prod`
+// alone (no OS env / Gradle property) silently fell back to "dev" here while
+// the Dart side initialised prod Firebase options — a split-brain that
+// bundles dev native google-services.json with a prod Firebase app and
+// breaks Google Sign-In + FCM. Mirror the Dart side's
+// `assertFirebaseEnvAllowed()` in `firebase_env.dart`: any "assemble*Release"
+// or "bundle*Release" task without an explicit FIREBASE_ENV is rejected.
+val isReleaseBuild = gradle.startParameter.taskNames.any { taskName ->
+    val lower = taskName.lowercase()
+    lower.contains("assemblerelease") ||
+        lower.contains("bundlerelease") ||
+        lower.contains("packagerelease") ||
+        // Flutter's wrapped task names from `flutter build apk --release`.
+        lower.endsWith(":assemblerelease") ||
+        lower.endsWith(":bundlerelease")
+}
+if (isReleaseBuild && (firebaseEnvRaw == null || firebaseEnvRaw == "dev")) {
+    throw GradleException(
+        "[yugma] Release build refused: FIREBASE_ENV must be set explicitly " +
+        "to 'staging' or 'prod' (got ${if (firebaseEnvRaw == null) "<unset>" else "'$firebaseEnvRaw'"}). " +
+        "Run with OS env var:\n" +
+        "  FIREBASE_ENV=prod flutter build apk --release --dart-define=FIREBASE_ENV=prod\n" +
+        "or Gradle property:\n" +
+        "  flutter build apk --release --dart-define=FIREBASE_ENV=prod -- -PFIREBASE_ENV=prod\n" +
+        "A debug build defaults to dev; only release/profile must be explicit."
+    )
+}
+
+val firebaseEnv: String = firebaseEnvRaw ?: "dev"
+
 // Always copy from the env-specific source file so a workspace that previously
 // built prod/staging is restored to dev on the next dev build. Without this,
 // the tracked google-services.json is clobbered and stays as prod/staging
