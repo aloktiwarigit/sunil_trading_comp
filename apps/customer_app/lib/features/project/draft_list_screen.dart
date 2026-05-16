@@ -388,8 +388,16 @@ class _DraftLineItemTile extends StatelessWidget {
                   style: theme.bodyDeva.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: YugmaSpacing.s1),
+                // Codex r13 P2: render the effective price, not the raw
+                // catalog price. After a customer accepts a price proposal
+                // (C3.3), `finalPrice` is set on the line item and the
+                // commit-path total uses it. The tile must match \u2014 otherwise
+                // the row labels show \u20B95000 (catalog) while the cart total
+                // adds up to \u20B94000 (accepted) and the commit goes through
+                // at the accepted price. The LineItem.effectivePrice
+                // getter is `finalPrice ?? unitPriceInr`.
                 Text(
-                  '\u20B9${formatInr(item.unitPriceInr)}',
+                  '\u20B9${formatInr(item.effectivePrice)}',
                   style: theme.monoNumeral.copyWith(
                     fontSize: theme.isElderTier ? 18.0 : 15.0,
                   ),
