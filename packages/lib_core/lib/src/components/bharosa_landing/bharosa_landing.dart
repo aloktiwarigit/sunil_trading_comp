@@ -66,6 +66,7 @@ class BharosaLanding extends StatefulWidget {
   final Widget? presenceBanner;
   final List<InventorySku> featuredProducts;
   final void Function(String skuId)? onProductTap;
+  final void Function(InventorySku sku)? onWishlistTap;
 
   const BharosaLanding({
     super.key,
@@ -92,6 +93,7 @@ class BharosaLanding extends StatefulWidget {
     this.presenceBanner,
     this.featuredProducts = const [],
     this.onProductTap,
+    this.onWishlistTap,
   });
 
   @override
@@ -231,6 +233,7 @@ class _BharosaLandingState extends State<BharosaLanding>
               ShopkeeperPresenceDock(
                 onVoiceNote: widget.onPresenceVoiceNote,
                 strings: widget.strings,
+                presenceStatus: widget.presenceStatus,
                 onMyListTap: widget.onMyListTap,
                 onOrdersTap: widget.onOrdersTap,
                 onUdhaarTap: widget.onUdhaarTap,
@@ -824,6 +827,9 @@ class _BharosaLandingState extends State<BharosaLanding>
                       product: product,
                       width: tileWidth,
                       theme: theme,
+                      onWishlistTap: widget.onWishlistTap == null
+                          ? null
+                          : () => widget.onWishlistTap!(product),
                       onTap: () {
                         HapticFeedback.lightImpact();
                         widget.onProductTap?.call(product.skuId);
@@ -1076,12 +1082,14 @@ class _ProductCard extends StatelessWidget {
   final double width;
   final YugmaThemeExtension theme;
   final VoidCallback onTap;
+  final VoidCallback? onWishlistTap;
 
   const _ProductCard({
     required this.product,
     required this.width,
     required this.theme,
     required this.onTap,
+    this.onWishlistTap,
   });
 
   @override
@@ -1089,10 +1097,6 @@ class _ProductCard extends StatelessWidget {
     final imageUrl = product.fallbackPhotoUrls.isNotEmpty
         ? product.fallbackPhotoUrls.first
         : null;
-
-    // Calculate fake MRP (20-30% higher) for strikethrough effect
-    final mrp = (product.basePrice * 1.25).round();
-    final discountPct = (((mrp - product.basePrice) / mrp) * 100).round();
 
     return GestureDetector(
       onTap: onTap,
@@ -1124,56 +1128,32 @@ class _ProductCard extends StatelessWidget {
                     )
                   else
                     _imagePlaceholder(),
-
-                  // Discount badge — top-left (like Flipkart)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF388E3C),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '$discountPct% OFF',
-                        style: const TextStyle(
-                          fontFamily: 'DM Mono',
-                          fontSize: 9,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                  if (onWishlistTap != null)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 1,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            onWishlistTap!();
+                          },
+                          child: SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: Icon(
+                              Icons.favorite_border_rounded,
+                              size: 16,
+                              color: theme.shopTextMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-
-                  // Wishlist heart — top-right (like Godrej Interio)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.favorite_border_rounded,
-                        size: 16,
-                        color: theme.shopTextMuted,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1198,7 +1178,7 @@ class _ProductCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
-                  // Price row — selling price + MRP strikethrough
+                  // Price row
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
@@ -1211,18 +1191,6 @@ class _ProductCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: theme.shopTextPrimary,
                           letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      // MRP strikethrough
-                      Text(
-                        '\u20B9${_BharosaLandingState._formatPrice(mrp)}',
-                        style: TextStyle(
-                          fontFamily: YugmaFonts.mono,
-                          fontSize: 11,
-                          color: theme.shopTextMuted,
-                          decoration: TextDecoration.lineThrough,
-                          decorationColor: theme.shopTextMuted,
                         ),
                       ),
                     ],
@@ -1238,7 +1206,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  // "Free delivery" tag (like Amazon/Flipkart)
+                  // Delivery tag
                   Row(
                     children: [
                       Icon(
@@ -1248,7 +1216,7 @@ class _ProductCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '\u092B\u094D\u0930\u0940 \u0921\u093F\u0932\u0940\u0935\u0930\u0940',
+                        '\u0918\u0930 \u092A\u0930 \u0921\u093F\u0932\u0940\u0935\u0930\u0940',
                         style: TextStyle(
                           fontFamily: theme.fontFamilyDevanagariBody,
                           fontSize: 10,

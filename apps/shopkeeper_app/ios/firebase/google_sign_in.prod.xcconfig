@@ -1,0 +1,13 @@
+// =============================================================================
+// google_sign_in.prod.xcconfig
+//
+// Prod Firebase project (yugma-dukaan-prod) Google Sign-In OAuth redirect
+// URL scheme. This file IS committed — OAuth client IDs are public-by-design
+// per Google's documentation (the security boundary is the signed app
+// binary + App Check, not the client ID being secret).
+//
+// Source: yugma-dukaan-prod GoogleService-Info.plist → REVERSED_CLIENT_ID.
+// If the prod OAuth client is ever rotated, update this value and re-archive.
+// =============================================================================
+
+GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2

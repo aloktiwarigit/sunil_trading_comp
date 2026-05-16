@@ -34,11 +34,14 @@ Future<void> main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
 
-      // Select Firebase options based on --dart-define=FIREBASE_ENV=dev|staging|prod.
-      // Defaults to dev so that plain `flutter run` works out of the box.
-      const env = String.fromEnvironment('FIREBASE_ENV', defaultValue: 'dev');
+      // Refuse release/profile builds that didn't pick an explicit
+      // FIREBASE_ENV (or that picked 'dev'). Must run BEFORE we touch any
+      // FirebaseOptions class — otherwise a release build could resolve dev
+      // credentials and call Firebase.initializeApp() before we noticed.
+      assertFirebaseEnvAllowed();
+
       final FirebaseOptions firebaseOptions;
-      switch (env) {
+      switch (firebaseEnv) {
         case 'prod':
           firebaseOptions = ProdFirebaseOptions.currentPlatform;
           assertFirebaseEnvConfigured(firebaseOptions);
@@ -46,8 +49,12 @@ Future<void> main() async {
           firebaseOptions = StagingFirebaseOptions.currentPlatform;
           assertFirebaseEnvConfigured(firebaseOptions);
         case 'dev':
-        default:
           firebaseOptions = DevFirebaseOptions.currentPlatform;
+        default:
+          throw StateError(
+            'Unknown FIREBASE_ENV value: "$firebaseEnv". '
+            'Must be one of: dev, staging, prod.',
+          );
       }
 
       await FirebaseClient.initialize(

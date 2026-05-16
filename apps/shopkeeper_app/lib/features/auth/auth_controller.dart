@@ -13,6 +13,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 import 'package:logging/logging.dart';
@@ -128,35 +129,83 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
   /// Look up the operator doc and start watching for live changes.
   /// Role is resolved from ID-token claims (matching Firestore rule layer);
   /// the Operator doc provides displayName, email, joinedAt, permissions.
+  ///
+  /// Tenant-correctness contract (multi-shop):
+  ///   1. We fetch the operator's custom claims BEFORE building OperatorRepo.
+  ///   2. A missing `shopId` claim is treated as **unauthorized** — we DO
+  ///      NOT silently fall back to `ShopIdProvider.flagshipShopId` for the
+  ///      operator lookup. The flagship default is only safe for boot /
+  ///      pre-auth UI placeholders; using it to *authorize* a signed-in
+  ///      operator against the flagship shop's data is a cross-tenant leak
+  ///      (any Google-signed user whose claim has not been issued yet
+  ///      would resolve against `sunil-trading-company`).
+  ///   3. We build OperatorRepo with the **claimed** shopId so reads land
+  ///      in the operator's actual tenant, not the flagship.
+  ///   4. Observability tags are only updated AFTER a real shopId is
+  ///      resolved — they must never log flagship for a foreign operator.
   Future<OpsAuthState> _resolveOperator(AppUser user) async {
     final authProvider = ref.read(shopkeeperAuthProviderInstance);
     final firestore = FirebaseFirestore.instance;
 
-    // Fetch claims FIRST — before constructing OperatorRepo — to avoid a
-    // Riverpod bootstrap cycle. shopIdProviderProvider now watches
-    // opsAuthControllerProvider (for reactivity post-auth), so reading it
-    // here (while auth is still resolving) would return the flagship default
-    // and look up the operator under the wrong shop. Instead, derive shopId
-    // directly from the token claim and construct OperatorRepo with it.
-    final claims = await authProvider.getTokenClaims(forceRefresh: true);
+    // Force-refresh claims so a freshly provisioned operator (claims set
+    // server-side moments ago by signupNewOperator) sees them on this turn.
+    var claims = await authProvider.getTokenClaims(forceRefresh: true);
+    var claimedShopId = claims['shopId'] as String?;
 
-    // Extract shopId from the custom claim. Null means not yet provisioned;
-    // fall back to flagship so the operator can still sign in during setup.
-    final claimedShopId = claims['shopId'] as String?;
-    if (claimedShopId == null) {
+    if (claimedShopId == null || claimedShopId.isEmpty) {
+      // No shopId claim yet. Two possibilities:
+      //   (a) A bhaiya invited this Google email — the pending invite doc
+      //       exists, but the user just signed in for the first time so
+      //       signupNewOperator hasn't run yet. Calling the callable here
+      //       promotes the pending invite to a real operator doc and
+      //       issues the {shopId, role} custom claim.
+      //   (b) This is a stranger / un-invited Google account. The function
+      //       returns { provisioned: false, reason: 'no_invite' } and we
+      //       surface unauthorized — exactly the same outcome as if the
+      //       function did not exist.
+      // Either way the rule layer would (correctly) deny reads under any
+      // shop's operators collection — we DO NOT silently probe the
+      // flagship shop. Observability tags are intentionally NOT updated
+      // until a real shopId is resolved.
       _log.warning(
-        'token claim "shopId" missing for uid=${user.uid} — '
-        'falling back to flagshipShopId for OperatorRepo lookup',
+        'token claim "shopId" missing/empty for uid=${user.uid} — '
+        'attempting signupNewOperator self-provisioning',
       );
-    } else {
-      _log.info('shopId claim resolved: "$claimedShopId" for uid=${user.uid}');
-    }
-    final resolvedId = claimedShopId ?? ShopIdProvider.flagshipShopId;
 
-    final operatorRepo = OperatorRepo(
-      firestore: firestore,
-      shopIdProvider: ShopIdProvider(resolvedId),
-    );
+      final didProvision = await _attemptSelfProvisioning(user);
+      if (!didProvision) {
+        return OpsAuthState(
+          status: OpsAuthStatus.unauthorized,
+          user: user,
+        );
+      }
+
+      // Force-refresh again so the freshly-issued custom claims land on
+      // the local token. Without the refresh, the next getIdToken() call
+      // would still return the pre-provisioning token.
+      claims = await authProvider.getTokenClaims(forceRefresh: true);
+      claimedShopId = claims['shopId'] as String?;
+      if (claimedShopId == null || claimedShopId.isEmpty) {
+        // The callable claimed success but the refresh did not pick up
+        // the claim. Surface unauthorized so the user can sign out + back
+        // in to force a full token mint.
+        _log.warning(
+          'self-provisioning succeeded but shopId claim still missing '
+          'on refreshed token — sign out and back in to refresh',
+        );
+        return OpsAuthState(
+          status: OpsAuthStatus.unauthorized,
+          user: user,
+        );
+      }
+    }
+
+    // Both branches above exit (return) when claimedShopId is still null/empty,
+    // so flow analysis has already promoted it to non-null. The local copy
+    // gives every site below a clearly non-nullable name to use.
+    final resolvedShopId = claimedShopId;
+
+    _log.info('shopId claim resolved: "$resolvedShopId" for uid=${user.uid}');
 
     // Resolve role from claims — this is what Firestore security rules see.
     final roleStr = claims['role'] as String? ?? '';
@@ -171,14 +220,25 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       },
     );
 
-    // Update observability tags with the definitive shopId now that we have it.
+    // Build OperatorRepo against the CLAIMED shopId — never the flagship
+    // default. This is the tenant-correctness fix: an operator of shop_2
+    // must look up their doc under /shops/shop_2/operators/{uid}, not
+    // /shops/<flagship>/operators/{uid}.
+    final operatorRepo = OperatorRepo(
+      firestore: firestore,
+      shopIdProvider: ShopIdProvider(resolvedShopId),
+    );
+
+    // Update observability tags with the definitive shopId. Deliberately
+    // performed AFTER the claim check so a no-claim Google user never
+    // leaves flagship-tagged crash reports behind.
     unawaited(
-      Observability.crashlytics.setCustomKey('shopId', resolvedId),
+      Observability.crashlytics.setCustomKey('shopId', resolvedShopId),
     );
     unawaited(
       Observability.analytics.setUserProperty(
         name: 'shopId',
-        value: resolvedId,
+        value: resolvedShopId,
       ),
     );
 
@@ -194,7 +254,8 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       }
 
       _log.info(
-        'operator resolved: uid=${user.uid} role=${role.name} (from claims)',
+        'operator resolved: uid=${user.uid} role=${role.name} '
+        'shopId=$resolvedShopId (from claims)',
       );
 
       // Touch lastActiveAt for burnout telemetry (non-blocking).
@@ -209,9 +270,9 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
         // Role from token claims; rest (displayName, email, joinedAt,
         // permissions) from the Operator doc.
         operator: op.copyWith(role: role),
-        // Real shopId from the custom claim; null triggers flagship fallback
-        // in resolvedShopIdProvider (see main.dart).
-        shopId: claimedShopId,
+        // Real shopId from the custom claim. resolvedShopIdProvider will
+        // propagate this to every downstream repo and provider.
+        shopId: resolvedShopId,
       );
     } on OperatorRepoException catch (e) {
       if (e.code == 'permission-denied') {
@@ -221,6 +282,59 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
         );
       }
       rethrow;
+    }
+  }
+
+  /// Call the `signupNewOperator` Cloud Function once to see if this
+  /// Google-signed user matches a pending invite a bhaiya already wrote.
+  /// Returns true when a fresh claim was issued (caller must refresh the
+  /// token), false otherwise.
+  ///
+  /// Failure modes are all swallowed and treated as "no provisioning" —
+  /// the user lands on the unauthorized banner. We never throw out of
+  /// this method because (a) the controller has already moved into the
+  /// "resolving" state and an unhandled exception there would surface as
+  /// a crash, and (b) "no invite" is a legitimate, common outcome (any
+  /// Google user can attempt to sign in).
+  ///
+  /// Network failures are logged but not retried — the user can pull
+  /// down the sign-in screen to retry, or sign out + back in.
+  Future<bool> _attemptSelfProvisioning(AppUser user) async {
+    try {
+      final functions = FirebaseFunctions.instanceFor(region: 'asia-south1');
+      final callable = functions.httpsCallable('signupNewOperator');
+      final result = await callable
+          .call<Map<String, dynamic>>(<String, dynamic>{}).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw TimeoutException(
+          'signupNewOperator did not respond within 15 s',
+        ),
+      );
+      final data = Map<String, dynamic>.from(result.data);
+      final provisioned = data['provisioned'] == true;
+      final alreadyProvisioned = data['alreadyProvisioned'] == true;
+      if (provisioned || alreadyProvisioned) {
+        _log.info(
+          'signupNewOperator succeeded for uid=${user.uid}: '
+          'shopId=${data['shopId']} role=${data['role']} '
+          'reissued=${data['reissued'] == true}',
+        );
+        return true;
+      }
+      _log.info(
+        'signupNewOperator returned no_invite for uid=${user.uid} — '
+        'this Google account has not been invited',
+      );
+      return false;
+    } on FirebaseFunctionsException catch (e) {
+      _log.warning(
+        'signupNewOperator threw FirebaseFunctionsException: '
+        '${e.code} ${e.message}',
+      );
+      return false;
+    } on Object catch (e, st) {
+      _log.warning('signupNewOperator failed: $e\n$st');
+      return false;
     }
   }
 

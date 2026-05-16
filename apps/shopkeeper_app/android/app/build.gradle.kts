@@ -25,12 +25,17 @@ if (keystorePropertiesFile.exists()) {
 // Per-environment files (google-services.{staging,prod}.json) must be copied
 // over the default before the plugin runs.
 //
-// Usage (set FIREBASE_ENV before building, or pass as Gradle property):
+// IMPORTANT: Flutter's --dart-define=FIREBASE_ENV=staging is NOT the same as
+// setting the OS environment variable. --dart-define is Flutter/Dart-only;
+// Gradle reads neither System.getenv() nor a Gradle property from it.
+// You MUST set the environment variable SEPARATELY alongside --dart-define:
+//
 //   FIREBASE_ENV=staging flutter build apk --release --dart-define=FIREBASE_ENV=staging
 //   FIREBASE_ENV=prod    flutter build apk --release --dart-define=FIREBASE_ENV=prod
-//   (no FIREBASE_ENV)    flutter build apk --debug         ← uses dev (default)
+//   (no FIREBASE_ENV)    flutter build apk --debug                ← uses dev (default)
 //
-// In CI, export FIREBASE_ENV before invoking Gradle/Flutter.
+// In CI: export FIREBASE_ENV=staging before the flutter build step.
+// Alternatively pass as a Gradle project property: -PFIREBASE_ENV=staging
 val firebaseEnv: String = System.getenv("FIREBASE_ENV")
     ?: (project.findProperty("FIREBASE_ENV") as String? ?: "dev")
 val googleServicesSource = when (firebaseEnv) {

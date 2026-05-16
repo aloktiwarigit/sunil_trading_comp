@@ -141,6 +141,7 @@ const { title, description = '' } = Astro.props;
 
       html {
         scroll-behavior: smooth;
+        max-width: 100%;
       }
 
       body {
@@ -149,6 +150,8 @@ const { title, description = '' } = Astro.props;
         color: var(--color-text-primary);
         line-height: 1.6;
         -webkit-font-smoothing: antialiased;
+        max-width: 100%;
+        overflow-x: hidden;
       }
 
       a {
@@ -177,6 +180,10 @@ const { title, description = '' } = Astro.props;
         border: none;
         transition: all 0.2s ease;
         text-decoration: none;
+        max-width: 100%;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
 
       .btn:hover { opacity: 0.92; transform: translateY(-1px); }
@@ -218,8 +225,10 @@ const { title, description = '' } = Astro.props;
       }
 
       .section-inner {
+        width: 100%;
         max-width: 900px;
         margin: 0 auto;
+        min-width: 0;
       }
 
       .section-title {

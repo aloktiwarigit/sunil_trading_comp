@@ -257,14 +257,20 @@ class _ProposePriceBar extends ConsumerWidget {
 
             // Step 3: Create chat Message with type voiceNote.
             // B1.7 AC #4: message doc in chat thread.
-            // Full schema required by firestore.rules keys().hasAll() gate.
-            await FirebaseFirestore.instance
+            //
+            // Pre-allocate the doc ID so messageId == doc.id matches the
+            // firestore.rules constraint: `request.resource.data.messageId == messageId`.
+            // Using .add() would create a random ID the rules layer never sees;
+            // .doc() + .set() pins the field-id ↔ path-id contract.
+            final msgRef = FirebaseFirestore.instance
                 .collection('shops')
                 .doc(shopId)
                 .collection('chatThreads')
                 .doc(projectId)
                 .collection('messages')
-                .add(<String, dynamic>{
+                .doc();
+            await msgRef.set(<String, dynamic>{
+              'messageId': msgRef.id,
               'shopId': shopId,
               'threadId': projectId,
               'projectId': projectId,

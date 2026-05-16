@@ -1,0 +1,22 @@
+// =============================================================================
+// google_sign_in.dev.xcconfig.template
+//
+// Template for the DEV Firebase project's Google Sign-In OAuth redirect.
+//
+// To use:
+//   1. Copy this file to google_sign_in.dev.xcconfig in the same directory.
+//   2. Replace the placeholder below with the REVERSED_CLIENT_ID from the
+//      dev project's GoogleService-Info.plist (Firebase Console → iOS app
+//      under project yugma-dukaan-dev). Format:
+//        com.googleusercontent.apps.{PROJECT_NUMBER}-{HASH}
+//   3. The real .dev.xcconfig file is gitignored so your local value never
+//      gets committed.
+//
+// If you do not configure Google Sign-In for the dev project, leave this
+// file uncopied — debug builds will still launch but Google Sign-In will
+// fail at first attempt with an "OAuth scheme not registered" error.
+// That's the intended failure mode (visible failure > silent prod
+// credential leak).
+// =============================================================================
+
+GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.PLACEHOLDER-replace-me

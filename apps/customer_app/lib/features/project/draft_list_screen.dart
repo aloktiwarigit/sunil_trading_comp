@@ -134,9 +134,12 @@ class DraftListScreen extends ConsumerWidget {
     DraftState draftState,
   ) {
     final items = draftState.lineItems;
+    final canEditLineItems = draftState.project?.state == ProjectState.draft;
 
     return Column(
       children: [
+        if (!canEditLineItems)
+          _NegotiatedListBanner(theme: theme, strings: strings),
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.all(YugmaSpacing.s4),
@@ -148,7 +151,9 @@ class DraftListScreen extends ConsumerWidget {
               // C3.2 AC #2: swipe-to-dismiss with undo snackbar.
               return Dismissible(
                 key: ValueKey(item.lineItemId),
-                direction: DismissDirection.endToStart,
+                direction: canEditLineItems
+                    ? DismissDirection.endToStart
+                    : DismissDirection.none,
                 background: Container(
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: YugmaSpacing.s4),
@@ -160,6 +165,7 @@ class DraftListScreen extends ConsumerWidget {
                   ),
                 ),
                 onDismissed: (_) {
+                  if (!canEditLineItems) return;
                   HapticFeedback.mediumImpact();
                   final removedItem = item;
                   ref
@@ -189,54 +195,63 @@ class DraftListScreen extends ConsumerWidget {
                   item: item,
                   theme: theme,
                   strings: strings,
-                  onRemove: () {
-                    ref
-                        .read(draftControllerProvider.notifier)
-                        .removeLineItem(item.lineItemId);
-                  },
-                  onQuantityChanged: (qty) async {
-                    // C3.2 Edge #3: qty > 10 confirmation prompt.
-                    if (qty > 10) {
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (_) => AlertDialog(
-                          title: Text(
-                            strings.draftQtyHighTitle,
-                            style: theme.h2Deva,
-                          ),
-                          content: Text(
-                            strings.draftQtyHighBody(qty, item.skuName),
-                            style: theme.bodyDeva,
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(false),
-                              child: Text(
-                                strings.draftQtyHighCancel,
-                                style: TextStyle(
-                                  fontFamily: theme.fontFamilyDevanagariBody,
+                  canEdit: canEditLineItems,
+                  onRemove: canEditLineItems
+                      ? () {
+                          ref
+                              .read(draftControllerProvider.notifier)
+                              .removeLineItem(item.lineItemId);
+                        }
+                      : null,
+                  onQuantityChanged: canEditLineItems
+                      ? (qty) async {
+                          // C3.2 Edge #3: qty > 10 confirmation prompt.
+                          if (qty > 10) {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: Text(
+                                  strings.draftQtyHighTitle,
+                                  style: theme.h2Deva,
                                 ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(true),
-                              child: Text(
-                                strings.draftQtyHighConfirm,
-                                style: TextStyle(
-                                  fontFamily: theme.fontFamilyDevanagariBody,
-                                  color: theme.shopPrimary,
+                                content: Text(
+                                  strings.draftQtyHighBody(qty, item.skuName),
+                                  style: theme.bodyDeva,
                                 ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(false),
+                                    child: Text(
+                                      strings.draftQtyHighCancel,
+                                      style: TextStyle(
+                                        fontFamily:
+                                            theme.fontFamilyDevanagariBody,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(true),
+                                    child: Text(
+                                      strings.draftQtyHighConfirm,
+                                      style: TextStyle(
+                                        fontFamily:
+                                            theme.fontFamilyDevanagariBody,
+                                        color: theme.shopPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirmed != true) return;
-                    }
-                    ref
-                        .read(draftControllerProvider.notifier)
-                        .updateQuantity(item.lineItemId, qty);
-                  },
+                            );
+                            if (confirmed != true) return;
+                          }
+                          ref
+                              .read(draftControllerProvider.notifier)
+                              .updateQuantity(item.lineItemId, qty);
+                        }
+                      : null,
                 ),
               );
             },
@@ -344,15 +359,17 @@ class _DraftLineItemTile extends StatelessWidget {
     required this.item,
     required this.theme,
     required this.strings,
-    required this.onRemove,
-    required this.onQuantityChanged,
+    required this.canEdit,
+    this.onRemove,
+    this.onQuantityChanged,
   });
 
   final LineItem item;
   final YugmaThemeExtension theme;
   final AppStrings strings;
-  final VoidCallback onRemove;
-  final ValueChanged<int> onQuantityChanged;
+  final bool canEdit;
+  final VoidCallback? onRemove;
+  final ValueChanged<int>? onQuantityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -388,8 +405,8 @@ class _DraftLineItemTile extends StatelessWidget {
                 icon: Icons.remove,
                 theme: theme,
                 semanticLabel: 'Decrease quantity',
-                onTap: item.quantity > 1
-                    ? () => onQuantityChanged(item.quantity - 1)
+                onTap: canEdit && item.quantity > 1
+                    ? () => onQuantityChanged!(item.quantity - 1)
                     : null,
               ),
               Padding(
@@ -406,25 +423,58 @@ class _DraftLineItemTile extends StatelessWidget {
                 icon: Icons.add,
                 theme: theme,
                 semanticLabel: 'Increase quantity',
-                onTap: () => onQuantityChanged(item.quantity + 1),
+                onTap: canEdit
+                    ? () => onQuantityChanged!(item.quantity + 1)
+                    : null,
               ),
             ],
           ),
           // Remove button
-          IconButton(
-            icon: Icon(
-              Icons.close,
-              color: theme.shopTextMuted,
-              size: 20,
-              semanticLabel: 'Remove item',
+          if (canEdit)
+            IconButton(
+              icon: Icon(
+                Icons.close,
+                color: theme.shopTextMuted,
+                size: 20,
+                semanticLabel: 'Remove item',
+              ),
+              onPressed: onRemove,
+              constraints: BoxConstraints(
+                minWidth: theme.tapTargetMin,
+                minHeight: theme.tapTargetMin,
+              ),
             ),
-            onPressed: onRemove,
-            constraints: BoxConstraints(
-              minWidth: theme.tapTargetMin,
-              minHeight: theme.tapTargetMin,
-            ),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _NegotiatedListBanner extends StatelessWidget {
+  const _NegotiatedListBanner({
+    required this.theme,
+    required this.strings,
+  });
+
+  final YugmaThemeExtension theme;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: YugmaSpacing.s4,
+        vertical: YugmaSpacing.s3,
+      ),
+      color: theme.shopAccent.withValues(alpha: 0.12),
+      child: Text(
+        strings.stateBadgeNegotiating,
+        style: theme.captionDeva.copyWith(
+          color: theme.shopAccent,
+          fontWeight: FontWeight.w700,
+        ),
+        textAlign: TextAlign.center,
       ),
     );
   }

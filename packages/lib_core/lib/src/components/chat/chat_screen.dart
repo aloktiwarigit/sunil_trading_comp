@@ -61,6 +61,11 @@ class ChatScreen extends StatefulWidget {
     // C3.3 negotiation support
     this.onAcceptProposal,
     this.proposalMetadata = const {},
+    // P2.6 voice playback support
+    this.onVoiceNotePlayPause,
+    this.activeVoiceNoteId,
+    this.activeVoiceNoteProgress = 0.0,
+    this.isActiveVoiceNotePlaying = false,
   });
 
   /// Thread title — e.g., "सुनील भैया का कमरा — आपका ऑर्डर #A3F".
@@ -97,6 +102,18 @@ class ChatScreen extends StatefulWidget {
   /// C3.3: Metadata for price proposal rendering, keyed by messageId.
   /// Each entry contains { 'skuName', 'originalPrice', 'isAccepted' }.
   final Map<String, ProposalDisplayMetadata> proposalMetadata;
+
+  /// Called when a voice note bubble is played or paused.
+  final void Function(Message message, bool shouldPlay)? onVoiceNotePlayPause;
+
+  /// The voice note ID currently controlled by the consuming app.
+  final String? activeVoiceNoteId;
+
+  /// Progress for [activeVoiceNoteId] in [0.0, 1.0].
+  final double activeVoiceNoteProgress;
+
+  /// Whether [activeVoiceNoteId] is actively playing.
+  final bool isActiveVoiceNotePlaying;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -252,6 +269,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
         // C3.3: resolve proposal metadata if this is a price_proposal message.
         final proposalMeta = widget.proposalMetadata[message.messageId];
+        final isActiveVoiceNote = message.voiceNoteId != null &&
+            message.voiceNoteId == widget.activeVoiceNoteId;
 
         return ChatBubble(
           message: message,
@@ -266,6 +285,15 @@ class _ChatScreenState extends State<ChatScreen> {
                   widget.onAcceptProposal != null
               ? () => widget.onAcceptProposal!(message.messageId)
               : null,
+          voiceNoteProgress:
+              isActiveVoiceNote ? widget.activeVoiceNoteProgress : null,
+          isVoiceNotePlaying:
+              isActiveVoiceNote && widget.isActiveVoiceNotePlaying,
+          onVoiceNotePlayPause:
+              message.hasVoiceNote && widget.onVoiceNotePlayPause != null
+                  ? (shouldPlay) =>
+                      widget.onVoiceNotePlayPause!(message, shouldPlay)
+                  : null,
         );
       },
     );

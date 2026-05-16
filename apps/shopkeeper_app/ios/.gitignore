@@ -27,8 +27,16 @@ Flutter/flutter_export_environment.sh
 ServiceDefinitions.json
 Runner/GeneratedPluginRegistrant.*
 
-# Firebase — per-environment plists are not committed; use gitignored real files.
+# Firebase — the runtime Runner/GoogleService-Info.plist copy is gitignored
+# (it's swapped at build time from one of the committed per-env plists under
+# ios/firebase/GoogleService-Info.{staging,prod}.plist).
 GoogleService-Info.plist
+
+# Google Sign-In OAuth redirect xcconfig — the dev variant is developer-local
+# only (each dev's machine targets the dev Firebase project). The staging +
+# prod variants ARE committed because OAuth client IDs are public-by-design
+# per Google's docs. See Debug.xcconfig / Release.xcconfig for the wiring.
+firebase/google_sign_in.dev.xcconfig
 
 # Exceptions to above rules.
 !default.mode1v3

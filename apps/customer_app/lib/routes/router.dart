@@ -27,17 +27,22 @@
 //   /project/:projectId → bypass landing, go to Project view (future sprint)
 // =============================================================================
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:customer_app/features/chat/customer_chat_screen.dart';
+import 'package:customer_app/features/chat/voice_playback_controller.dart';
 import 'package:customer_app/features/onboarding/onboarding_controller.dart';
 import 'package:customer_app/features/onboarding/splash_screen.dart';
 import 'package:customer_app/features/orders/order_detail_screen.dart';
 import 'package:customer_app/features/orders/order_list_screen.dart';
+import 'package:customer_app/features/shop/customer_presence_provider.dart';
 import 'package:customer_app/features/shop/deactivation_banner.dart';
 import 'package:customer_app/features/shop/presence_banner.dart';
 import 'package:customer_app/features/project/commit_screen.dart';
@@ -73,6 +78,73 @@ CustomTransitionPage<void> _buildTransitionPage({
     },
     transitionDuration: YugmaMotion.normal,
   );
+}
+
+void _playVoiceNoteRef(
+  WidgetRef ref, {
+  required String voiceNoteId,
+  required String audioStorageRef,
+  required int durationSeconds,
+}) {
+  if (voiceNoteId.isEmpty || audioStorageRef.isEmpty) return;
+  unawaited(ref.read(voicePlaybackProvider.notifier).play(
+        voiceNoteId: voiceNoteId,
+        audioStorageRef: audioStorageRef,
+        durationSeconds: durationSeconds,
+      ));
+}
+
+void _playGreetingVoiceNote(WidgetRef ref, OnboardingState data) {
+  final greetingId = data.themeTokens.greetingVoiceNoteId;
+  if (greetingId.isEmpty) return;
+
+  final shopId = ref.read(shopIdProviderProvider).shopId;
+  _playVoiceNoteRef(
+    ref,
+    voiceNoteId: greetingId,
+    audioStorageRef: 'shops/$shopId/voice_notes/$greetingId.m4a',
+    durationSeconds: 0,
+  );
+}
+
+void _playPresenceOrGreetingVoiceNote(
+  WidgetRef ref,
+  CustomerPresenceState presence,
+  OnboardingState data,
+) {
+  final absenceRef = presence.absenceVoiceNoteRef;
+  if (presence.hasAbsenceVoiceNote && absenceRef != null) {
+    _playVoiceNoteRef(
+      ref,
+      voiceNoteId: absenceRef,
+      audioStorageRef: absenceRef,
+      durationSeconds: presence.absenceVoiceNoteDuration,
+    );
+    return;
+  }
+
+  _playGreetingVoiceNote(ref, data);
+}
+
+Future<void> _addSkuToDraft(
+  BuildContext context,
+  WidgetRef ref,
+  InventorySku sku,
+  AppStrings strings, {
+  bool navigateToDraft = false,
+}) async {
+  final added = await ref.read(draftControllerProvider.notifier).addSku(sku);
+  if (!context.mounted) return;
+
+  if (added) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(strings.addedToList)),
+    );
+  }
+
+  if (navigateToDraft) {
+    context.push('/draft');
+  }
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -132,6 +204,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               // Featured products for carousel + grid.
               final featuredProducts =
                   innerRef.watch(allActiveSkusProvider).valueOrNull ?? const [];
+              final presence =
+                  innerRef.watch(customerPresenceProvider).valueOrNull ??
+                      CustomerPresenceState.available;
 
               // C3.12: Build deactivation banner if shop is not active.
               final lifecycle = data.shop.shopLifecycle;
@@ -145,10 +220,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 );
               }
 
-              // B1.9: Presence banner (defaults to available — hidden).
+              // B1.9: Presence banner (hidden when available).
               final presenceBanner = PresenceBanner(
-                presenceStatus: 'available',
-                presenceMessage: '',
+                presenceStatus: presence.status,
+                presenceMessage: presence.message,
+                returnTime: presence.returnTime,
+                hasAwayVoiceNote: presence.hasAbsenceVoiceNote,
+                onPlayVoiceNote: presence.hasAbsenceVoiceNote
+                    ? () => _playPresenceOrGreetingVoiceNote(
+                          innerRef,
+                          presence,
+                          data,
+                        )
+                    : null,
                 strings: data.strings,
               );
 
@@ -156,9 +240,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 onShortlistTap: (occasionTag) {
                   context.push('/shortlist/$occasionTag');
                 },
-                onGreetingPlay: () {},
+                onGreetingPlay: () => _playGreetingVoiceNote(innerRef, data),
                 autoPlayGreeting: false,
-                onPresenceVoiceNote: () {},
+                onPresenceVoiceNote: () => _playPresenceOrGreetingVoiceNote(
+                  innerRef,
+                  presence,
+                  data,
+                ),
                 previewShortlists: previews,
                 strings: data.strings,
                 hasGreetingVoiceNote:
@@ -183,12 +271,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 shopLifecycle: lifecycle.name,
                 dpdpRetentionUntil: data.shop.dpdpRetentionUntil,
                 onDeactivationFaqTap: () => context.push('/deactivation-faq'),
-                presenceStatus: 'available',
-                presenceMessage: '',
+                presenceStatus: presence.status,
+                presenceMessage: presence.message,
                 deactivationBanner: deactivationBanner,
                 presenceBanner: presenceBanner,
                 featuredProducts: featuredProducts,
                 onProductTap: (skuId) => context.push('/sku/$skuId'),
+                onWishlistTap: (sku) => _addSkuToDraft(
+                  context,
+                  innerRef,
+                  sku,
+                  data.strings,
+                ),
               );
             },
           );
@@ -250,6 +344,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                   shellRef.watch(onboardingControllerProvider);
               final data = shellOnboarding.valueOrNull;
               if (data == null) return child;
+              final presence =
+                  shellRef.watch(customerPresenceProvider).valueOrNull ??
+                      CustomerPresenceState.available;
               return Scaffold(
                 backgroundColor: Colors.transparent,
                 body: child,
@@ -257,8 +354,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ShopkeeperPresenceDock(
-                      onVoiceNote: () {},
+                      onVoiceNote: () => _playPresenceOrGreetingVoiceNote(
+                        shellRef,
+                        presence,
+                        data,
+                      ),
                       strings: data.strings,
+                      presenceStatus: presence.status,
                       onMyListTap: () => context.go('/draft'),
                       onOrdersTap: () => context.go('/orders'),
                       onUdhaarTap: () => context.go('/udhaar'),
@@ -574,12 +676,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                           workingLightPhotoUrl: workingUrl,
                           onAddToList: () async {
                             HapticFeedback.lightImpact();
-                            await innerRef
-                                .read(draftControllerProvider.notifier)
-                                .addSku(sku);
-                            if (context.mounted) {
-                              context.push('/draft');
-                            }
+                            await _addSkuToDraft(
+                              context,
+                              innerRef,
+                              sku,
+                              data.strings,
+                              navigateToDraft: true,
+                            );
                           },
                           onTalkToBhaiya: () async {
                             HapticFeedback.lightImpact();
@@ -598,6 +701,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                               }
                             }
                           },
+                          onShare: () {
+                            final shareText = [
+                              data.themeTokens.brandName,
+                              sku.nameDevanagari,
+                              '\u20B9${formatInr(sku.basePrice)}',
+                            ].where((line) => line.isNotEmpty).join('\n');
+                            unawaited(Share.share(shareText));
+                          },
+                          onToggleWishlist: () => _addSkuToDraft(
+                            context,
+                            innerRef,
+                            sku,
+                            data.strings,
+                          ),
                         );
                       },
                     );

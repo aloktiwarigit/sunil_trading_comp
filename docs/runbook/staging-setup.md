@@ -560,19 +560,44 @@ commit) enables actual staging/prod connectivity.
 
 Repeat for each environment, swapping the file at build time (or maintain separate files named `GoogleService-Info-dev.plist` etc. and copy the right one before each build).
 
-### Step 2 — Add the `GOOGLE_SIGN_IN_CLIENT_ID_REVERSED` build variable in Xcode
+### Step 2 — Configure `GOOGLE_SIGN_IN_CLIENT_ID_REVERSED` per environment
 
-`Info.plist` references `$(GOOGLE_SIGN_IN_CLIENT_ID_REVERSED)` for the Google Sign-In URL scheme. This variable must be defined in Xcode for each build configuration:
+`Info.plist` references `$(GOOGLE_SIGN_IN_CLIENT_ID_REVERSED)` for the Google Sign-In OAuth callback URL scheme. The value differs per Firebase environment because each environment has its own OAuth client.
 
-1. Open `apps/shopkeeper_app/ios/Runner.xcworkspace` in Xcode.
-2. Select the **Runner** target → **Build Settings** tab.
-3. Click **+** → **Add User-Defined Setting**.
-4. Name it exactly `GOOGLE_SIGN_IN_CLIENT_ID_REVERSED`.
-5. Set the value to the `REVERSED_CLIENT_ID` string from your downloaded `GoogleService-Info.plist`.
-   - Example format: `com.googleusercontent.apps.934939527575-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`
-6. If you have Debug / Release / Profile configurations, set the correct value for each (they may differ per environment if you swap plist files per configuration).
+The repo holds the wiring in three files (per the B5 cleanup):
 
-> **Why this matters:** Without this build variable, iOS will not register the custom URL scheme required for Google Sign-In to return control to the app after the OAuth redirect. The sign-in flow will hang or fail silently.
+| File | Purpose | Committed? |
+|---|---|---|
+| `apps/shopkeeper_app/ios/Flutter/Debug.xcconfig` | Includes `firebase/google_sign_in.dev.xcconfig` | yes |
+| `apps/shopkeeper_app/ios/Flutter/Release.xcconfig` | Includes `firebase/google_sign_in.prod.xcconfig` | yes |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.prod.xcconfig` | Real prod REVERSED_CLIENT_ID | yes (public OAuth ID) |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.dev.xcconfig.template` | Template for the dev variant | yes |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.dev.xcconfig` | Developer-local dev REVERSED_CLIENT_ID | **no — gitignored** |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.staging.xcconfig` | Staging REVERSED_CLIENT_ID | yes (when populated — see below) |
+
+**For a debug build against dev Firebase (your laptop):**
+
+```bash
+cd apps/shopkeeper_app/ios/firebase
+cp google_sign_in.dev.xcconfig.template google_sign_in.dev.xcconfig
+# Edit and set GOOGLE_SIGN_IN_CLIENT_ID_REVERSED to the dev project's
+# REVERSED_CLIENT_ID from its GoogleService-Info.plist.
+```
+
+The local `.dev.xcconfig` is gitignored — your value never leaves your machine.
+
+**For a release build against staging:**
+
+1. Enable Google Sign-In for `yugma-dukaan-staging` in the Firebase Console (Authentication → Sign-in method → Google → Enable). This generates the staging OAuth client.
+2. Download the updated `GoogleService-Info.plist` for the staging iOS app and place it at `apps/shopkeeper_app/ios/firebase/GoogleService-Info.staging.plist` (overwriting the existing one). The new plist will include `REVERSED_CLIENT_ID`.
+3. Create `apps/shopkeeper_app/ios/firebase/google_sign_in.staging.xcconfig` with:
+   ```
+   GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.939619699554-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+   ```
+   Substitute the real REVERSED_CLIENT_ID from the staging plist. Commit this file — OAuth client IDs are public per Google's documentation.
+4. Switch the `#include?` line in `Release.xcconfig` to `google_sign_in.staging.xcconfig` before archiving (or wait for Phase D "Release-staging" Xcode configuration).
+
+**Why this matters:** without the right xcconfig include, iOS will not register the correct custom URL scheme for the OAuth callback. The sign-in flow will fail with an "OAuth scheme not registered" error on the first sign-in attempt — the intended failure mode (visible failure > silently bouncing through the prod OAuth client like the old hardcoded setup did).
 
 ### Step 3 — SHA registration for Android (keystore steps)
 

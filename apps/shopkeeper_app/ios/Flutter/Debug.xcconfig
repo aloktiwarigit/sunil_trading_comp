@@ -1,6 +1,31 @@
 #include "Generated.xcconfig"
-// Google Sign-In reversed client ID for debug/dev builds.
-// Source: yugma-dukaan-prod GoogleService-Info.plist REVERSED_CLIENT_ID field.
-// Staging has no OAuth client yet — enable Google Sign-In in Firebase Console
-// for yugma-dukaan-staging, then update this to the staging REVERSED_CLIENT_ID.
-GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.1066843618613-2s9chb28l09stsubb6gqjgn1q9sgq8n2
+
+// =============================================================================
+// Debug.xcconfig — Yugma Dukaan shopkeeper iOS debug build.
+//
+// Google Sign-In URL scheme:
+//
+// The Info.plist references $(GOOGLE_SIGN_IN_CLIENT_ID_REVERSED) for the
+// OAuth callback URL scheme. The actual value differs per Firebase
+// environment (dev / staging / prod) because each environment has its own
+// OAuth client. We pull the value from a per-env include file rather than
+// hardcoding so debug builds do not silently use prod's OAuth scheme — that
+// previously made Google Sign-In on a debug build redirect through the
+// prod OAuth client, leaking debug-session credentials into prod logs.
+//
+// To configure for local debug:
+//   1. Copy the template:
+//        cp ios/firebase/google_sign_in.dev.xcconfig.template \
+//           ios/firebase/google_sign_in.dev.xcconfig
+//   2. Open the copy and set GOOGLE_SIGN_IN_CLIENT_ID_REVERSED to the
+//      REVERSED_CLIENT_ID from the dev project's GoogleService-Info.plist
+//      (download from Firebase Console → yugma-dukaan-dev → iOS app).
+//   3. The local file is gitignored — your value never leaves your machine.
+//
+// If the include file is missing the build still succeeds but the OAuth
+// scheme is empty — Google Sign-In will surface "scheme not registered"
+// at first sign-in. That's the intended failure mode: fail visibly rather
+// than silently bounce through the wrong OAuth client.
+// =============================================================================
+
+#include? "../firebase/google_sign_in.dev.xcconfig"
