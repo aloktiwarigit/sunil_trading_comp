@@ -515,9 +515,18 @@ No extra flags needed. `FIREBASE_ENV` defaults to `dev`, which selects
 flutterfire configure --project yugma-dukaan-staging \
   --out apps/shopkeeper_app/lib/firebase_options_staging.dart
 
-# Build:
-flutter build apk --release --dart-define=FIREBASE_ENV=staging
-flutter build ipa --release --dart-define=FIREBASE_ENV=staging
+# Build — FIREBASE_ENV must be set BOTH as an OS env var (so the Android
+# Gradle plugin in build.gradle.kts picks the right google-services.{env}.json)
+# AND as a --dart-define (so the Flutter app selects the right
+# FirebaseOptions). Flutter's --dart-define does NOT propagate to Gradle.
+
+# macOS / Linux:
+FIREBASE_ENV=staging flutter build apk --release --dart-define=FIREBASE_ENV=staging
+FIREBASE_ENV=staging flutter build ipa --release --dart-define=FIREBASE_ENV=staging
+
+# Windows PowerShell:
+$env:FIREBASE_ENV='staging'; flutter build apk --release --dart-define=FIREBASE_ENV=staging
+$env:FIREBASE_ENV='staging'; flutter build ipa --release --dart-define=FIREBASE_ENV=staging
 ```
 
 ### Production
@@ -526,16 +535,28 @@ flutter build ipa --release --dart-define=FIREBASE_ENV=staging
 flutterfire configure --project yugma-dukaan-prod \
   --out apps/shopkeeper_app/lib/firebase_options_prod.dart
 
-# Build:
-flutter build apk --release --dart-define=FIREBASE_ENV=prod
-flutter build ipa --release --dart-define=FIREBASE_ENV=prod
+# Build — same dual-set rule as staging: FIREBASE_ENV in the env AND
+# --dart-define. If you forget the env var, Gradle silently builds against
+# google-services.json (which on most workspaces is dev), while Dart talks
+# to prod Firebase — a split-brain that breaks Google Sign-In + FCM.
+
+# macOS / Linux:
+FIREBASE_ENV=prod flutter build apk --release --dart-define=FIREBASE_ENV=prod
+FIREBASE_ENV=prod flutter build ipa --release --dart-define=FIREBASE_ENV=prod
+
+# Windows PowerShell:
+$env:FIREBASE_ENV='prod'; flutter build apk --release --dart-define=FIREBASE_ENV=prod
+$env:FIREBASE_ENV='prod'; flutter build ipa --release --dart-define=FIREBASE_ENV=prod
 ```
 
 Note: Never run a release build for staging/prod without first running
 `flutterfire configure` for that environment. The `assertFirebaseEnvConfigured()`
 call in `firebase_env.dart` will throw a `StateError` at app startup if
 placeholder credentials are detected — the build fails fast with a clear error
-rather than silently connecting to the wrong Firebase project.
+rather than silently connecting to the wrong Firebase project. Likewise the
+Android Gradle plugin (`android/app/build.gradle.kts`) throws a
+`GradleException` if FIREBASE_ENV is set to an env whose
+`google-services.{env}.json` is missing from `android/app/`.
 
 The committed `firebase_options_staging.dart` and `firebase_options_prod.dart`
 are **template files** with placeholder strings. They compile cleanly and

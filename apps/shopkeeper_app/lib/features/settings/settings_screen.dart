@@ -676,7 +676,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       // Function will create a proper doc keyed by their Firebase UID and
       // issue {role, shopId} custom claims via Admin SDK.
       // This pre-registration doc serves as an invitation marker.
-      final invitedEmail = emailController.text.trim();
+      //
+      // Codex r5 fix: normalize email to lowercase at write time. The
+      // signupNewOperator function lowercases the caller's Google token
+      // email before querying Firestore, and Firestore equality is
+      // case-sensitive — without normalization, "Rahul@gmail.com" in the
+      // invite never matches "rahul@gmail.com" from the callable. We keep
+      // the bhaiya's original casing in the SnackBar feedback so the UX
+      // does not appear to "correct" their typing.
+      final rawEmail = emailController.text.trim();
+      final invitedEmail = rawEmail.toLowerCase();
       final operatorId = 'pending_${DateTime.now().millisecondsSinceEpoch}';
       await FirebaseFirestore.instance
           .collection('shops')
@@ -695,7 +704,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'आमंत्रण भेजा गया — $invitedEmail को साइन-इन के बाद activate होगा',
+              'आमंत्रण भेजा गया — $rawEmail को साइन-इन के बाद activate होगा',
             ),
           ),
         );
