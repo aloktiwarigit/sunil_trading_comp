@@ -18,6 +18,37 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// ---------------------------------------------------------------------------
+// google-services.json environment selection
+// ---------------------------------------------------------------------------
+// The google-services Gradle plugin always reads android/app/google-services.json.
+// Per-environment files (google-services.{staging,prod}.json) must be copied
+// over the default before the plugin runs.
+//
+// Usage (set FIREBASE_ENV before building, or pass as Gradle property):
+//   FIREBASE_ENV=staging flutter build apk --release --dart-define=FIREBASE_ENV=staging
+//   FIREBASE_ENV=prod    flutter build apk --release --dart-define=FIREBASE_ENV=prod
+//   (no FIREBASE_ENV)    flutter build apk --debug         ← uses dev (default)
+//
+// In CI, export FIREBASE_ENV before invoking Gradle/Flutter.
+val firebaseEnv: String = System.getenv("FIREBASE_ENV")
+    ?: (project.findProperty("FIREBASE_ENV") as String? ?: "dev")
+val googleServicesSource = when (firebaseEnv) {
+    "staging" -> file("google-services.staging.json")
+    "prod"    -> file("google-services.prod.json")
+    else      -> null   // dev — existing google-services.json is correct
+}
+if (googleServicesSource != null && googleServicesSource.exists()) {
+    googleServicesSource.copyTo(file("google-services.json"), overwrite = true)
+    println("[yugma] Copied ${googleServicesSource.name} → google-services.json (FIREBASE_ENV=$firebaseEnv)")
+} else if (googleServicesSource != null) {
+    throw GradleException(
+        "[yugma] FIREBASE_ENV=$firebaseEnv but ${googleServicesSource.name} not found. " +
+        "Run: firebase apps:sdkconfig android <appId> --project yugma-dukaan-$firebaseEnv " +
+        "--out apps/shopkeeper_app/android/app/google-services.$firebaseEnv.json"
+    )
+}
+
 android {
     namespace = "com.yugmalabs.shopkeeper_app"
     compileSdk = flutter.compileSdkVersion

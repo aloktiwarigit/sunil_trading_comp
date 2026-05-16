@@ -67,12 +67,17 @@ service firebase.storage {
     // Path: /shops/{shopId}/voice_notes/{noteId}.aac
 
     match /shops/{shopId}/voice_notes/{noteId} {
-      // Read: any authenticated user. Customers (anonymous/phone) have no shopId
-      // claim so isShopMember would deny them, but they must play greeting and
-      // chat voice notes. Path is already scoped to /shops/{shopId}/; the download
-      // URL itself is shop-specific so cross-shop enumeration is not a concern.
-      // Mirrors the Firestore voiceNotes read rule which uses isSignedIn().
-      allow read: if isSignedIn();
+      // Read: shop operators (have shopId claim == shopId) OR anonymous/phone
+      // customers (no shopId claim — customers never receive one per Five Truths #2).
+      // Google-signed callers without a shopId claim are rejected — they must be
+      // provisioned operators; if they have no claim they are unauthorized.
+      // This mirrors callerShopMatchesOrUnset() in firestore.rules and prevents
+      // operators of shop_B from reading shop_A voice notes via Storage.
+      allow read: if isSignedIn()
+                  && (request.auth.token.get('shopId', null) == shopId
+                      || (request.auth.token.get('shopId', null) == null
+                          && (request.auth.token.firebase.sign_in_provider == 'anonymous'
+                              || request.auth.token.firebase.sign_in_provider == 'phone')));
       // munshi may not upload or replace voice notes — greeting management
       // is bhaiya-only (B1.8 AC #5). beta is allowed for operational notes.
       allow write: if isShopOperator(shopId)

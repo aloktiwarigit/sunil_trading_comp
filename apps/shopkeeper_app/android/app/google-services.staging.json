@@ -1,8 +1,4 @@
-(node:47444) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-- Downloading configuration data of your Firebase ANDROID app
-✔ Downloading configuration data of your Firebase ANDROID app
-{
+﻿{
   "project_info": {
     "project_number": "939619699554",
     "project_id": "yugma-dukaan-staging",
