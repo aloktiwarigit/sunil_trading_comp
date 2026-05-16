@@ -222,6 +222,81 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   }
 
   // ---------------------------------------------------------------------------
+  // Chat voice notes — private Firebase Storage path
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<void> uploadChatVoiceNote({
+    required List<int> bytes,
+    required String shopId,
+    required String voiceNoteId,
+  }) async {
+    _validateShopScope(shopId);
+    _validateVoiceNoteId(voiceNoteId);
+
+    final ref = _chatVoiceNoteRef(shopId, voiceNoteId);
+    final payload = Uint8List.fromList(bytes);
+
+    try {
+      await ref.putData(
+        payload,
+        SettableMetadata(
+          contentType: 'audio/mp4',
+          customMetadata: <String, String>{
+            'shopId': shopId,
+            'voiceNoteId': voiceNoteId,
+            'type': 'chat',
+          },
+        ),
+      );
+      _log.info(
+        'chat voice note uploaded: shop=$shopId, id=$voiceNoteId',
+      );
+    } on FirebaseException catch (e) {
+      throw MediaStoreException(
+        _mapFirebaseStorageError(e.code),
+        'Firebase Storage chat voice note upload failed: ${e.message ?? e.code}',
+        e,
+      );
+    } on Object catch (e, st) {
+      _log.warning('chat voice note upload failed: $e\n$st');
+      throw MediaStoreException(
+        MediaStoreErrorCode.unknown,
+        'Unexpected error uploading chat voice note: $e',
+        e,
+      );
+    }
+  }
+
+  @override
+  Future<String> getChatVoiceNoteUrl({
+    required String shopId,
+    required String voiceNoteId,
+  }) async {
+    _validateShopScope(shopId);
+    _validateVoiceNoteId(voiceNoteId);
+
+    final ref = _chatVoiceNoteRef(shopId, voiceNoteId);
+
+    try {
+      return await ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found' || e.code == 'storage/object-not-found') {
+        throw MediaStoreException(
+          MediaStoreErrorCode.notFound,
+          'Chat voice note $voiceNoteId not found in shop $shopId',
+          e,
+        );
+      }
+      throw MediaStoreException(
+        _mapFirebaseStorageError(e.code),
+        'Firebase Storage getChatVoiceNoteUrl failed: ${e.message ?? e.code}',
+        e,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Internal helpers
   // ---------------------------------------------------------------------------
 
@@ -230,12 +305,22 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   /// Path contract per PRD I6.6 AC #6:
   ///   `shops/{shopId}/voice_notes/{voiceNoteId}.m4a`
   ///
-  /// The bucket prefix (`gs://yugma-dukaan-{env}.appspot.com/`) is supplied
-  /// by the `FirebaseStorage` instance the caller passed to the constructor —
-  /// which is the current Firebase project's default bucket. Dev tests write
-  /// to `yugma-dukaan-dev`, staging to staging, prod to prod.
+  /// Public voice notes (greeting, presence). Chat voice notes use
+  /// [_chatVoiceNoteRef] to enable stricter Storage access rules.
   Reference _voiceNoteRef(String shopId, String voiceNoteId) {
     return _firebaseStorage.ref('shops/$shopId/voice_notes/$voiceNoteId.m4a');
+  }
+
+  /// Build the PRIVATE chat voice note Storage reference.
+  ///
+  ///   `shops/{shopId}/chat_voice_notes/{voiceNoteId}.m4a`
+  ///
+  /// Separate path from [_voiceNoteRef] so Storage rules can restrict reads to
+  /// verified shop customers (phone-OTP with customer doc) instead of any
+  /// anonymous visitor who knows the shop ID.
+  Reference _chatVoiceNoteRef(String shopId, String voiceNoteId) {
+    return _firebaseStorage
+        .ref('shops/$shopId/chat_voice_notes/$voiceNoteId.m4a');
   }
 
   /// Reject empty strings and path traversal attempts.

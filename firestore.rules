@@ -973,6 +973,13 @@ service cloud.firestore {
                              request.resource.data.authorRole,
                              get(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId)).data.customerUid
                            )
+                        // ---- Common field type guards (all message types) ----
+                        // hasOnly ensures no extra keys; hasAll + type checks
+                        // ensure the required common fields are present and valid.
+                        // Without hasAll, a client can omit sentAt/readByUids
+                        // and bypass chat queries / parsers that assume them.
+                        && request.resource.data.sentAt is timestamp
+                        && request.resource.data.readByUids is list
                         // ---- Per-type schema ----
                         && (
                           // ---- text ----

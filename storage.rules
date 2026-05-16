@@ -128,6 +128,35 @@ service firebase.storage {
                    && shopIsWritable(shopId);
     }
 
+    // ---------- Chat voice notes (private — project thread audio) ----------
+    // Path: /shops/{shopId}/chat_voice_notes/{noteId}.m4a
+    //
+    // Separate from /voice_notes/ (public greeting/presence audio) so reads
+    // can be restricted to verified shop customers without blocking anonymous
+    // greeting playback on the BharosaLanding screen.
+    //
+    // Read:
+    //   - Shop operators (bhaiya/beta/munshi): can always read for chat support.
+    //   - Phone-verified customers WITH a /customers/{uid} doc in THIS shop:
+    //     proves OTP onboarding at this shop, not another shop.
+    //   - Anonymous users: DENIED — chat voice notes are private conversation
+    //     content; a first-visit anonymous user has no legitimate access.
+    //
+    // Write: bhaiya/beta only (not munshi per voice note authoring rules).
+
+    match /shops/{shopId}/chat_voice_notes/{noteId} {
+      allow read: if isSignedIn()
+                  && (isShopOperator(shopId)
+                      || (request.auth.token.get('shopId', null) == null
+                          && request.auth.token.firebase.sign_in_provider == 'phone'
+                          && firestore.exists(/databases/(default)/documents/shops/$(shopId)/customers/$(request.auth.uid))));
+      allow write: if isShopOperator(shopId)
+                   && request.auth.token.get('role', null) != 'munshi'
+                   && isReasonableSize()
+                   && isAudio()
+                   && shopIsWritable(shopId);
+    }
+
     // NOTE: Catalog images temporarily also use Firebase Storage (see F006 fix above).
   }
 }

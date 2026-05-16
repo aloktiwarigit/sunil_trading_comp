@@ -228,8 +228,12 @@ class _ProposePriceBar extends ConsumerWidget {
 
           try {
             // Step 1: Upload audio via shared MediaStore provider.
+            // Use uploadChatVoiceNote (chat_voice_notes/ path) rather than
+            // uploadVoiceNote (voice_notes/ path) so Storage rules can apply
+            // tighter read access — requiring a verified shop customer doc
+            // rather than any anonymous visitor who knows the shopId.
             final mediaStore = ref.read(mediaStoreProvider);
-            await mediaStore.uploadVoiceNote(
+            await mediaStore.uploadChatVoiceNote(
               bytes: result.bytes,
               shopId: shopId,
               voiceNoteId: voiceNoteId,
@@ -248,7 +252,7 @@ class _ProposePriceBar extends ConsumerWidget {
                   ? VoiceNoteAuthorRole.bhaiya
                   : VoiceNoteAuthorRole.beta,
               durationSeconds: result.durationSeconds,
-              audioStorageRef: 'shops/$shopId/voice_notes/$voiceNoteId.m4a',
+              audioStorageRef: 'shops/$shopId/chat_voice_notes/$voiceNoteId.m4a',
               audioSizeBytes: result.bytes.length,
               attachmentType: VoiceNoteAttachment.project,
               attachmentRefId: projectId,
