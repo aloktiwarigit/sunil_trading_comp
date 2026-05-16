@@ -1,28 +1,38 @@
 {
-  "timestamp": "2026-05-16T08:09:38-04:00",
-  "commit": "6b0331a75ea02d569165a9a12a222d548235c129",
+  "timestamp": "2026-05-16T12:45:16-04:00",
+  "commit": "a8cc906631525ff7292c1f761700e6d6e24ddcae",
   "reviewer": "codex",
-  "rounds": 8,
-  "verdict": "passed-with-deferred-P2",
+  "rounds": 13,
+  "verdict": "passed-with-deferred-findings",
   "deferred_findings": [
     {
       "id": "r8-P2-1",
-      "summary": "Kill-switch listener warm-up race in providers.dart:53",
-      "rationale": "Already partially mitigated by home_dashboard.dart eager ref.watch (codex-r4). Narrow ms-scale race window; cost circuit breaker. Phase D scope: prefetch first flag value in start()."
+      "severity": "P2",
+      "summary": "Kill-switch listener warm-up race in providers.dart",
+      "rationale": "Partially mitigated by home_dashboard.dart eager ref.watch (codex-r4). Narrow ms-scale race in a cost-emergency circuit breaker. Phase D follow-up: prefetch first flag value in KillSwitchListener.start()."
     },
     {
       "id": "r8-P2-2",
-      "summary": "uploadVoiceNote (greeting/SKU/presence) bypasses media kill-switch",
+      "severity": "P2",
+      "summary": "uploadVoiceNote (greeting/SKU/presence path) bypasses media kill-switch",
       "rationale": "Pre-existing scope, not introduced by this branch. Follow-up: thread the kill-switch probe through uploadVoiceNote uniformly in lib_core MediaStore adapter."
+    },
+    {
+      "id": "r13-P1",
+      "severity": "P1",
+      "summary": "Android OAuth clients missing for staging/prod ops apps",
+      "rationale": "google-services.staging.json and google-services.prod.json have applicationId com.yugmalabs.shopkeeper_app but the OAuth Android clients in those Firebase projects are registered for ai.yugmalabs.dukaan.ops. Google Sign-In on staging/prod Android builds will fail. RESOLUTION REQUIRES FIREBASE CONSOLE ACTION: either (a) register the release-keystore SHA-1 for com.yugmalabs.shopkeeper_app in both staging and prod Firebase projects and re-download google-services.{env}.json, or (b) rename applicationId in build.gradle.kts to ai.yugmalabs.dukaan.ops. Option (a) recommended for v1. Tracked as release-blocker — DO NOT cut the staging/prod APK until resolved."
     }
   ],
   "validation": {
     "functions_tests": "121/121",
     "rules_tests": "264/264",
-    "lib_core_tests": "375/377_with_2_pre_existing_user_ui_regressions_unrelated_to_session",
+    "lib_core_repository_tests": "77/77",
     "customer_app_tests": "41/41",
     "shopkeeper_app_tests": "75/75",
-    "android_release_build_with_FIREBASE_ENV": "pass",
-    "android_release_build_without_FIREBASE_ENV": "fails_fast_at_gradle_layer_as_intended"
-  }
+    "android_release_build_dev_with_FIREBASE_ENV": "pass",
+    "android_release_build_no_env": "fails_fast_at_gradle_layer_as_intended",
+    "dart_analyze_fatal_warnings": "exit_0_across_all_three_packages"
+  },
+  "notes": "13 Codex rounds across this branch. The auto-pipeline ran r4-r12 in parallel with the human-driven session. r13's P2 (draft tile effective price) is fixed in this commit. r13's P1 is a Firebase Console / release keystore task and gates the staging+prod APK cut, NOT the merge."
 }
