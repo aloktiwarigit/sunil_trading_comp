@@ -64,7 +64,11 @@ final customerPresenceProvider =
     // genuine absence — 'away' and 'event_today'. 'busyWithCustomer' is a
     // transient in-shop state; exposing a stale absence ref recorded from a
     // prior away session would play misleading audio under the busy banner.
-    const absenceStatuses = {'away', 'event_today'};
+    // Values must match the shopkeeper-side presenceStatus enum member names.
+    // The shopkeeper enum uses 'atEvent' (Dart enum name convention),
+    // not 'event_today'; using the wrong key silently suppressed event-day
+    // absence voice notes for customers.
+    const absenceStatuses = {'away', 'atEvent'};
     final supportsAbsenceNote = absenceStatuses.contains(status);
 
     return CustomerPresenceState(

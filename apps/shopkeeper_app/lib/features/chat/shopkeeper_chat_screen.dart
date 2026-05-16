@@ -236,6 +236,7 @@ class _ProposePriceBar extends ConsumerWidget {
             await mediaStore.uploadChatVoiceNote(
               bytes: result.bytes,
               shopId: shopId,
+              projectId: projectId,
               voiceNoteId: voiceNoteId,
             );
 
@@ -252,7 +253,10 @@ class _ProposePriceBar extends ConsumerWidget {
                   ? VoiceNoteAuthorRole.bhaiya
                   : VoiceNoteAuthorRole.beta,
               durationSeconds: result.durationSeconds,
-              audioStorageRef: 'shops/$shopId/chat_voice_notes/$voiceNoteId.m4a',
+              // Codex r7 finding #2: project-scoped path so Storage rules
+              // can tie reads to the owning chat thread's customerUid.
+              audioStorageRef:
+                  'shops/$shopId/chat_voice_notes/$projectId/$voiceNoteId.m4a',
               audioSizeBytes: result.bytes.length,
               attachmentType: VoiceNoteAttachment.project,
               attachmentRefId: projectId,

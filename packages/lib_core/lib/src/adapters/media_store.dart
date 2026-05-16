@@ -241,14 +241,15 @@ abstract class MediaStore {
 
   /// Upload a PRIVATE chat voice note to shop-scoped Cloud Storage.
   ///
-  /// Uses a separate Storage path from public voice notes so Storage rules
-  /// can restrict reads to verified shop customers (not anonymous visitors):
-  ///   `shops/{shopId}/chat_voice_notes/{voiceNoteId}.m4a`
+  /// Path is project-scoped so Storage rules can tie reads to the owning
+  /// chat thread's customer:
+  ///   `shops/{shopId}/chat_voice_notes/{projectId}/{voiceNoteId}.m4a`
   ///
   /// Public greeting and presence voice notes continue to use [uploadVoiceNote]
-  /// under `voice_notes/`. This path split is the minimum required to enforce
-  /// thread-private access at the Storage rule layer without expensive
-  /// cross-service `firestore.get()` lookups on every audio stream request.
+  /// under `voice_notes/`. The project-scoped path lets the Storage rule
+  /// resolve the chat thread (`chatThreads/{projectId}.customerUid`) via a
+  /// single `firestore.get()` and reject cross-customer access — closing
+  /// Codex r7 finding #2.
   ///
   /// May throw [MediaStoreException] with codes:
   ///   - [MediaStoreErrorCode.network]
@@ -257,15 +258,18 @@ abstract class MediaStore {
   Future<void> uploadChatVoiceNote({
     required List<int> bytes,
     required String shopId,
+    required String projectId,
     required String voiceNoteId,
   });
 
   /// Get a download URL for a previously-uploaded chat voice note.
   ///
-  /// Mirrors [getVoiceNoteUrl] but resolves against the private
-  /// `chat_voice_notes/` path used by [uploadChatVoiceNote].
+  /// Mirrors [getVoiceNoteUrl] but resolves against the private,
+  /// project-scoped `chat_voice_notes/{projectId}/{voiceNoteId}.m4a` path
+  /// used by [uploadChatVoiceNote].
   Future<String> getChatVoiceNoteUrl({
     required String shopId,
+    required String projectId,
     required String voiceNoteId,
   });
 }

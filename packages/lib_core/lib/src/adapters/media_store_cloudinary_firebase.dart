@@ -112,8 +112,12 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
       final downloadUrl = await uploadTask.ref.getDownloadURL();
       _log.info('uploadCatalogImage: stored in Firebase Storage ($path)');
 
+      // F006: return the download URL as publicId so callers that persist the
+      // ID and later call getCatalogUrl(publicId) get a usable URL back.
+      // getCatalogUrl detects https:// prefixes and short-circuits to the URL
+      // directly instead of building a Cloudinary path from a Firebase ID.
       return CatalogUploadResult(
-        publicId: path,
+        publicId: downloadUrl,
         url: downloadUrl,
         width: 0, // Not available without image decoding
         height: 0,
@@ -129,6 +133,14 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
 
   @override
   String getCatalogUrl(String publicId, {String? transform}) {
+    // F006 interim path: if the publicId is a full https:// URL (Firebase
+    // Storage download URL stored during the interim catalog upload phase),
+    // return it directly — Cloudinary transform syntax does not apply and
+    // the URL is already delivery-ready via Firebase Storage CDN.
+    if (publicId.startsWith('https://')) {
+      return publicId;
+    }
+
     // Cloudinary delivery URL format:
     //   https://res.cloudinary.com/{cloud_name}/image/upload/{transform}/{public_id}
     //
@@ -229,12 +241,14 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   Future<void> uploadChatVoiceNote({
     required List<int> bytes,
     required String shopId,
+    required String projectId,
     required String voiceNoteId,
   }) async {
     _validateShopScope(shopId);
+    _validateProjectId(projectId);
     _validateVoiceNoteId(voiceNoteId);
 
-    final ref = _chatVoiceNoteRef(shopId, voiceNoteId);
+    final ref = _chatVoiceNoteRef(shopId, projectId, voiceNoteId);
     final payload = Uint8List.fromList(bytes);
 
     try {
@@ -244,13 +258,15 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
           contentType: 'audio/mp4',
           customMetadata: <String, String>{
             'shopId': shopId,
+            'projectId': projectId,
             'voiceNoteId': voiceNoteId,
             'type': 'chat',
           },
         ),
       );
       _log.info(
-        'chat voice note uploaded: shop=$shopId, id=$voiceNoteId',
+        'chat voice note uploaded: shop=$shopId, project=$projectId, '
+        'id=$voiceNoteId',
       );
     } on FirebaseException catch (e) {
       throw MediaStoreException(
@@ -271,12 +287,14 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   @override
   Future<String> getChatVoiceNoteUrl({
     required String shopId,
+    required String projectId,
     required String voiceNoteId,
   }) async {
     _validateShopScope(shopId);
+    _validateProjectId(projectId);
     _validateVoiceNoteId(voiceNoteId);
 
-    final ref = _chatVoiceNoteRef(shopId, voiceNoteId);
+    final ref = _chatVoiceNoteRef(shopId, projectId, voiceNoteId);
 
     try {
       return await ref.getDownloadURL();
@@ -313,14 +331,22 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
 
   /// Build the PRIVATE chat voice note Storage reference.
   ///
-  ///   `shops/{shopId}/chat_voice_notes/{voiceNoteId}.m4a`
+  ///   `shops/{shopId}/chat_voice_notes/{projectId}/{voiceNoteId}.m4a`
   ///
-  /// Separate path from [_voiceNoteRef] so Storage rules can restrict reads to
-  /// verified shop customers (phone-OTP with customer doc) instead of any
-  /// anonymous visitor who knows the shop ID.
-  Reference _chatVoiceNoteRef(String shopId, String voiceNoteId) {
-    return _firebaseStorage
-        .ref('shops/$shopId/chat_voice_notes/$voiceNoteId.m4a');
+  /// Project-scoped (Codex r7 finding #2 fix): Storage rules can now tie
+  /// reads to the owning chat thread's customerUid via
+  /// `firestore.get(chatThreads/{projectId}).data.customerUid`. Previously
+  /// the rule could only verify the caller had a customer doc in this
+  /// shop, which let any phone-OTP'd customer of shop X read any chat
+  /// voice note in shop X if they guessed the auto-generated noteId.
+  Reference _chatVoiceNoteRef(
+    String shopId,
+    String projectId,
+    String voiceNoteId,
+  ) {
+    return _firebaseStorage.ref(
+      'shops/$shopId/chat_voice_notes/$projectId/$voiceNoteId.m4a',
+    );
   }
 
   /// Reject empty strings and path traversal attempts.
@@ -350,6 +376,21 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
       throw MediaStoreException(
         MediaStoreErrorCode.uploadFailed,
         'voiceNoteId contains illegal characters: $voiceNoteId',
+      );
+    }
+  }
+
+  void _validateProjectId(String projectId) {
+    if (projectId.isEmpty) {
+      throw const MediaStoreException(
+        MediaStoreErrorCode.uploadFailed,
+        'projectId must not be empty',
+      );
+    }
+    if (projectId.contains('/') || projectId.contains('..')) {
+      throw MediaStoreException(
+        MediaStoreErrorCode.uploadFailed,
+        'projectId contains illegal characters: $projectId',
       );
     }
   }

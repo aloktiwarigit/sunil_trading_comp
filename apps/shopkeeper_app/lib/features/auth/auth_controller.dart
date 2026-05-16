@@ -243,7 +243,37 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
     );
 
     try {
-      final op = await operatorRepo.getByUid(user.uid);
+      var op = await operatorRepo.getByUid(user.uid);
+
+      // Codex r7 finding #3: claim-set-but-doc-missing recovery.
+      //
+      // The codex-r4 fix on the server side moved setCustomUserClaims BEFORE
+      // the Firestore batch commit. If the batch fails transiently, the user
+      // is left with valid {shopId, role} claims but no
+      // /shops/{shopId}/operators/{uid} doc. Without this recovery branch,
+      // the next sign-in resolves the claims, looks up the doc here, finds
+      // null, and returns `unauthorized` permanently — the server-side
+      // signupNewOperator recovery branch is never reached because we only
+      // call it when shopId claim is missing.
+      //
+      // Trigger self-provisioning once for this case. The callable's
+      // idempotency check (r6) verifies whether the doc actually exists at
+      // the claimed path; if claim+doc both present it returns
+      // alreadyProvisioned (no-op), otherwise it re-runs the batch using
+      // the same pending-invite query.
+      if (op == null) {
+        _log.warning(
+          'operator doc missing despite shopId claim — '
+          'attempting signupNewOperator recovery for uid=${user.uid} '
+          'shopId=$resolvedShopId',
+        );
+        final didRecover = await _attemptSelfProvisioning(user);
+        if (didRecover) {
+          // Force-refresh token in case role changed during recovery.
+          await authProvider.getTokenClaims(forceRefresh: true);
+          op = await operatorRepo.getByUid(user.uid);
+        }
+      }
 
       if (op == null) {
         _log.info('operator doc not found for uid=${user.uid} — unauthorized');

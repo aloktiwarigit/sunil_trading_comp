@@ -178,7 +178,10 @@ class _CustomerChatScreenState extends ConsumerState<CustomerChatScreen> {
               unawaited(playback.play(
                 voiceNoteId: voiceNoteId,
                 durationSeconds: message.voiceNoteDurationSeconds ?? 0,
-                audioStorageRef: 'shops/$shopId/chat_voice_notes/$voiceNoteId.m4a',
+                // Codex r7 finding #2: project-scoped path matches the
+                // shopkeeper upload site + the tightened Storage rule.
+                audioStorageRef:
+                    'shops/$shopId/chat_voice_notes/${widget.projectId}/$voiceNoteId.m4a',
               ));
             } else {
               playback.pause();
