@@ -67,10 +67,20 @@ async function main() {
     console.log(`Creating operator doc at shops/${shopId}/operators/${uid}...`);
     await docRef.set({
       uid,
+      shopId,                          // required by Operator.fromJson
       displayName,
       email,
       role,
-      permissions: [],
+      // permissions must be a map (OperatorPermissions fields), not an array.
+      // Defaults mirror OperatorPermissions() constructor — bhaiya gets full
+      // permissions; beta/munshi get restricted defaults.
+      permissions: {
+        canEditInventory: true,
+        canApproveDiscounts: role === 'bhaiya',
+        canRecordUdhaar: role === 'bhaiya' || role === 'munshi',
+        canDeleteOrders: role === 'bhaiya',
+        canManageOperators: role === 'bhaiya',
+      },
       joinedAt: FieldValue.serverTimestamp(),
       lastActiveAt: FieldValue.serverTimestamp(),
     });

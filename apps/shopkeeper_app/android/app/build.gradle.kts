@@ -38,15 +38,19 @@ if (keystorePropertiesFile.exists()) {
 // Alternatively pass as a Gradle project property: -PFIREBASE_ENV=staging
 val firebaseEnv: String = System.getenv("FIREBASE_ENV")
     ?: (project.findProperty("FIREBASE_ENV") as String? ?: "dev")
+// Always copy from the env-specific source file so a workspace that previously
+// built prod/staging is restored to dev on the next dev build. Without this,
+// the tracked google-services.json is clobbered and stays as prod/staging
+// until a dev-env copy is explicitly requested.
 val googleServicesSource = when (firebaseEnv) {
     "staging" -> file("google-services.staging.json")
     "prod"    -> file("google-services.prod.json")
-    else      -> null   // dev — existing google-services.json is correct
+    else      -> file("google-services.dev.json")   // dev — restore from dev source
 }
-if (googleServicesSource != null && googleServicesSource.exists()) {
+if (googleServicesSource.exists()) {
     googleServicesSource.copyTo(file("google-services.json"), overwrite = true)
     println("[yugma] Copied ${googleServicesSource.name} → google-services.json (FIREBASE_ENV=$firebaseEnv)")
-} else if (googleServicesSource != null) {
+} else {
     throw GradleException(
         "[yugma] FIREBASE_ENV=$firebaseEnv but ${googleServicesSource.name} not found. " +
         "Run: firebase apps:sdkconfig android <appId> --project yugma-dukaan-$firebaseEnv " +

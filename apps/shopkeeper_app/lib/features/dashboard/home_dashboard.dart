@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
 
+import '../../providers.dart';
 import '../auth/auth_controller.dart';
 import '../auth/role_gate.dart';
 import '../presence/presence_toggle_screen.dart';
@@ -81,6 +82,13 @@ class HomeDashboard extends ConsumerWidget {
     final authState = ref.watch(opsAuthControllerProvider);
     final strings = const AppStringsHi();
     final operator = authState.value?.operator;
+
+    // Eagerly start the kill-switch listener as soon as the home screen renders.
+    // Without this, killSwitchListenerProvider is lazily constructed on the
+    // first sendText/sendVoiceNote call — that first write can bypass a live
+    // kill-switch because the initial Firestore snapshot hasn't arrived yet.
+    // Watching here ensures the listener is active before any chat interaction.
+    ref.watch(killSwitchListenerProvider);
 
     return Scaffold(
       backgroundColor: theme.shopBackground,
@@ -204,45 +212,11 @@ class _InventorySection extends StatelessWidget {
     final theme = context.yugmaTheme;
     final strings = const AppStringsHi();
 
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.inventory_2_outlined,
+      label: strings.inventoryTitle,
       onTap: () => context.push('/inventory'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
-          borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
-          ),
-          boxShadow: YugmaShadows.card,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              color: theme.shopPrimary,
-              size: 24,
-            ),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.inventoryTitle,
-              style: theme.bodyDeva.copyWith(
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.chevron_right,
-              color: theme.shopTextMuted,
-            ),
-          ],
-        ),
-      ),
+      theme: theme,
     );
   }
 }
@@ -259,47 +233,12 @@ class _OrdersSection extends ConsumerWidget {
     final pendingCount =
         ref.watch(_pendingOrdersCountProvider).valueOrNull ?? 0;
 
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.receipt_long_outlined,
+      label: strings.ordersTitle,
       onTap: () => context.push('/orders'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
-          borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
-          ),
-          boxShadow: YugmaShadows.card,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              color: theme.shopPrimary,
-              size: 24,
-            ),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.ordersTitle,
-              style: theme.bodyDeva.copyWith(
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            if (pendingCount > 0)
-              _CountBadge(count: pendingCount, theme: theme),
-            Icon(
-              Icons.chevron_right,
-              color: theme.shopTextMuted,
-            ),
-          ],
-        ),
-      ),
+      badgeCount: pendingCount,
+      theme: theme,
     );
   }
 }
@@ -312,38 +251,11 @@ class _CurationSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = const AppStringsHi();
     final theme = context.yugmaTheme;
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.star_outline,
+      label: strings.homeSectionMyPicks,
       onTap: () => context.push('/curation'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
-          borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
-          ),
-          boxShadow: YugmaShadows.card,
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.star_outline, color: theme.shopPrimary, size: 24),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.homeSectionMyPicks,
-              style: theme.bodyDeva.copyWith(
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            Icon(Icons.chevron_right, color: theme.shopTextMuted),
-          ],
-        ),
-      ),
+      theme: theme,
     );
   }
 }
@@ -356,38 +268,11 @@ class _SettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = const AppStringsHi();
     final theme = context.yugmaTheme;
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.settings_outlined,
+      label: strings.homeSectionSettings,
       onTap: () => context.push('/settings'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
-          borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
-          ),
-          boxShadow: YugmaShadows.card,
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.settings_outlined, color: theme.shopPrimary, size: 24),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.homeSectionSettings,
-              style: theme.bodyDeva.copyWith(
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            Icon(Icons.chevron_right, color: theme.shopTextMuted),
-          ],
-        ),
-      ),
+      theme: theme,
     );
   }
 }
@@ -400,47 +285,11 @@ class _DashboardSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = const AppStringsHi();
     final theme = context.yugmaTheme;
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.bar_chart_outlined,
+      label: strings.homeSectionDashboard,
       onTap: () => context.push('/dashboard'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
-          borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
-          ),
-          boxShadow: YugmaShadows.card,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.bar_chart_outlined,
-              color: theme.shopPrimary,
-              size: 24,
-            ),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.homeSectionDashboard,
-              style: TextStyle(
-                fontFamily: theme.fontFamilyDevanagariBody,
-                fontSize: YugmaTypeScale.body,
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.chevron_right,
-              color: theme.shopTextMuted,
-            ),
-          ],
-        ),
-      ),
+      theme: theme,
     );
   }
 }
@@ -456,44 +305,99 @@ class _UdhaarSection extends ConsumerWidget {
     final theme = context.yugmaTheme;
     final openCount = ref.watch(_openUdhaarCountProvider).valueOrNull ?? 0;
 
-    return GestureDetector(
+    return _DashboardActionTile(
+      icon: Icons.account_balance_wallet_outlined,
+      label: strings.homeSectionUdhaar,
       onTap: () => context.push('/udhaar'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-          horizontal: YugmaSpacing.s4,
-          vertical: YugmaSpacing.s2,
-        ),
-        padding: const EdgeInsets.all(YugmaSpacing.s5),
-        decoration: BoxDecoration(
-          color: theme.shopSurface,
+      badgeCount: openCount,
+      theme: theme,
+    );
+  }
+}
+
+class _DashboardActionTile extends StatelessWidget {
+  const _DashboardActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.theme,
+    this.badgeCount = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final YugmaThemeExtension theme;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: YugmaSpacing.s4,
+        vertical: YugmaSpacing.s2,
+      ),
+      child: Material(
+        color: theme.shopSurface,
+        elevation: 1,
+        shadowColor: theme.shopPrimaryDeep.withValues(alpha: 0.18),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(YugmaRadius.lg),
-          border: Border.all(
-            color: theme.shopPrimary.withValues(alpha: 0.2),
+          side: BorderSide(
+            color: theme.shopPrimary.withValues(alpha: 0.16),
           ),
-          boxShadow: YugmaShadows.card,
         ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.account_balance_wallet_outlined,
-              color: theme.shopPrimary,
-              size: 24,
-            ),
-            const SizedBox(width: YugmaSpacing.s3),
-            Text(
-              strings.homeSectionUdhaar,
-              style: theme.bodyDeva.copyWith(
-                color: theme.shopTextPrimary,
-                fontWeight: FontWeight.w600,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: YugmaSpacing.s4,
+                vertical: YugmaSpacing.s3,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: theme.shopPrimary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(YugmaRadius.md),
+                      border: Border.all(
+                        color: theme.shopAccent.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: theme.shopPrimary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: YugmaSpacing.s3),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.bodyDeva.copyWith(
+                        color: theme.shopTextPrimary,
+                        fontSize: YugmaTypeScale.bodyLarge,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (badgeCount > 0)
+                    _CountBadge(count: badgeCount, theme: theme),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.shopTextMuted,
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
-            if (openCount > 0) _CountBadge(count: openCount, theme: theme),
-            Icon(
-              Icons.chevron_right,
-              color: theme.shopTextMuted,
-            ),
-          ],
+          ),
         ),
       ),
     );

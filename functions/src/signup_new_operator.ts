@@ -221,7 +221,24 @@ export const signupNewOperator = onCall(
       return { provisioned: true, shopId, role, reissued: true };
     }
 
-    // ---- Atomic provisioning ----
+    // ---- Provisioning: claims first, then Firestore batch ----
+    //
+    // Order matters for failure-mode recovery:
+    //   1. Set custom claims FIRST. If this fails, the pending invite still
+    //      exists and the operator can retry — no data is in an inconsistent
+    //      state. The operator doc has not been created yet, so there is
+    //      nothing to roll back.
+    //   2. Commit the batch (create operator doc, delete invite) AFTER claims
+    //      succeed. If the batch fails, the operator already has claims and
+    //      can sign in — the next sign-in will find the invite gone (or if the
+    //      operator doc was written before the delete failed, it is valid).
+    //
+    // Previous order (batch then claims) left operators stuck: invite deleted,
+    // operator doc present, but no working claim → every subsequent sign-in
+    // returned "no_invite" and required manual admin repair.
+    await admin.auth().setCustomUserClaims(callerUid, { shopId, role });
+
+    // ---- Atomic Firestore writes ----
     const batch = db.batch();
 
     batch.set(existingOpRef, {
@@ -234,14 +251,10 @@ export const signupNewOperator = onCall(
       status: 'active',
     });
 
-    // Delete the pending invite doc.
+    // Delete the pending invite doc only AFTER claims are set.
     batch.delete(inviteDoc.ref);
 
     await batch.commit();
-
-    // Set custom claims via Admin SDK. MUST happen AFTER the Firestore
-    // writes commit so the client never sees a claim with no backing doc.
-    await admin.auth().setCustomUserClaims(callerUid, { shopId, role });
 
     // Best-effort audit — never blocks the success return.
     try {
