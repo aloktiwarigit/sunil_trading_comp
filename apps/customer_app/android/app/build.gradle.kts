@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -8,13 +11,57 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-import java.util.Properties
-import java.io.FileInputStream
-
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+// ---------------------------------------------------------------------------
+// google-services.json environment selection
+// ---------------------------------------------------------------------------
+// The google-services Gradle plugin reads android/app/google-services.json.
+// Debug builds default to dev. Release/profile builds must set FIREBASE_ENV=prod
+// as an OS env var or Gradle property, alongside Flutter's
+// --dart-define=FIREBASE_ENV=prod.
+val firebaseEnvRaw: String? = System.getenv("FIREBASE_ENV")
+    ?: (project.findProperty("FIREBASE_ENV") as String?)
+
+val isNonDebugBuild = gradle.startParameter.taskNames.any { taskName ->
+    val lower = taskName.lowercase()
+    lower.contains("assemblerelease") || lower.contains("bundlerelease") ||
+        lower.contains("packagerelease") || lower.contains("assembleprofile") ||
+        lower.contains("bundleprofile") || lower.endsWith(":assemblerelease") ||
+        lower.endsWith(":bundlerelease") || lower.endsWith(":assembleprofile")
+}
+if (isNonDebugBuild && firebaseEnvRaw != "prod") {
+    throw GradleException(
+        "[yugma] Customer release/profile build refused: FIREBASE_ENV must be 'prod' " +
+        "(got ${if (firebaseEnvRaw == null) "<unset>" else "'$firebaseEnvRaw'"}). " +
+        "Set the OS env var and Dart define:\n" +
+        "  FIREBASE_ENV=prod flutter build apk --release --dart-define=FIREBASE_ENV=prod"
+    )
+}
+
+val firebaseEnv: String = when (firebaseEnvRaw) {
+    null, "dev" -> "dev"
+    "prod" -> "prod"
+    else -> throw GradleException(
+        "[yugma] Unknown FIREBASE_ENV='$firebaseEnvRaw'. Allowed values: dev, prod."
+    )
+}
+
+val googleServicesSource = when (firebaseEnv) {
+    "prod" -> file("google-services.prod.json")
+    else -> file("google-services.dev.json")
+}
+if (googleServicesSource.exists()) {
+    googleServicesSource.copyTo(file("google-services.json"), overwrite = true)
+    println("[yugma] Copied ${googleServicesSource.name} to google-services.json (FIREBASE_ENV=$firebaseEnv)")
+} else {
+    throw GradleException(
+        "[yugma] FIREBASE_ENV=$firebaseEnv but ${googleServicesSource.name} not found."
+    )
 }
 
 android {

@@ -512,6 +512,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
               child: SizedBox(
                 height: 48,
                 child: OutlinedButton.icon(
+                  key: const Key('skuDetailTalkToBhaiyaButton'),
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     widget.onTalkToBhaiya?.call();
@@ -542,6 +543,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
               child: SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
+                  key: const Key('skuDetailAddToListButton'),
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     widget.onAddToList?.call();

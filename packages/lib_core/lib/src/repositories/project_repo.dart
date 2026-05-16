@@ -44,6 +44,7 @@ import '../models/project.dart';
 import '../models/project_patch.dart';
 import '../services/read_budget_meter.dart';
 import '../shop_id_provider.dart';
+import '../utils/firestore_helpers.dart';
 
 /// Exceptions thrown when a patch violates a runtime invariant that the type
 /// system couldn't catch (e.g. transaction failure, cross-partition attempt
@@ -85,21 +86,29 @@ class ProjectRepo {
     _meter?.trackRead();
     final snap = await _projectsCollection().doc(projectId).get();
     if (!snap.exists) return null;
-    return Project.fromJson(<String, dynamic>{
-      ...snap.data()!,
-      'projectId': projectId,
-    });
+    return _projectFromRaw(snap.data()!, projectId);
   }
 
   /// Stream a Project document for reactive reads.
   Stream<Project?> watchById(String projectId) =>
       _projectsCollection().doc(projectId).snapshots().map((snap) {
         if (!snap.exists) return null;
-        return Project.fromJson(<String, dynamic>{
-          ...snap.data()!,
-          'projectId': projectId,
-        });
+        return _projectFromRaw(snap.data()!, projectId);
       });
+
+  static Project _projectFromRaw(Map<String, dynamic> raw, String projectId) {
+    return Project.fromJson(<String, dynamic>{
+      ...raw,
+      'projectId': projectId,
+      'createdAt': normalizeTimestamp(raw['createdAt']),
+      'committedAt': normalizeTimestamp(raw['committedAt']),
+      'paidAt': normalizeTimestamp(raw['paidAt']),
+      'deliveredAt': normalizeTimestamp(raw['deliveredAt']),
+      'closedAt': normalizeTimestamp(raw['closedAt']),
+      'lastMessageAt': normalizeTimestamp(raw['lastMessageAt']),
+      'updatedAt': normalizeTimestamp(raw['updatedAt']),
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // The three — and only three — write methods.

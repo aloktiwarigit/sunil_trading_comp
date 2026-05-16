@@ -34,6 +34,35 @@ void main() {
         firestore.collection('shops').doc(shopId).collection('projects');
   });
 
+  group('reads', () {
+    test('getById normalizes Firestore Timestamp fields', () async {
+      await projectsCol.doc('project_ts').set({
+        'projectId': 'project_ts',
+        'shopId': shopId,
+        'customerId': 'test-customer-uid',
+        'customerUid': 'test-customer-uid',
+        'state': 'committed',
+        'totalAmount': 18000,
+        'amountReceivedByShop': 0,
+        'lineItems': <Map<String, dynamic>>[],
+        'unreadCountForCustomer': 0,
+        'unreadCountForShopkeeper': 0,
+        'createdAt': Timestamp.fromDate(DateTime.utc(2026, 4, 12)),
+        'committedAt': Timestamp.fromDate(DateTime.utc(2026, 4, 13)),
+        'lastMessageAt': Timestamp.fromDate(DateTime.utc(2026, 4, 14)),
+        'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 4, 15)),
+      });
+
+      final project = await repo.getById('project_ts');
+
+      expect(project, isNotNull);
+      expect(project!.createdAt.toUtc(), DateTime.utc(2026, 4, 12));
+      expect(project.committedAt!.toUtc(), DateTime.utc(2026, 4, 13));
+      expect(project.lastMessageAt!.toUtc(), DateTime.utc(2026, 4, 14));
+      expect(project.updatedAt!.toUtc(), DateTime.utc(2026, 4, 15));
+    });
+  });
+
   /// Helper: seed a draft project with line items.
   Future<String> seedDraftProject({
     required List<Map<String, dynamic>> lineItems,

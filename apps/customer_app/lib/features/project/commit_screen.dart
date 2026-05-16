@@ -212,10 +212,10 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
         }
 
         final items = draftState.lineItems;
-        var total = 0;
-        for (final item in items) {
-          total += item.quantity * item.unitPriceInr;
-        }
+        final total = items.fold<int>(
+          0,
+          (sum, item) => sum + item.lineTotalInr,
+        );
 
         return Column(
           children: [
@@ -241,7 +241,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
                           ),
                         ),
                         Text(
-                          '${item.quantity} × ₹${formatInr(item.unitPriceInr)}',
+                          '${item.quantity} × ₹${formatInr(item.effectivePrice)}',
                           style: theme.monoNumeral,
                         ),
                       ],
@@ -640,7 +640,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
                             child: Text(item.skuName, style: theme.bodyDeva),
                           ),
                           Text(
-                            '${item.quantity} × ₹${formatInr(item.unitPriceInr)}',
+                            '${item.quantity} × ₹${formatInr(item.effectivePrice)}',
                             style: theme.monoNumeral,
                           ),
                         ],

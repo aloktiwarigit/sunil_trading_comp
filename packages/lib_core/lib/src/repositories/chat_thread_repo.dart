@@ -11,6 +11,7 @@ import 'package:logging/logging.dart';
 import '../models/chat_thread.dart';
 import '../models/chat_thread_patch.dart';
 import '../shop_id_provider.dart';
+import '../utils/firestore_helpers.dart';
 
 class ChatThreadRepo {
   ChatThreadRepo({
@@ -31,20 +32,23 @@ class ChatThreadRepo {
   Future<ChatThread?> getById(String threadId) async {
     final snap = await _collection().doc(threadId).get();
     if (!snap.exists) return null;
-    return ChatThread.fromJson(<String, dynamic>{
-      ...snap.data()!,
-      'threadId': threadId,
-    });
+    return _threadFromRaw(snap.data()!, threadId);
   }
 
   Stream<ChatThread?> watchById(String threadId) =>
       _collection().doc(threadId).snapshots().map((snap) {
         if (!snap.exists) return null;
-        return ChatThread.fromJson(<String, dynamic>{
-          ...snap.data()!,
-          'threadId': threadId,
-        });
+        return _threadFromRaw(snap.data()!, threadId);
       });
+
+  static ChatThread _threadFromRaw(Map<String, dynamic> raw, String threadId) {
+    return ChatThread.fromJson(<String, dynamic>{
+      ...raw,
+      'threadId': threadId,
+      'createdAt': normalizeTimestamp(raw['createdAt']),
+      'lastMessageAt': normalizeTimestamp(raw['lastMessageAt']),
+    });
+  }
 
   Future<void> applyParticipantPatch(
     String threadId,

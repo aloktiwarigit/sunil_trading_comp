@@ -114,10 +114,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
     ChatThread? thread;
 
     if (threadSnap.exists) {
-      thread = ChatThread.fromJson(<String, dynamic>{
-        ...threadSnap.data()!,
-        'threadId': _projectId,
-      });
+      thread = _threadFromRaw(threadSnap.data()!, _projectId);
     } else {
       // Create the chat thread document.
       final threadData = <String, dynamic>{
@@ -393,16 +390,11 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limit(20);
 
     if (oldestMessage != null) {
-      query = query.startAfter([oldestMessage.sentAt.toIso8601String()]);
+      query = query.startAfter([Timestamp.fromDate(oldestMessage.sentAt)]);
     }
 
     final snap = await query.get();
-    final olderMessages = snap.docs.map((doc) {
-      return Message.fromJson(<String, dynamic>{
-        ...doc.data(),
-        'messageId': doc.id,
-      });
-    }).toList()
+    final olderMessages = snap.docs.map(_messageFromDoc).toList()
       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
     final merged = [...olderMessages, ...current.messages];
@@ -432,12 +424,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limit(20)
         .get();
 
-    final messages = snap.docs.map((doc) {
-      return Message.fromJson(<String, dynamic>{
-        ...doc.data(),
-        'messageId': doc.id,
-      });
-    }).toList()
+    final messages = snap.docs.map(_messageFromDoc).toList()
       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
     return messages;
@@ -458,12 +445,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limitToLast(20)
         .snapshots()
         .listen((snap) {
-      final messages = snap.docs.map((doc) {
-        return Message.fromJson(<String, dynamic>{
-          ...doc.data(),
-          'messageId': doc.id,
-        });
-      }).toList();
+      final messages = snap.docs.map(_messageFromDoc).toList();
 
       final current = state.valueOrNull;
       if (current == null) return;
@@ -493,5 +475,32 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         pendingMessageIds: newPending,
       ));
     });
+  }
+
+  static ChatThread _threadFromRaw(
+    Map<String, dynamic> raw,
+    String threadId,
+  ) {
+    return ChatThread.fromJson(<String, dynamic>{
+      ...raw,
+      'threadId': threadId,
+      'createdAt': _normalizeTimestampOrNow(raw['createdAt']),
+      'lastMessageAt': normalizeTimestamp(raw['lastMessageAt']),
+    });
+  }
+
+  static Message _messageFromDoc(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final raw = doc.data();
+    return Message.fromJson(<String, dynamic>{
+      ...raw,
+      'messageId': doc.id,
+      'sentAt': _normalizeTimestampOrNow(raw['sentAt']),
+    });
+  }
+
+  static Object _normalizeTimestampOrNow(Object? value) {
+    return normalizeTimestamp(value) ?? DateTime.now().toIso8601String();
   }
 }

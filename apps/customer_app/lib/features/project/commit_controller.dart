@@ -114,6 +114,18 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
 
   String get _projectId => arg;
 
+  RuntimeFeatureFlags get _runtimeFlags {
+    try {
+      final asyncFlags = ref.read(runtimeFeatureFlagsProvider).valueOrNull;
+      return asyncFlags ?? ref.read(killSwitchListenerProvider).current;
+    } on FirebaseException catch (e) {
+      if (e.code == 'no-app') {
+        return RuntimeFeatureFlags.safeDefaults;
+      }
+      rethrow;
+    }
+  }
+
   /// Start the commit flow. If the customer is anonymous and OTP is enabled,
   /// transitions to enteringPhone. Otherwise skips to committing.
   Future<void> startCommit() async {
@@ -128,10 +140,17 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
       return;
     }
 
-    // Check if OTP is needed: anonymous user + otpAtCommitEnabled.
-    // For Walking Skeleton, otpAtCommitEnabled defaults to true via
-    // RuntimeFeatureFlags.safeDefaults (no KillSwitchListener wired yet).
-    final needsOtp = user.isAnonymous;
+    final runtimeFlags = _runtimeFlags;
+    if (runtimeFlags.killSwitchActive || runtimeFlags.firestoreWritesBlocked) {
+      state = AsyncData(const CommitFlowState(
+        stage: CommitFlowStage.error,
+        errorMessage: 'commitTemporarilyUnavailable',
+      ));
+      return;
+    }
+
+    // Check if OTP is needed: anonymous user + realtime otpAtCommitEnabled.
+    final needsOtp = user.isAnonymous && runtimeFlags.otpAtCommitEnabled;
 
     if (needsOtp) {
       state = AsyncData(const CommitFlowState(
@@ -248,6 +267,16 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
     String? customerDisplayName,
   }) async {
     final current = state.valueOrNull;
+    final runtimeFlags = _runtimeFlags;
+    if (runtimeFlags.killSwitchActive || runtimeFlags.firestoreWritesBlocked) {
+      state = AsyncData(CommitFlowState(
+        stage: CommitFlowStage.error,
+        errorMessage: 'commitTemporarilyUnavailable',
+        phoneE164: current?.phoneE164 ?? customerPhone,
+      ));
+      return;
+    }
+
     state = AsyncData(CommitFlowState(
       stage: CommitFlowStage.committing,
       verificationId: current?.verificationId,
