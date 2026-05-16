@@ -244,6 +244,21 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
     required String projectId,
     required String voiceNoteId,
   }) async {
+    // Check kill switch FIRST — mirrors uploadCatalogImage posture.
+    // UI layer also checks, but if the flag flips between the UI check and
+    // this write, or a future caller skips the UI check, this guard catches it.
+    final killed = await _isUploadKillSwitchActive();
+    if (killed) {
+      _log.warning(
+        'uploadChatVoiceNote blocked: kill-switch active (shop=$shopId)',
+      );
+      throw const MediaStoreException(
+        MediaStoreErrorCode.killSwitchActive,
+        'Uploads are blocked by the kill-switch flag. '
+        'Check the ops dashboard.',
+      );
+    }
+
     _validateShopScope(shopId);
     _validateProjectId(projectId);
     _validateVoiceNoteId(voiceNoteId);

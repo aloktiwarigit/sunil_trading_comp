@@ -95,8 +95,21 @@ class VoicePlaybackNotifier extends StateNotifier<VoicePlaybackState> {
       final ref = FirebaseStorage.instance.ref(audioStorageRef);
       final url = await ref.getDownloadURL();
 
+      // Re-check that this request is still the active one after the async
+      // gap. The user may have tapped another note or pressed pause while
+      // getDownloadURL() was in-flight; if so, state.activeVoiceNoteId has
+      // changed and starting playback now would overwrite the current selection.
+      if (_disposed || state.activeVoiceNoteId != voiceNoteId || !state.isPlaying) {
+        return;
+      }
+
       // Set source — just_audio caches internally (AC #5).
       await _player!.setUrl(url);
+
+      // Re-check again after setUrl() — another async gap.
+      if (_disposed || state.activeVoiceNoteId != voiceNoteId || !state.isPlaying) {
+        return;
+      }
 
       // Listen to position for progress updates.
       _positionSub?.cancel();
