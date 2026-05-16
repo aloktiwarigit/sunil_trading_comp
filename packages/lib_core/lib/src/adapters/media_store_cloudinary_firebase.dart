@@ -244,21 +244,16 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
     required String projectId,
     required String voiceNoteId,
   }) async {
-    // Check kill switch FIRST — mirrors uploadCatalogImage posture.
-    // UI layer also checks, but if the flag flips between the UI check and
-    // this write, or a future caller skips the UI check, this guard catches it.
-    final killed = await _isUploadKillSwitchActive();
-    if (killed) {
-      _log.warning(
-        'uploadChatVoiceNote blocked: kill-switch active (shop=$shopId)',
-      );
-      throw const MediaStoreException(
-        MediaStoreErrorCode.killSwitchActive,
-        'Uploads are blocked by the kill-switch flag. '
-        'Check the ops dashboard.',
-      );
-    }
-
+    // NOTE: No kill-switch probe here. _isUploadKillSwitchActive is wired to
+    // listener.isCloudinaryBlocked in the app — a Cloudinary budget breaker
+    // that is NOT appropriate for Firebase Storage chat audio. Using it here
+    // would silence the chat mic whenever Cloudinary catalog uploads are blocked
+    // (a separate cost concern). The UI layer already calls isFirestoreBlocked
+    // before invoking this method, which covers the kill-switch contract for
+    // Firebase Storage writes. The master kill switch (killSwitchActive) would
+    // be the correct probe for this path, but the adapter receives only the
+    // Cloudinary probe via constructor injection; a separate probe parameter
+    // would be the clean fix — queued for a future MediaStore interface revision.
     _validateShopScope(shopId);
     _validateProjectId(projectId);
     _validateVoiceNoteId(voiceNoteId);

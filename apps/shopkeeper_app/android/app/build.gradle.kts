@@ -39,45 +39,45 @@ if (keystorePropertiesFile.exists()) {
 val firebaseEnvRaw: String? = System.getenv("FIREBASE_ENV")
     ?: (project.findProperty("FIREBASE_ENV") as String?)
 
-// Codex r6 fail-fast: a release build MUST select an explicit env.
-// Without this guard, `flutter build apk --release --dart-define=FIREBASE_ENV=prod`
-// alone (no OS env / Gradle property) silently fell back to "dev" here while
-// the Dart side initialised prod Firebase options — a split-brain that
-// bundles dev native google-services.json with a prod Firebase app and
-// breaks Google Sign-In + FCM. Mirror the Dart side's
-// `assertFirebaseEnvAllowed()` in `firebase_env.dart`: any "assemble*Release"
-// or "bundle*Release" task without an explicit FIREBASE_ENV is rejected.
-val isReleaseBuild = gradle.startParameter.taskNames.any { taskName ->
+// Fail-fast for release/profile builds without an explicit FIREBASE_ENV.
+// Release builds MUST NOT silently use dev Firebase — that bundles dev
+// native google-services.json with a prod/staging Dart FirebaseOptions,
+// breaking Google Sign-In + FCM. Profile builds are used for performance
+// profiling of staging/prod and must also be explicit.
+val isNonDebugBuild = gradle.startParameter.taskNames.any { taskName ->
     val lower = taskName.lowercase()
-    lower.contains("assemblerelease") ||
-        lower.contains("bundlerelease") ||
-        lower.contains("packagerelease") ||
-        // Flutter's wrapped task names from `flutter build apk --release`.
-        lower.endsWith(":assemblerelease") ||
-        lower.endsWith(":bundlerelease")
+    lower.contains("assemblerelease") || lower.contains("bundlerelease") ||
+        lower.contains("packagerelease") || lower.contains("assembleprofile") ||
+        lower.contains("bundleprofile") || lower.endsWith(":assemblerelease") ||
+        lower.endsWith(":bundlerelease") || lower.endsWith(":assembleprofile")
 }
-if (isReleaseBuild && (firebaseEnvRaw == null || firebaseEnvRaw == "dev")) {
+if (isNonDebugBuild && (firebaseEnvRaw == null || firebaseEnvRaw == "dev")) {
     throw GradleException(
-        "[yugma] Release build refused: FIREBASE_ENV must be set explicitly " +
-        "to 'staging' or 'prod' (got ${if (firebaseEnvRaw == null) "<unset>" else "'$firebaseEnvRaw'"}). " +
-        "Run with OS env var:\n" +
+        "[yugma] Release/profile build refused: FIREBASE_ENV must be 'staging' or 'prod' " +
+        "(got ${if (firebaseEnvRaw == null) "<unset>" else "'$firebaseEnvRaw'"}). " +
+        "Set the OS env var:\n" +
         "  FIREBASE_ENV=prod flutter build apk --release --dart-define=FIREBASE_ENV=prod\n" +
-        "or Gradle property:\n" +
-        "  flutter build apk --release --dart-define=FIREBASE_ENV=prod -- -PFIREBASE_ENV=prod\n" +
-        "A debug build defaults to dev; only release/profile must be explicit."
+        "or Gradle property: -PFIREBASE_ENV=prod"
     )
 }
 
-val firebaseEnv: String = firebaseEnvRaw ?: "dev"
+// Validate the env value — reject typos like 'production' or 'PROD' that
+// would silently fall through to the dev google-services.json.
+val firebaseEnv: String = when (firebaseEnvRaw) {
+    null, "dev" -> "dev"
+    "staging", "prod" -> firebaseEnvRaw
+    else -> throw GradleException(
+        "[yugma] Unknown FIREBASE_ENV='$firebaseEnvRaw'. " +
+        "Allowed values: dev, staging, prod."
+    )
+}
 
 // Always copy from the env-specific source file so a workspace that previously
-// built prod/staging is restored to dev on the next dev build. Without this,
-// the tracked google-services.json is clobbered and stays as prod/staging
-// until a dev-env copy is explicitly requested.
+// built prod/staging is restored to dev on the next dev build.
 val googleServicesSource = when (firebaseEnv) {
     "staging" -> file("google-services.staging.json")
     "prod"    -> file("google-services.prod.json")
-    else      -> file("google-services.dev.json")   // dev — restore from dev source
+    else      -> file("google-services.dev.json")   // dev
 }
 if (googleServicesSource.exists()) {
     googleServicesSource.copyTo(file("google-services.json"), overwrite = true)
