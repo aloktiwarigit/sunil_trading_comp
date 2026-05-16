@@ -88,9 +88,13 @@ async function main() {
 
   console.log(`Done. Operator "${displayName}" (${role}) can now sign in to the shopkeeper app.`);
 
-  // Optionally set custom claim so Firestore rules see request.auth.token.role.
-  console.log(`Setting custom claim role="${role}" on uid=${uid}...`);
-  await auth.setCustomUserClaims(uid, { role, shopId });
+  // Set custom claims — merge with any existing claims so unrelated permissions
+  // (e.g. yugmaAdmin, issued separately to platform engineers) are not revoked.
+  // setCustomUserClaims() replaces the entire claim map; spread existing claims first.
+  console.log(`Setting custom claim role="${role}" shopId="${shopId}" on uid=${uid}...`);
+  const userRecord = await auth.getUser(uid);
+  const existingClaims = userRecord.customClaims ?? {};
+  await auth.setCustomUserClaims(uid, { ...existingClaims, role, shopId });
   console.log('Custom claim set. User must sign out and back in (or force token refresh) to pick it up.');
 }
 

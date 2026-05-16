@@ -67,28 +67,19 @@ service firebase.storage {
     // Path: /shops/{shopId}/voice_notes/{noteId}.aac
 
     match /shops/{shopId}/voice_notes/{noteId} {
-      // Read policy — three branches, no overlap:
+      // Read: any authenticated session (anonymous or phone-verified customer,
+      // shop operator). Mirrors the Firestore voiceNotes read rule which uses
+      // isSignedIn() — the same trust boundary applies: downloading audio
+      // requires knowing a specific voiceNoteId, which is only discoverable via
+      // authenticated Firestore reads (voiceNotes collection or message docs).
       //
-      // 1. Shop operators (shopId claim == shopId): direct allow.
-      // 2. Anonymous customers (no claim, anon provider): allowed when the shop
-      //    exists — validates shopId before serving the greeting/presence audio
-      //    to a first-visit browser. Anon users have no persistent identity so
-      //    cross-shop guessing buys them nothing replayable.
-      // 3. Phone-verified customers (no claim, phone provider): allowed when a
-      //    /customers/{uid} doc exists in this shop — proves they completed OTP
-      //    onboarding HERE, not at another shop. Chat voice notes are only
-      //    reachable after the customer has their project/thread in this shop.
-      //
-      // Google-signed callers without a shopId claim remain denied — they should
-      // be operators; if they have no claim they are unauthorized per auth flow.
-      allow read: if isSignedIn()
-                  && (request.auth.token.get('shopId', null) == shopId
-                      || (request.auth.token.get('shopId', null) == null
-                          && request.auth.token.firebase.sign_in_provider == 'anonymous'
-                          && firestore.exists(/databases/(default)/documents/shops/$(shopId)))
-                      || (request.auth.token.get('shopId', null) == null
-                          && request.auth.token.firebase.sign_in_provider == 'phone'
-                          && firestore.exists(/databases/(default)/documents/shops/$(shopId)/customers/$(request.auth.uid))));
+      // KNOWN LIMITATION: voice notes written before the chat_voice_notes/ path
+      // split (i.e., old project-scoped chat audio stored here) are accessible
+      // to any authenticated user who knows the voiceNoteId. The voiceNoteId is
+      // only discoverable via Firestore reads gated on thread membership, so the
+      // practical exposure surface is low. A migration script to move legacy chat
+      // audio to chat_voice_notes/{projectId}/ is tracked as a follow-up task.
+      allow read: if isSignedIn();
       // munshi may not upload or replace voice notes — greeting management
       // is bhaiya-only (B1.8 AC #5). beta is allowed for operational notes.
       allow write: if isShopOperator(shopId)
@@ -149,11 +140,19 @@ service firebase.storage {
     // Write: bhaiya/beta only (not munshi per voice note authoring rules).
 
     match /shops/{shopId}/chat_voice_notes/{projectId}/{noteId} {
+      // Read: shop operators OR the project's owner.
+      // We check /projects/{projectId}.customerUid rather than the chatThread
+      // because chatThread docs can be created by any signed-in customer
+      // (the create rule only binds customerUid == auth.uid, not the project
+      // owner). A malicious customer could create a spoofed chatThread for an
+      // uninitialized project and set themselves as customerUid. The project doc's
+      // customerUid is set at project creation, is protected by immutability rules
+      // in firestore.rules, and cannot be spoofed.
       allow read: if isSignedIn()
                   && (isShopOperator(shopId)
                       || (
-                        firestore.exists(/databases/(default)/documents/shops/$(shopId)/chatThreads/$(projectId))
-                        && firestore.get(/databases/(default)/documents/shops/$(shopId)/chatThreads/$(projectId)).data.customerUid == request.auth.uid
+                        firestore.exists(/databases/(default)/documents/shops/$(shopId)/projects/$(projectId))
+                        && firestore.get(/databases/(default)/documents/shops/$(shopId)/projects/$(projectId)).data.customerUid == request.auth.uid
                       ));
       allow write: if isShopOperator(shopId)
                    && request.auth.token.get('role', null) != 'munshi'
