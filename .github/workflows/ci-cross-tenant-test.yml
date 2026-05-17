@@ -34,7 +34,7 @@ jobs:
 
   ts-rules-test:
     name: TS rules test (emulator)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, yugma]
     timeout-minutes: 15
 
     steps:
@@ -94,7 +94,7 @@ jobs:
 
   dart-shape-test:
     name: Dart shape test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, yugma]
     timeout-minutes: 10
 
     steps:
@@ -125,7 +125,7 @@ jobs:
 
   import-audit:
     name: project_patch import audit
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, yugma]
     timeout-minutes: 5
 
     steps:

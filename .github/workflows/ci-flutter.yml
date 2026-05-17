@@ -27,7 +27,7 @@ on:
 jobs:
   analyze-and-test:
     name: Analyze + test (lib_core + apps)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, yugma]
     timeout-minutes: 25
 
     steps:

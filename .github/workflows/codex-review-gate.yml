@@ -23,7 +23,7 @@ on:
 jobs:
   verify-marker:
     name: Verify .codex-review-passed
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, yugma]
     timeout-minutes: 5
     steps:
       - name: Checkout PR head
