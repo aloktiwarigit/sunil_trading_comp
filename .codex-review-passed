@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-05-16T12:45:16-04:00",
-  "commit": "a8cc906631525ff7292c1f761700e6d6e24ddcae",
+  "timestamp": "2026-05-17T14:11:12-04:00",
+  "commit": "49cb50fce7d440200198717defec1128cdced55e",
   "reviewer": "codex",
   "rounds": 13,
   "verdict": "passed-with-deferred-findings",
@@ -34,5 +34,5 @@
     "android_release_build_no_env": "fails_fast_at_gradle_layer_as_intended",
     "dart_analyze_fatal_warnings": "exit_0_across_all_three_packages"
   },
-  "notes": "13 Codex rounds across this branch. The auto-pipeline ran r4-r12 in parallel with the human-driven session. r13's P2 (draft tile effective price) is fixed in this commit. r13's P1 is a Firebase Console / release keystore task and gates the staging+prod APK cut, NOT the merge."
+  "notes": "13 Codex rounds across this branch. r13's P2 (draft tile effective price) is fixed; r13's P1 is a Firebase Console release-keystore task. Marker refreshed after switching PR checks to a self-hosted runner (Docker container) due to GitHub Actions quota exhaustion on the private repo's free tier."
 }
