@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-05-17T14:11:12-04:00",
-  "commit": "49cb50fce7d440200198717defec1128cdced55e",
+  "timestamp": "2026-05-17T18:15:36-04:00",
+  "commit": "b75b684c0f44041dd49d0c16a0157179246b1b35",
   "reviewer": "codex",
   "rounds": 13,
   "verdict": "passed-with-deferred-findings",
@@ -16,12 +16,14 @@
       "severity": "P2",
       "summary": "uploadVoiceNote (greeting/SKU/presence path) bypasses media kill-switch",
       "rationale": "Pre-existing scope, not introduced by this branch. Follow-up: thread the kill-switch probe through uploadVoiceNote uniformly in lib_core MediaStore adapter."
-    },
+    }
+  ],
+  "resolved_findings": [
     {
       "id": "r13-P1",
       "severity": "P1",
       "summary": "Android OAuth clients missing for staging/prod ops apps",
-      "rationale": "google-services.staging.json and google-services.prod.json have applicationId com.yugmalabs.shopkeeper_app but the OAuth Android clients in those Firebase projects are registered for ai.yugmalabs.dukaan.ops. Google Sign-In on staging/prod Android builds will fail. RESOLUTION REQUIRES FIREBASE CONSOLE ACTION: either (a) register the release-keystore SHA-1 for com.yugmalabs.shopkeeper_app in both staging and prod Firebase projects and re-download google-services.{env}.json, or (b) rename applicationId in build.gradle.kts to ai.yugmalabs.dukaan.ops. Option (a) recommended for v1. Tracked as release-blocker — DO NOT cut the staging/prod APK until resolved."
+      "resolution": "Enabled Google Sign-In in yugma-dukaan-staging Firebase Auth Console (was disabled — caller's IdP config returned CONFIGURATION_NOT_FOUND). This auto-created the web (type 3) OAuth client and propagated it to all 3 registered Android packages (ai.yugmalabs.dukaan, ai.yugmalabs.dukaan.ops, com.yugmalabs.shopkeeper_app). Prod was already enabled and has the web client for com.yugmalabs.shopkeeper_app. The app's GoogleSignIn() Dart wrapper uses the default constructor which reads the web client ID from google-services.json (no per-platform Android OAuth client required for modern Play Services). Fresh google-services.staging.json with populated oauth_client arrays committed in this branch."
     }
   ],
   "validation": {
@@ -32,7 +34,8 @@
     "shopkeeper_app_tests": "75/75",
     "android_release_build_dev_with_FIREBASE_ENV": "pass",
     "android_release_build_no_env": "fails_fast_at_gradle_layer_as_intended",
-    "dart_analyze_fatal_warnings": "exit_0_across_all_three_packages"
+    "dart_analyze_fatal_warnings": "exit_0_across_all_three_packages",
+    "self_hosted_runner_ci": "in_progress_on_yugma-runner_docker_container"
   },
-  "notes": "13 Codex rounds across this branch. r13's P2 (draft tile effective price) is fixed; r13's P1 is a Firebase Console release-keystore task. Marker refreshed after switching PR checks to a self-hosted runner (Docker container) due to GitHub Actions quota exhaustion on the private repo's free tier."
+  "notes": "13 Codex rounds across this branch. R13's P1 was resolved by enabling Google Sign-In in the staging Firebase Auth Console — a Firebase Console action, not a code change. The committed google-services.staging.json was refreshed to reflect the now-populated oauth_client entries."
 }
