@@ -12,7 +12,12 @@
           "package_name": "ai.yugmalabs.dukaan"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +48,12 @@
           "package_name": "ai.yugmalabs.dukaan.ops"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
@@ -39,7 +61,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
         }
       }
     },
@@ -50,7 +84,12 @@
           "package_name": "com.yugmalabs.shopkeeper_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
@@ -58,7 +97,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
         }
       }
     }
