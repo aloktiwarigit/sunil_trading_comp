@@ -101,7 +101,8 @@ class VoicePlaybackNotifier extends StateNotifier<VoicePlaybackState> {
       try {
         url = await FirebaseStorage.instance.ref(resolvedRef).getDownloadURL();
       } on FirebaseException catch (e) {
-        if ((e.code == 'object-not-found' || e.code == 'storage/object-not-found') &&
+        if ((e.code == 'object-not-found' ||
+                e.code == 'storage/object-not-found') &&
             resolvedRef.contains('chat_voice_notes')) {
           // Extract shopId and noteId from the new path to build the legacy path.
           // New path: shops/{shopId}/chat_voice_notes/{projectId}/{noteId}.m4a
@@ -109,7 +110,8 @@ class VoicePlaybackNotifier extends StateNotifier<VoicePlaybackState> {
           final shopId = parts.length > 1 ? parts[1] : '';
           final noteId = parts.isNotEmpty ? parts.last : '';
           resolvedRef = 'shops/$shopId/voice_notes/$noteId';
-          url = await FirebaseStorage.instance.ref(resolvedRef).getDownloadURL();
+          url =
+              await FirebaseStorage.instance.ref(resolvedRef).getDownloadURL();
         } else {
           rethrow;
         }
@@ -132,7 +134,9 @@ class VoicePlaybackNotifier extends StateNotifier<VoicePlaybackState> {
       await _player!.setUrl(url);
 
       // Re-check again after setUrl() — another async gap.
-      if (_disposed || state.activeVoiceNoteId != voiceNoteId || !state.isPlaying) {
+      if (_disposed ||
+          state.activeVoiceNoteId != voiceNoteId ||
+          !state.isPlaying) {
         return;
       }
 

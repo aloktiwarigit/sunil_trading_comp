@@ -72,173 +72,179 @@ class _PresenceToggleScreenState extends ConsumerState<PresenceToggleScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(YugmaSpacing.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Status options
-            ...PresenceStatus.values.map((status) {
-              final isSelected = _selected == status;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: YugmaSpacing.s2),
-                child: InkWell(
-                  onTap: () => setState(() => _selected = status),
-                  borderRadius: BorderRadius.circular(YugmaRadius.lg),
-                  child: Container(
-                    padding: const EdgeInsets.all(YugmaSpacing.s4),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? YugmaColors.primary.withValues(alpha: 0.08)
-                          : YugmaColors.surface,
-                      borderRadius: BorderRadius.circular(YugmaRadius.lg),
-                      border: Border.all(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(YugmaSpacing.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Status options
+              ...PresenceStatus.values.map((status) {
+                final isSelected = _selected == status;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: YugmaSpacing.s2),
+                  child: InkWell(
+                    onTap: () => setState(() => _selected = status),
+                    borderRadius: BorderRadius.circular(YugmaRadius.lg),
+                    child: Container(
+                      padding: const EdgeInsets.all(YugmaSpacing.s4),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? YugmaColors.primary
-                            : YugmaColors.divider,
-                        width: isSelected ? 2 : 1,
+                            ? YugmaColors.primary.withValues(alpha: 0.08)
+                            : YugmaColors.surface,
+                        borderRadius: BorderRadius.circular(YugmaRadius.lg),
+                        border: Border.all(
+                          color: isSelected
+                              ? YugmaColors.primary
+                              : YugmaColors.divider,
+                          width: isSelected ? 2 : 1,
+                        ),
                       ),
+                      child: Row(
+                        children: [
+                          Icon(status.icon,
+                              color: YugmaColors.primary, size: 24),
+                          const SizedBox(width: YugmaSpacing.s3),
+                          Text(
+                            status.label(strings),
+                            style: TextStyle(
+                              fontFamily: YugmaFonts.devaBody,
+                              fontSize: YugmaTypeScale.body,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: YugmaColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+
+              // Return time (for away/atEvent)
+              if (_selected != PresenceStatus.available) ...[
+                const SizedBox(height: YugmaSpacing.s2),
+                TextField(
+                  controller: _returnTimeController,
+                  decoration: InputDecoration(
+                    labelText: strings.presenceReturnTimePrompt,
+                    labelStyle: TextStyle(fontFamily: YugmaFonts.devaBody),
+                    hintText: strings.presenceReturnTimeDefault,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(YugmaRadius.md),
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontFamily: YugmaFonts.devaBody,
+                    fontSize: YugmaTypeScale.body,
+                  ),
+                ),
+              ],
+
+              // B-10: absence voice note (away / atEvent only)
+              if (_selected == PresenceStatus.away ||
+                  _selected == PresenceStatus.atEvent) ...[
+                const SizedBox(height: YugmaSpacing.s3),
+                Text(
+                  strings.presenceVoicePrompt,
+                  style: TextStyle(
+                    fontFamily: YugmaFonts.devaBody,
+                    fontSize: YugmaTypeScale.body,
+                    fontWeight: FontWeight.w600,
+                    color: YugmaColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: YugmaSpacing.s2),
+                if (_absenceVoiceNoteBytes != null)
+                  Container(
+                    padding: const EdgeInsets.all(YugmaSpacing.s3),
+                    decoration: BoxDecoration(
+                      color: YugmaColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(YugmaRadius.md),
+                      border: Border.all(color: YugmaColors.primary),
                     ),
                     child: Row(
                       children: [
-                        Icon(status.icon, color: YugmaColors.primary, size: 24),
-                        const SizedBox(width: YugmaSpacing.s3),
-                        Text(
-                          status.label(strings),
-                          style: TextStyle(
-                            fontFamily: YugmaFonts.devaBody,
-                            fontSize: YugmaTypeScale.body,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: YugmaColors.textPrimary,
+                        Icon(Icons.check_circle,
+                            color: YugmaColors.primary, size: 20),
+                        const SizedBox(width: YugmaSpacing.s2),
+                        Expanded(
+                          child: Text(
+                            strings.presenceVoiceRecorded(
+                                _absenceVoiceNoteDuration),
+                            style: TextStyle(
+                              fontFamily: YugmaFonts.devaBody,
+                              fontSize: YugmaTypeScale.caption,
+                              color: YugmaColors.textPrimary,
+                            ),
                           ),
+                        ),
+                        IconButton(
+                          onPressed: () => setState(() {
+                            _absenceVoiceNoteBytes = null;
+                            _absenceVoiceNoteDuration = 0;
+                          }),
+                          icon: Icon(Icons.close,
+                              color: YugmaColors.textMuted, size: 20),
+                          tooltip: strings.presenceRemoveVoice,
                         ),
                       ],
                     ),
+                  )
+                else
+                  VoiceRecorderWidget(
+                    onSend: (result) {
+                      setState(() {
+                        _absenceVoiceNoteBytes =
+                            Uint8List.fromList(result.bytes);
+                        _absenceVoiceNoteDuration = result.durationSeconds;
+                      });
+                    },
+                    onCancel: () {
+                      // Nothing to do — widget stays in place
+                    },
                   ),
-                ),
-              );
-            }),
+              ],
 
-            // Return time (for away/atEvent)
-            if (_selected != PresenceStatus.available) ...[
-              const SizedBox(height: YugmaSpacing.s2),
-              TextField(
-                controller: _returnTimeController,
-                decoration: InputDecoration(
-                  labelText: strings.presenceReturnTimePrompt,
-                  labelStyle: TextStyle(fontFamily: YugmaFonts.devaBody),
-                  hintText: strings.presenceReturnTimeDefault,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(YugmaRadius.md),
-                  ),
-                ),
-                style: TextStyle(
-                  fontFamily: YugmaFonts.devaBody,
-                  fontSize: YugmaTypeScale.body,
-                ),
-              ),
-            ],
+              const Spacer(),
 
-            // B-10: absence voice note (away / atEvent only)
-            if (_selected == PresenceStatus.away ||
-                _selected == PresenceStatus.atEvent) ...[
-              const SizedBox(height: YugmaSpacing.s3),
-              Text(
-                strings.presenceVoicePrompt,
-                style: TextStyle(
-                  fontFamily: YugmaFonts.devaBody,
-                  fontSize: YugmaTypeScale.body,
-                  fontWeight: FontWeight.w600,
-                  color: YugmaColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: YugmaSpacing.s2),
-              if (_absenceVoiceNoteBytes != null)
-                Container(
-                  padding: const EdgeInsets.all(YugmaSpacing.s3),
-                  decoration: BoxDecoration(
-                    color: YugmaColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(YugmaRadius.md),
-                    border: Border.all(color: YugmaColors.primary),
+              // Save button
+              SizedBox(
+                width: double.infinity,
+                height: YugmaSpacing.s12,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: YugmaColors.primary,
+                    foregroundColor: YugmaColors.textOnPrimary,
+                    textStyle: TextStyle(
+                      fontFamily: YugmaFonts.devaBody,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(YugmaRadius.md),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.check_circle,
-                          color: YugmaColors.primary, size: 20),
-                      const SizedBox(width: YugmaSpacing.s2),
-                      Expanded(
-                        child: Text(
-                          strings
-                              .presenceVoiceRecorded(_absenceVoiceNoteDuration),
-                          style: TextStyle(
-                            fontFamily: YugmaFonts.devaBody,
-                            fontSize: YugmaTypeScale.caption,
-                            color: YugmaColors.textPrimary,
+                  child: _saving
+                      ? SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: YugmaColors.textOnPrimary,
                           ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(() {
-                          _absenceVoiceNoteBytes = null;
-                          _absenceVoiceNoteDuration = 0;
-                        }),
-                        icon: Icon(Icons.close,
-                            color: YugmaColors.textMuted, size: 20),
-                        tooltip: strings.presenceRemoveVoice,
-                      ),
-                    ],
-                  ),
-                )
-              else
-                VoiceRecorderWidget(
-                  onSend: (result) {
-                    setState(() {
-                      _absenceVoiceNoteBytes = Uint8List.fromList(result.bytes);
-                      _absenceVoiceNoteDuration = result.durationSeconds;
-                    });
-                  },
-                  onCancel: () {
-                    // Nothing to do — widget stays in place
-                  },
+                        )
+                      : Text(strings.presenceUpdateButton),
                 ),
-            ],
-
-            const Spacer(),
-
-            // Save button
-            SizedBox(
-              width: double.infinity,
-              height: YugmaSpacing.s12,
-              child: ElevatedButton(
-                onPressed: _saving ? null : _save,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: YugmaColors.primary,
-                  foregroundColor: YugmaColors.textOnPrimary,
-                  textStyle: TextStyle(
-                    fontFamily: YugmaFonts.devaBody,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(YugmaRadius.md),
-                  ),
-                ),
-                child: _saving
-                    ? SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: YugmaColors.textOnPrimary,
-                        ),
-                      )
-                    : Text(strings.presenceUpdateButton),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -28,7 +28,8 @@ class GreetingManagementScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // bhaiya-only guard (AC #5 of B1.8 — greeting management is bhaiya only)
-    final role = ref.watch(opsAuthControllerProvider).valueOrNull?.operator?.role;
+    final role =
+        ref.watch(opsAuthControllerProvider).valueOrNull?.operator?.role;
     if (role != OperatorRole.bhaiya) {
       return Scaffold(
         backgroundColor: YugmaColors.background,

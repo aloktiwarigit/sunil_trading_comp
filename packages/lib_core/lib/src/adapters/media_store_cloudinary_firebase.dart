@@ -309,7 +309,8 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
     try {
       return await ref.getDownloadURL();
     } on FirebaseException catch (e) {
-      if (e.code == 'object-not-found' || e.code == 'storage/object-not-found') {
+      if (e.code == 'object-not-found' ||
+          e.code == 'storage/object-not-found') {
         throw MediaStoreException(
           MediaStoreErrorCode.notFound,
           'Chat voice note $voiceNoteId not found in shop $shopId',

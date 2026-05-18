@@ -75,9 +75,8 @@ final customerPresenceProvider =
       status: status,
       message: data['presenceMessage'] as String? ?? '',
       returnTime: data['presenceReturnTime'] as String? ?? '',
-      absenceVoiceNoteRef: supportsAbsenceNote
-          ? data['absenceVoiceNoteRef'] as String?
-          : null,
+      absenceVoiceNoteRef:
+          supportsAbsenceNote ? data['absenceVoiceNoteRef'] as String? : null,
       absenceVoiceNoteDuration: supportsAbsenceNote
           ? (data['absenceVoiceNoteDuration'] as num?)?.toInt() ?? 0
           : 0,

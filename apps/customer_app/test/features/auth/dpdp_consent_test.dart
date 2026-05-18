@@ -145,7 +145,8 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
+    await tester
+        .tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
     await tester.pumpAndSettle();
 
     // Sheet primary CTA is visible.
@@ -180,7 +181,8 @@ void main() {
       (tester) async {
     await pumpCommitScreen(tester);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
+    await tester
+        .tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
     await tester.pumpAndSettle();
     expect(find.text('सिर्फ़ देखें'), findsOneWidget);
 
@@ -228,7 +230,8 @@ void main() {
     });
 
     await pumpCommitScreen(tester);
-    await tester.tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
+    await tester
+        .tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
     await tester.pumpAndSettle();
 
     // Sheet did NOT appear — flow advanced straight to phone-entry copy.

@@ -648,7 +648,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             ElevatedButton(
               onPressed: (nameController.text.trim().isNotEmpty &&
-                          emailController.text.trim().isNotEmpty)
+                      emailController.text.trim().isNotEmpty)
                   ? () => Navigator.of(ctx).pop(true)
                   : null,
               style: ElevatedButton.styleFrom(

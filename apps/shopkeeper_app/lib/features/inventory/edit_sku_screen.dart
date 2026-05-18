@@ -68,7 +68,7 @@ class _EditSkuScreenState extends ConsumerState<EditSkuScreen> {
     _loaded = true;
     _basePriceController.text = sku.basePrice.toString();
     _floorPriceController.text = sku.negotiableDownTo.toString();
-    _stockCountController.text = (sku.stockCount ?? 0).toString();
+    _stockCountController.text = sku.stockCount?.toString() ?? '';
     _descriptionController.text = sku.description;
     _inStock = sku.inStock;
   }
@@ -87,28 +87,31 @@ class _EditSkuScreenState extends ConsumerState<EditSkuScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _skuStream,
-        builder: (context, snapshot) {
-          if (!snapshot.hasData || !snapshot.data!.exists) {
-            return Center(
-              child: CircularProgressIndicator(color: YugmaColors.primary),
-            );
-          }
-          final raw = snapshot.data!.data()!;
-          final sku = InventorySku.fromJson(<String, dynamic>{
-            ...raw,
-            'skuId': widget.skuId,
-            'createdAt': _normalizeTimestamp(raw['createdAt']),
-            'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-          });
-          _populateFromSku(sku);
+      body: SafeArea(
+        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: _skuStream,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!.exists) {
+              return Center(
+                child: CircularProgressIndicator(color: YugmaColors.primary),
+              );
+            }
+            final raw = snapshot.data!.data()!;
+            final sku = InventorySku.fromJson(<String, dynamic>{
+              ...raw,
+              'skuId': widget.skuId,
+              'createdAt': _normalizeTimestamp(raw['createdAt']),
+              'updatedAt': _normalizeTimestamp(raw['updatedAt']),
+            });
+            _populateFromSku(sku);
 
-          return _buildForm(context, sku, strings);
-        },
+            return _buildForm(context, sku, strings);
+          },
+        ),
       ),
     );
   }
@@ -132,11 +135,22 @@ class _EditSkuScreenState extends ConsumerState<EditSkuScreen> {
           const SizedBox(height: YugmaSpacing.s1),
           Text(
             sku.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: YugmaFonts.enBody,
               fontSize: YugmaTypeScale.caption,
               color: YugmaColors.textSecondary,
             ),
+          ),
+          const SizedBox(height: YugmaSpacing.s4),
+
+          _SkuPhotoPanel(
+            sku: sku,
+            onCapture: () => context.push(
+              '/golden-hour/${sku.skuId}?name=${Uri.encodeComponent(sku.nameDevanagari)}',
+            ),
+            strings: strings,
           ),
           const SizedBox(height: YugmaSpacing.s6),
 
@@ -473,6 +487,73 @@ class _EditSkuScreenState extends ConsumerState<EditSkuScreen> {
     if (value is Timestamp) return value.toDate().toIso8601String();
     if (value is DateTime) return value.toIso8601String();
     return value;
+  }
+}
+
+/// Product image preview so the operator can verify the exact SKU being edited.
+class _SkuPhotoPanel extends StatelessWidget {
+  const _SkuPhotoPanel({
+    required this.sku,
+    required this.onCapture,
+    required this.strings,
+  });
+
+  final InventorySku sku;
+  final VoidCallback onCapture;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl =
+        sku.fallbackPhotoUrls.isNotEmpty ? sku.fallbackPhotoUrls.first : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(YugmaRadius.md),
+          child: Container(
+            height: 220,
+            color: YugmaColors.surface,
+            child: imageUrl == null
+                ? Icon(
+                    sku.hasGoldenHourPhoto
+                        ? Icons.photo_camera_outlined
+                        : Icons.inventory_2_outlined,
+                    color: YugmaColors.textMuted,
+                    size: 48,
+                  )
+                : Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.inventory_2_outlined,
+                      color: YugmaColors.textMuted,
+                      size: 48,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: YugmaSpacing.s2),
+        OutlinedButton.icon(
+          onPressed: onCapture,
+          icon: const Icon(Icons.camera_alt_outlined),
+          label: Text(strings.skuGoldenHourPhotoButton),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: YugmaColors.accent,
+            side: BorderSide(color: YugmaColors.accent),
+            textStyle: TextStyle(
+              fontFamily: YugmaFonts.devaBody,
+              fontSize: YugmaTypeScale.body,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(YugmaRadius.md),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

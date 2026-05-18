@@ -286,10 +286,8 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
           // Force-refresh and rebind to the post-recovery claims.
           final recoveredClaims =
               await authProvider.getTokenClaims(forceRefresh: true);
-          final recoveredShopId =
-              (recoveredClaims['shopId'] as String?) ?? '';
-          final recoveredRoleStr =
-              (recoveredClaims['role'] as String?) ?? '';
+          final recoveredShopId = (recoveredClaims['shopId'] as String?) ?? '';
+          final recoveredRoleStr = (recoveredClaims['role'] as String?) ?? '';
           if (recoveredShopId.isEmpty) {
             _log.warning(
               'recovery succeeded but refreshed token still missing shopId — '
