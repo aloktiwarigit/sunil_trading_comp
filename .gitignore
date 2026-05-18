@@ -117,9 +117,14 @@ apps/shopkeeper_app/assets/
 snap_*.png
 
 # -------- Test/review run logs --------
-# Background test runs and codex review prompt scratch in docs/reviews/.
-# The actual review evidence (codex-phase-*.md) IS committed; the .log
-# files are runtime stdout captures and prompt scratch.
-docs/reviews/.*.log
-docs/reviews/.codex-*.txt
-docs/reviews/.phase-*.log
+# Local review evidence and generated run logs can contain machine-specific
+# paths, build output, and captured config. Keep them out of the public tree.
+docs/reviews/
+
+# Codex review worktree scratch — UI screenshot dumps, logcat tails, package
+# dumps captured during local Codex review runs. Evidence that matters lives
+# in docs/reviews/codex-phase-*.md (committed); this dir is throwaway.
+.codex-review/
+
+# One-off local diff dumps.
+diff_*.txt
