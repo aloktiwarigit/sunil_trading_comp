@@ -59,6 +59,7 @@ class _GoldenHourCaptureScreenState
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),

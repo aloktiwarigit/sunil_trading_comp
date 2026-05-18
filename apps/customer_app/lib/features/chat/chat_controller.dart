@@ -114,10 +114,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
     ChatThread? thread;
 
     if (threadSnap.exists) {
-      thread = ChatThread.fromJson(<String, dynamic>{
-        ...threadSnap.data()!,
-        'threadId': _projectId,
-      });
+      thread = _threadFromRaw(threadSnap.data()!, _projectId);
     } else {
       // Create the chat thread document.
       final threadData = <String, dynamic>{
@@ -297,7 +294,6 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
 
         final rawItems = data['lineItems'] as List<dynamic>? ?? <dynamic>[];
         final updatedItems = <Map<String, dynamic>>[];
-        String? skuName;
         var totalAmount = 0;
         var lineItemFound = false;
 
@@ -305,7 +301,6 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
           final item = Map<String, dynamic>.from(raw as Map);
           if (item['lineItemId'] == targetLineItemId) {
             item['finalPrice'] = proposedPrice;
-            skuName = item['skuName'] as String?;
             lineItemFound = true;
           }
           // Recompute using finalPrice if set, otherwise unitPriceInr.
@@ -334,31 +329,17 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
-        // Send a system message confirming the acceptance (AC #6).
-        // CR #6: use locale-resolved string with INR formatting.
-        final sysMsgRef = firestore
-            .collection('shops')
-            .doc(shopId)
-            .collection('chatThreads')
-            .doc(_projectId)
-            .collection('messages')
-            .doc();
-
-        txn.set(sysMsgRef, {
-          'messageId': sysMsgRef.id,
-          'shopId': shopId,
-          'threadId': _projectId,
-          'projectId': _projectId,
-          'authorUid': user.uid,
-          'authorRole': 'system',
-          'type': 'system',
-          'sentAt': FieldValue.serverTimestamp(),
-          // Hindi source-of-truth for system messages (persisted in Firestore,
-          // not locale-switched at render time).
-          'textBody':
-              '₹${formatInr(proposedPrice)} पर ${skuName ?? ''} पक्का हुआ',
-          'readByUids': <String>[],
-        });
+        // NOTE: the legacy "₹X par <SKU> pakka hua" confirmation system
+        // message used to be written client-side here, attributed to
+        // authorRole='system'. The B6 message-create rule (firestore.rules)
+        // tightens the client trust surface: system messages must be
+        // authored server-side via Cloud Functions (Admin SDK bypasses
+        // rules), not by clients. The proposal bubble itself surfaces the
+        // accepted state to the user via proposalMetadata derived from
+        // the project's lineItems[].finalPrice, so removing the
+        // confirmation bubble does not break UX. A Cloud Function trigger
+        // on project state transitions (negotiating → committed) is
+        // queued for Phase D as the canonical authorship path.
       });
 
       // Surface error to UI if the line item was removed while proposal
@@ -409,16 +390,11 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limit(20);
 
     if (oldestMessage != null) {
-      query = query.startAfter([oldestMessage.sentAt.toIso8601String()]);
+      query = query.startAfter([Timestamp.fromDate(oldestMessage.sentAt)]);
     }
 
     final snap = await query.get();
-    final olderMessages = snap.docs.map((doc) {
-      return Message.fromJson(<String, dynamic>{
-        ...doc.data(),
-        'messageId': doc.id,
-      });
-    }).toList()
+    final olderMessages = snap.docs.map(_messageFromDoc).toList()
       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
     final merged = [...olderMessages, ...current.messages];
@@ -448,12 +424,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limit(20)
         .get();
 
-    final messages = snap.docs.map((doc) {
-      return Message.fromJson(<String, dynamic>{
-        ...doc.data(),
-        'messageId': doc.id,
-      });
-    }).toList()
+    final messages = snap.docs.map(_messageFromDoc).toList()
       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
     return messages;
@@ -474,12 +445,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .limitToLast(20)
         .snapshots()
         .listen((snap) {
-      final messages = snap.docs.map((doc) {
-        return Message.fromJson(<String, dynamic>{
-          ...doc.data(),
-          'messageId': doc.id,
-        });
-      }).toList();
+      final messages = snap.docs.map(_messageFromDoc).toList();
 
       final current = state.valueOrNull;
       if (current == null) return;
@@ -509,5 +475,32 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         pendingMessageIds: newPending,
       ));
     });
+  }
+
+  static ChatThread _threadFromRaw(
+    Map<String, dynamic> raw,
+    String threadId,
+  ) {
+    return ChatThread.fromJson(<String, dynamic>{
+      ...raw,
+      'threadId': threadId,
+      'createdAt': _normalizeTimestampOrNow(raw['createdAt']),
+      'lastMessageAt': normalizeTimestamp(raw['lastMessageAt']),
+    });
+  }
+
+  static Message _messageFromDoc(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final raw = doc.data();
+    return Message.fromJson(<String, dynamic>{
+      ...raw,
+      'messageId': doc.id,
+      'sentAt': _normalizeTimestampOrNow(raw['sentAt']),
+    });
+  }
+
+  static Object _normalizeTimestampOrNow(Object? value) {
+    return normalizeTimestamp(value) ?? DateTime.now().toIso8601String();
   }
 }

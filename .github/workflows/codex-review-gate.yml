@@ -16,6 +16,9 @@
 
 name: Codex review gate
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]

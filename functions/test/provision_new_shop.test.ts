@@ -83,7 +83,11 @@ jest.mock('firebase-admin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: jest.fn(),
   firestore: mockFirestore,
-  auth: jest.fn(() => ({ setCustomUserClaims: mockSetCustomUserClaims })),
+  auth: jest.fn(() => ({
+    setCustomUserClaims: mockSetCustomUserClaims,
+    // Codex r8 #4: function reads existing claims to merge.
+    getUser: jest.fn(async () => ({ customClaims: undefined })),
+  })),
 }));
 
 // ── Import AFTER mocks ────────────────────────────────────────────────────────

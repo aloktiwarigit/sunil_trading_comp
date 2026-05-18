@@ -92,11 +92,53 @@ class VoicePlaybackNotifier extends StateNotifier<VoicePlaybackState> {
 
     try {
       // Fetch download URL from Firebase Storage.
-      final ref = FirebaseStorage.instance.ref(audioStorageRef);
-      final url = await ref.getDownloadURL();
+      // For messages written before the chat_voice_notes/{projectId}/ path
+      // split (r5 storage schema change), the audio lives at the legacy
+      // voice_notes/{noteId}.m4a path. We try the provided audioStorageRef
+      // first (new path) and fall back to the legacy path on object-not-found.
+      String resolvedRef = audioStorageRef;
+      String url;
+      try {
+        url = await FirebaseStorage.instance.ref(resolvedRef).getDownloadURL();
+      } on FirebaseException catch (e) {
+        if ((e.code == 'object-not-found' ||
+                e.code == 'storage/object-not-found') &&
+            resolvedRef.contains('chat_voice_notes')) {
+          // Extract shopId and noteId from the new path to build the legacy path.
+          // New path: shops/{shopId}/chat_voice_notes/{projectId}/{noteId}.m4a
+          final parts = resolvedRef.split('/');
+          final shopId = parts.length > 1 ? parts[1] : '';
+          final noteId = parts.isNotEmpty ? parts.last : '';
+          resolvedRef = 'shops/$shopId/voice_notes/$noteId';
+          url =
+              await FirebaseStorage.instance.ref(resolvedRef).getDownloadURL();
+        } else {
+          rethrow;
+        }
+      }
+
+      // Re-check after the async gap.
+      if (_disposed) return;
+      if (state.activeVoiceNoteId != voiceNoteId) {
+        // A different note was selected — leave that note's state untouched.
+        return;
+      }
+      if (!state.isPlaying) {
+        // User paused during URL load. Clear state so the next tap does a fresh
+        // load rather than entering the "resume" branch on a playerless AudioPlayer.
+        state = const VoicePlaybackState();
+        return;
+      }
 
       // Set source — just_audio caches internally (AC #5).
       await _player!.setUrl(url);
+
+      // Re-check again after setUrl() — another async gap.
+      if (_disposed ||
+          state.activeVoiceNoteId != voiceNoteId ||
+          !state.isPlaying) {
+        return;
+      }
 
       // Listen to position for progress updates.
       _positionSub?.cancel();

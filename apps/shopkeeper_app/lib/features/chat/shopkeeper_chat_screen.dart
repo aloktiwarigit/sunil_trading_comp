@@ -22,6 +22,7 @@ import 'package:shopkeeper_app/features/chat/shopkeeper_chat_controller.dart';
 import 'package:shopkeeper_app/features/orders/project_detail_screen.dart';
 import 'package:shopkeeper_app/features/voice/voice_recorder_widget.dart';
 import 'package:shopkeeper_app/main.dart';
+import 'package:shopkeeper_app/providers.dart';
 
 /// Shopkeeper-side chat screen.
 class ShopkeeperChatScreen extends ConsumerWidget {
@@ -210,12 +211,32 @@ class _ProposePriceBar extends ConsumerWidget {
 
           final voiceNoteId = 'vn_${DateTime.now().millisecondsSinceEpoch}';
 
+          // Check kill switch before any upload or Firestore write.
+          // Mirrors PRD I6.7 AC #7 — writes blocked within <5 s of flag flip.
+          final killSwitch = ref.read(killSwitchListenerProvider);
+          if (killSwitch.isCloudinaryBlocked || killSwitch.isFirestoreBlocked) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('अभी upload नहीं हो रहा — बाद में कोशिश करें'),
+                  duration: Duration(seconds: 4),
+                ),
+              );
+            }
+            return;
+          }
+
           try {
             // Step 1: Upload audio via shared MediaStore provider.
+            // Use uploadChatVoiceNote (chat_voice_notes/ path) rather than
+            // uploadVoiceNote (voice_notes/ path) so Storage rules can apply
+            // tighter read access — requiring a verified shop customer doc
+            // rather than any anonymous visitor who knows the shopId.
             final mediaStore = ref.read(mediaStoreProvider);
-            await mediaStore.uploadVoiceNote(
+            await mediaStore.uploadChatVoiceNote(
               bytes: result.bytes,
               shopId: shopId,
+              projectId: projectId,
               voiceNoteId: voiceNoteId,
             );
 
@@ -232,7 +253,10 @@ class _ProposePriceBar extends ConsumerWidget {
                   ? VoiceNoteAuthorRole.bhaiya
                   : VoiceNoteAuthorRole.beta,
               durationSeconds: result.durationSeconds,
-              audioStorageRef: 'shops/$shopId/voice_notes/$voiceNoteId.m4a',
+              // Codex r7 finding #2: project-scoped path so Storage rules
+              // can tie reads to the owning chat thread's customerUid.
+              audioStorageRef:
+                  'shops/$shopId/chat_voice_notes/$projectId/$voiceNoteId.m4a',
               audioSizeBytes: result.bytes.length,
               attachmentType: VoiceNoteAttachment.project,
               attachmentRefId: projectId,
@@ -241,18 +265,30 @@ class _ProposePriceBar extends ConsumerWidget {
 
             // Step 3: Create chat Message with type voiceNote.
             // B1.7 AC #4: message doc in chat thread.
-            await FirebaseFirestore.instance
+            //
+            // Pre-allocate the doc ID so messageId == doc.id matches the
+            // firestore.rules constraint: `request.resource.data.messageId == messageId`.
+            // Using .add() would create a random ID the rules layer never sees;
+            // .doc() + .set() pins the field-id ↔ path-id contract.
+            final msgRef = FirebaseFirestore.instance
                 .collection('shops')
                 .doc(shopId)
                 .collection('chatThreads')
                 .doc(projectId)
                 .collection('messages')
-                .add(<String, dynamic>{
+                .doc();
+            await msgRef.set(<String, dynamic>{
+              'messageId': msgRef.id,
+              'shopId': shopId,
+              'threadId': projectId,
+              'projectId': projectId,
               'type': 'voice_note',
               'voiceNoteId': voiceNoteId,
+              'voiceNoteDurationSeconds': result.durationSeconds,
               'authorUid': op.uid,
-              'authorRole': 'bhaiya',
+              'authorRole': op.isBhaiya ? 'bhaiya' : op.role.name,
               'sentAt': FieldValue.serverTimestamp(),
+              'readByUids': <String>[],
             });
 
             // Phase 7b (post-deploy of updateMessagePreview CF): the

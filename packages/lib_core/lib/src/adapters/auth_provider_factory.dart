@@ -53,13 +53,15 @@ class AuthProviderFactory {
     String? msg91AuthKey,
     FirebaseCrashlytics? crashlytics,
     String? shopId,
+    String? authProviderStrategyOverride,
   }) {
     final firebaseDelegate = AuthProviderFirebase(
       auth: firebaseAuth,
       shopId: shopId,
     );
 
-    final strategy = remoteConfig.getString('auth_provider_strategy');
+    final strategy = authProviderStrategyOverride ??
+        remoteConfig.getString('auth_provider_strategy');
     final effective =
         strategy.isEmpty ? AuthProviderStrategy.defaultValue : strategy;
 

@@ -1,8 +1,39 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+         Ad-identifier permission removal (manifest merger directive).
+         This uses-permission element MUST be a direct child of <manifest>,
+         NOT nested inside <application>, or the AAPT2 manifest merger fails
+         with WrongManifestParent at "flutter build apk release" time.
+
+         com.google.android.gms.permission.AD_ID is injected by
+         play-services-ads-identifier (transitive dep of Firebase Analytics).
+         The Yugma Dukaan shopkeeper app is a B2B operator tool: it does not
+         display ads, track advertising IDs, or build audience segments.
+         Removing this permission is required for Play Store data-safety
+         disclosure to remain truthful and to keep the app eligible for the
+         "no ads" badge.
+
+         Reference: https://developer.android.com/training/articles/user-data-ids
+
+         The Android 13+ ad-services configuration
+         (android.adservices.AD_SERVICES_CONFIG) is injected as a <property>
+         element under <application> by recent Firebase SDKs, not a
+         <uses-permission>. Removing it requires
+         &lt;property android:name="..." tools:node="remove"&gt;, which
+         depends on AGP 8.3+. Until the AGP baseline is bumped we rely on
+         the AD_ID removal above plus Firebase Analytics having
+         measurement collection disabled.
+    -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+
     <application
         android:label="Yugma Dukaan Ops"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

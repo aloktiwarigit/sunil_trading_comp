@@ -32,10 +32,33 @@ const appUrl = 'https://play.google.com/store/apps/details?id=com.suniltrading.a
 const hasVoiceNote = shop.greetingVoiceNoteUrl.length > 0;
 const hasFacePhoto = shop.shopkeeperFaceUrl.length > 0;
 const hasCatalog = shop.curatedPreview.length > 0;
+const heroSku = shop.curatedPreview.find((sku) => sku.thumbnailUrl.length > 0) ?? shop.curatedPreview[0] ?? null;
+const startingPrice = hasCatalog
+  ? Math.min(...shop.curatedPreview.map((sku) => sku.priceInr))
+  : 0;
+const heroProofs = [
+  { value: '50+', label: 'डिज़ाइन' },
+  { value: '2 दिन', label: 'लोकल डिलीवरी' },
+  { value: 'ब्रांड', label: 'वारंटी' },
+  { value: startingPrice > 0 ? `₹${startingPrice.toLocaleString('en-IN')}` : '₹₹', label: 'से शुरू' },
+];
+const servicePromises = [
+  { title: 'घर तक डिलीवरी', desc: 'अयोध्या और आसपास डिलीवरी सहायता' },
+  { title: 'फिटिंग सहायता', desc: 'सेटअप, लॉक और शेल्फ़ समझाकर' },
+  { title: 'ब्रांड वारंटी', desc: 'Godrej और भरोसेमंद मॉडल' },
+  { title: 'WhatsApp भाव', desc: 'फ़ोटो भेजिए, तुरंत सही सलाह' },
+];
+const catalogChips = ['2 Door', '3 Door', 'Mirror', 'Locker', 'Budget', 'Premium'];
+const skuLabels = ['Best pick', 'Premium', 'Mirror', 'Compact', 'Budget', 'Locker'];
+const skuMeta = ['ब्रांड वारंटी', 'डिलीवरी सहायता', 'स्टॉक पूछिए'];
 
 // Build WhatsApp URL per SKU
 function skuWhatsApp(skuName: string): string {
   return `${whatsappBase}?text=${encodeURIComponent(`नमस्ते ${shop.ownerName}, मुझे ${skuName} के बारे में जानना है`)}`;
+}
+
+function skuLabel(index: number): string {
+  return skuLabels[index % skuLabels.length];
 }
 
 // Group SKUs by occasion for tabbed display
@@ -54,9 +77,11 @@ const occasions = [
   <header class="hero">
     <div class="hero-bg-pattern"></div>
     <div class="hero-content">
+      <div class="hero-inner">
+        <div class="hero-copy">
       <!-- Bhaiya's face -->
-      <div class="hero-photo-wrap">
-        {hasFacePhoto ? (
+      {hasFacePhoto && (
+        <div class="hero-photo-wrap">
           <img
             src={shop.shopkeeperFaceUrl}
             alt={shop.ownerName}
@@ -65,18 +90,23 @@ const occasions = [
             height="140"
             loading="eager"
           />
-        ) : (
-          <div class="hero-photo-fallback">
-            <span class="hero-initials">{shop.brandName.charAt(0)}</span>
-          </div>
-        )}
-        <div class="hero-photo-ring"></div>
-      </div>
+          <div class="hero-photo-ring"></div>
+        </div>
+      )}
 
       <h1 class="hero-name">{shop.brandName}</h1>
       <p class="hero-name-en">{shop.brandNameEnglish}</p>
 
       <p class="hero-tagline">{shop.taglineDevanagari}</p>
+
+      <div class="hero-proof-grid" aria-label="Shop highlights">
+        {heroProofs.map((proof) => (
+          <div class="hero-proof">
+            <strong>{proof.value}</strong>
+            <span>{proof.label}</span>
+          </div>
+        ))}
+      </div>
 
       <!-- Trust badges inline -->
       <div class="hero-badges">
@@ -116,8 +146,61 @@ const occasions = [
           दुकान ऐप खोलिए
         </a>
       </div>
+        </div>
+
+        {heroSku && (
+          <div class="hero-showcase" aria-label="Featured almirah">
+            <div class="hero-showcase-card">
+              {heroSku.thumbnailUrl ? (
+                <img
+                  src={heroSku.thumbnailUrl}
+                  alt={heroSku.nameDevanagari}
+                  class="hero-showcase-image"
+                  width="520"
+                  height="390"
+                  loading="eager"
+                  decoding="async"
+                />
+              ) : (
+                <div class="hero-showcase-placeholder">
+                  <svg class="sku-almirah-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="4" width="68" height="78" rx="3"/>
+                    <line x1="40" y1="4" x2="40" y2="82"/>
+                    <line x1="6" y1="26" x2="40" y2="26"/>
+                    <line x1="40" y1="26" x2="74" y2="26"/>
+                    <circle cx="33" cy="46" r="3.5"/>
+                    <circle cx="47" cy="46" r="3.5"/>
+                    <line x1="16" y1="82" x2="16" y2="92"/>
+                    <line x1="64" y1="82" x2="64" y2="92"/>
+                  </svg>
+                </div>
+              )}
+              <div class="hero-showcase-body">
+                <span class="hero-showcase-kicker">भैया की पसंद</span>
+                <strong class="hero-showcase-name">{heroSku.nameDevanagari}</strong>
+                <span class="hero-showcase-price">₹{heroSku.priceInr.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+            <p class="hero-showcase-note">फ़ोटो, दाम और WhatsApp पूछताछ एक ही जगह</p>
+          </div>
+        )}
+      </div>
     </div>
   </header>
+
+  <section class="assurance-strip" aria-label="Shop services">
+    <div class="assurance-inner">
+      {servicePromises.map((promise) => (
+        <div class="assurance-item">
+          <span class="assurance-mark" aria-hidden="true"></span>
+          <div>
+            <strong>{promise.title}</strong>
+            <span>{promise.desc}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
 
   <!-- ═══════════════════════════════════════════════════════
        §2 भरोसा (TRUST) — Why this shop, why 23 years
@@ -175,11 +258,24 @@ const occasions = [
       <p class="section-subtitle">Hand-picked by Sunil-bhaiya for every occasion</p>
       <hr class="brass-divider" />
 
+      <div class="catalog-toolbar" aria-label="Catalog filters">
+        <div class="catalog-count">
+          <strong>{shop.curatedPreview.length}</strong>
+          <span>ताज़ा मॉडल चुने गए</span>
+        </div>
+        <div class="catalog-chips">
+          {catalogChips.map((chip) => (
+            <a href="#catalog" class="catalog-chip">{chip}</a>
+          ))}
+        </div>
+      </div>
+
       {hasCatalog ? (
         <div class="catalog-grid">
-          {shop.curatedPreview.map((sku: SkuPreview) => (
+          {shop.curatedPreview.map((sku: SkuPreview, index: number) => (
             <div class="sku-card">
               <div class="sku-photo-wrap">
+                <span class="sku-badge">{skuLabel(index)}</span>
                 {sku.thumbnailUrl ? (
                   <img
                     src={sku.thumbnailUrl}
@@ -207,7 +303,15 @@ const occasions = [
               <div class="sku-body">
                 <h3 class="sku-name">{sku.nameDevanagari}</h3>
                 <p class="sku-name-en">{sku.nameEnglish}</p>
-                <p class="sku-price">₹{sku.priceInr.toLocaleString('en-IN')}</p>
+                <div class="sku-price-row">
+                  <span class="sku-price-label">आज का भाव</span>
+                  <p class="sku-price">₹{sku.priceInr.toLocaleString('en-IN')}</p>
+                </div>
+                <div class="sku-meta">
+                  {skuMeta.map((meta) => (
+                    <span>{meta}</span>
+                  ))}
+                </div>
                 <a
                   href={skuWhatsApp(sku.nameDevanagari)}
                   class="btn btn-whatsapp sku-cta"
@@ -373,8 +477,22 @@ const occasions = [
 
   .hero-content {
     position: relative;
-    max-width: 600px;
+    max-width: 1100px;
     margin: 0 auto;
+  }
+
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s8);
+    align-items: center;
+  }
+
+  .hero-copy {
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    min-width: 0;
   }
 
   /* Face photo with brass ring */
@@ -420,6 +538,89 @@ const occasions = [
     pointer-events: none;
   }
 
+  .hero-showcase {
+    width: 100%;
+    max-width: min(430px, 100%);
+    margin: 0 auto;
+    color: var(--color-text-primary);
+    min-width: 0;
+  }
+
+  .hero-showcase-card {
+    display: grid;
+    grid-template-columns: minmax(128px, 42%) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid rgba(212, 165, 71, 0.48);
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+    text-align: left;
+    min-width: 0;
+  }
+
+  .hero-showcase-image,
+  .hero-showcase-placeholder {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 164px;
+    background: #EFE4D0;
+    min-width: 0;
+  }
+
+  .hero-showcase-image {
+    display: block;
+    object-fit: cover;
+  }
+
+  .hero-showcase-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+  }
+
+  .hero-showcase-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%;
+    padding: var(--s4);
+  }
+
+  .hero-showcase-kicker {
+    font-family: var(--font-deva-body);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: var(--s2);
+  }
+
+  .hero-showcase-name {
+    font-family: var(--font-deva-body);
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--color-text-primary);
+    margin-bottom: var(--s2);
+    overflow-wrap: anywhere;
+  }
+
+  .hero-showcase-price {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  .hero-showcase-note {
+    font-family: var(--font-deva-body);
+    font-size: 0.86rem;
+    color: rgba(250, 243, 231, 0.72);
+    margin-top: var(--s3);
+    text-align: center;
+  }
+
   .hero-name {
     font-family: var(--font-deva-display);
     font-size: 2.5rem;
@@ -443,6 +644,38 @@ const occasions = [
     opacity: 0.85;
     margin-bottom: var(--s5);
     line-height: 1.5;
+  }
+
+  .hero-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s2);
+    margin-bottom: var(--s5);
+  }
+
+  .hero-proof {
+    padding: var(--s3);
+    border: 1px solid rgba(212, 165, 71, 0.22);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    text-align: left;
+    min-width: 0;
+  }
+
+  .hero-proof strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    line-height: 1.2;
+    color: var(--color-accent-glow);
+  }
+
+  .hero-proof span {
+    display: block;
+    font-family: var(--font-deva-body);
+    font-size: 0.78rem;
+    color: rgba(250, 243, 231, 0.74);
+    line-height: 1.35;
   }
 
   /* Trust badges */
@@ -513,11 +746,12 @@ const occasions = [
     flex-direction: column;
     gap: var(--s3);
     align-items: center;
+    width: 100%;
   }
 
   .hero-cta {
     width: 100%;
-    max-width: 320px;
+    max-width: min(320px, 100%);
     font-size: 1rem;
   }
 
@@ -534,6 +768,70 @@ const occasions = [
 
   .wa-icon {
     flex-shrink: 0;
+  }
+
+  .assurance-strip {
+    background: #FFF8EA;
+    border-bottom: 1px solid var(--color-divider-solid);
+    padding: var(--s4);
+  }
+
+  .assurance-inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s3);
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .assurance-item {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: var(--s3);
+    align-items: center;
+    padding: var(--s3);
+    border: 1px solid rgba(107, 52, 16, 0.10);
+    border-radius: 8px;
+    background: rgba(255, 250, 240, 0.82);
+    text-align: left;
+  }
+
+  .assurance-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background:
+      linear-gradient(135deg, rgba(184, 134, 11, 0.22), rgba(107, 52, 16, 0.10));
+    position: relative;
+  }
+
+  .assurance-mark::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 8px;
+    width: 9px;
+    height: 15px;
+    border: solid var(--color-primary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(42deg);
+  }
+
+  .assurance-item strong {
+    display: block;
+    font-family: var(--font-deva-body);
+    font-size: 0.95rem;
+    color: var(--color-primary);
+    line-height: 1.25;
+  }
+
+  .assurance-item span {
+    display: block;
+    font-family: var(--font-deva-body);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    line-height: 1.35;
   }
 
   /* ================================================================
@@ -557,6 +855,7 @@ const occasions = [
     border: 1px solid var(--color-divider-solid);
     box-shadow: var(--shadow-card);
     transition: box-shadow 0.2s;
+    min-width: 0;
   }
 
   .trust-card:hover {
@@ -593,6 +892,7 @@ const occasions = [
     font-size: 0.9rem;
     color: var(--color-text-secondary);
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
 
   /* ================================================================
@@ -600,6 +900,61 @@ const occasions = [
    * ================================================================ */
   .catalog-section {
     text-align: center;
+  }
+
+  .catalog-toolbar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+    align-items: center;
+    margin-bottom: var(--s6);
+    text-align: left;
+  }
+
+  .catalog-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--s2);
+    color: var(--color-text-secondary);
+    font-family: var(--font-deva-body);
+  }
+
+  .catalog-count strong {
+    font-family: var(--font-mono);
+    font-size: 1.4rem;
+    color: var(--color-primary);
+  }
+
+  .catalog-count span {
+    font-size: 0.92rem;
+  }
+
+  .catalog-chips {
+    display: flex;
+    gap: var(--s2);
+    overflow-x: auto;
+    padding-bottom: var(--s1);
+    scrollbar-width: none;
+  }
+
+  .catalog-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catalog-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s2) var(--s4);
+    border: 1px solid var(--color-divider-solid);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-family: var(--font-en-body);
+    font-size: 0.9rem;
+    box-shadow: 0 1px 4px rgba(74, 35, 8, 0.06);
   }
 
   .catalog-grid {
@@ -619,6 +974,7 @@ const occasions = [
     transition: box-shadow 0.25s, transform 0.25s;
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
 
   .sku-card:hover {
@@ -629,6 +985,21 @@ const occasions = [
   .sku-photo-wrap {
     position: relative;
     overflow: hidden;
+  }
+
+  .sku-badge {
+    position: absolute;
+    z-index: 1;
+    left: var(--s3);
+    top: var(--s3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(31, 22, 17, 0.78);
+    color: #fff;
+    font-family: var(--font-en-body);
+    font-size: 0.78rem;
+    line-height: 1;
+    backdrop-filter: blur(4px);
   }
 
   .sku-photo {
@@ -665,6 +1036,7 @@ const occasions = [
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
 
   .sku-name {
@@ -673,6 +1045,7 @@ const occasions = [
     font-weight: 700;
     color: var(--color-text-primary);
     margin-bottom: var(--s1);
+    overflow-wrap: anywhere;
   }
 
   .sku-name-en {
@@ -680,19 +1053,55 @@ const occasions = [
     font-size: 0.85rem;
     color: var(--color-text-muted);
     margin-bottom: var(--s2);
+    overflow-wrap: anywhere;
   }
 
   .sku-price {
     font-family: var(--font-mono);
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--color-accent);
+    margin-bottom: 0;
+  }
+
+  .sku-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s2);
     margin-bottom: var(--s3);
+  }
+
+  .sku-price-label {
+    font-family: var(--font-deva-body);
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+
+  .sku-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-bottom: var(--s4);
+  }
+
+  .sku-meta span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(184, 134, 11, 0.10);
+    color: var(--color-text-secondary);
+    font-family: var(--font-deva-body);
+    font-size: 0.76rem;
+    line-height: 1.2;
   }
 
   .sku-cta {
     margin-top: auto;
     width: 100%;
+    align-self: stretch;
     font-size: 0.9rem;
     min-height: 44px;
     border-radius: 8px;
@@ -939,19 +1348,69 @@ const occasions = [
   @media (min-width: 768px) {
     .hero {
       padding: var(--s16) var(--s8) var(--s12);
+      text-align: left;
+    }
+
+    .hero-inner {
+      grid-template-columns: minmax(0, 0.95fr) minmax(320px, 0.72fr);
+      gap: var(--s12);
+    }
+
+    .hero-copy {
+      margin: 0;
     }
 
     .hero-name {
       font-size: 3.25rem;
     }
 
+    .hero-badges {
+      justify-content: flex-start;
+    }
+
+    .hero-proof-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
     .hero-ctas {
       flex-direction: row;
-      justify-content: center;
+      justify-content: flex-start;
+    }
+
+    .hero-showcase {
+      max-width: 420px;
+      margin: 0;
+    }
+
+    .hero-showcase-card {
+      grid-template-columns: 1fr;
+    }
+
+    .hero-showcase-image,
+    .hero-showcase-placeholder {
+      height: 310px;
+      min-height: 310px;
+    }
+
+    .hero-showcase-note {
+      text-align: left;
+    }
+
+    .assurance-inner {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .trust-grid {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    .catalog-toolbar {
+      grid-template-columns: auto minmax(0, 1fr);
+      text-align: left;
+    }
+
+    .catalog-chips {
+      justify-content: flex-end;
     }
 
     .catalog-grid {

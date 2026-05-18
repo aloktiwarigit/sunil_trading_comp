@@ -1,6 +1,33 @@
 # shopkeeper_app
 
-A new Flutter project.
+Yugma Dukaan Ops — the shopkeeper-facing Flutter app for Sunil Trading Company.
+
+## Local development
+
+### Code analysis
+
+```sh
+# Canonical command (used in CI via melos run analyze):
+dart analyze --fatal-warnings
+```
+
+`flutter analyze` may exit non-zero on info-level lints (prefer_const, require_trailing_commas, etc.) even when there are no warnings or errors. The CI pipeline uses `dart analyze --fatal-warnings` for consistent, stable results. Use the same command locally to avoid false positives.
+
+### Running tests
+
+```sh
+# From repo root:
+melos run test
+
+# Cross-tenant integrity test (blocks every PR):
+melos run test:cross-tenant
+```
+
+### Running the app
+
+```sh
+melos run dev:shopkeeper
+```
 
 ## Getting Started
 

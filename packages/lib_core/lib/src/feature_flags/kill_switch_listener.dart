@@ -98,6 +98,19 @@ class KillSwitchListener {
 
   DateTime? _lastSnapshotAt;
 
+  /// Completes when the first Firestore snapshot has been received and
+  /// [_current] reflects the real server-side flag state (not safeDefaults).
+  ///
+  /// Await this before trusting any probe ([isCloudinaryBlocked], etc.) to
+  /// avoid the safeDefaults window between [start] and the first onSnapshot
+  /// emission. Completes even if the featureFlags/runtime doc is absent —
+  /// that means safeDefaults IS the server state for this shop.
+  final Completer<void> _firstSnapshotCompleter = Completer<void>();
+
+  /// Completes when the first Firestore snapshot has been received.
+  /// Use in the kill-switch provider warmup to avoid a safeDefaults race.
+  Future<void> get firstSnapshot => _firstSnapshotCompleter.future;
+
   // ---------------------------------------------------------------------------
   // Current snapshot accessors — used by adapter probes
   // ---------------------------------------------------------------------------
@@ -216,6 +229,11 @@ class KillSwitchListener {
         }
         if (!_controller.isClosed) {
           _controller.add(_current);
+        }
+        // Complete the warmup future on the first emission (exists or not).
+        // Probes checked after this point reflect real server state.
+        if (!_firstSnapshotCompleter.isCompleted) {
+          _firstSnapshotCompleter.complete();
         }
       },
       onError: (Object error, StackTrace st) {

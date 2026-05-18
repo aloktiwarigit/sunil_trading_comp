@@ -14,9 +14,14 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    // Phase 5B defensive fix: use Map.get() not dot-access. Dot-access on a
+    // missing claim THROWS in Storage rules (same class as the Firestore fix
+    // applied to callerShopId() in firestore.rules). Operators always carry
+    // the shopId claim; customers (anonymous / phone-OTP) genuinely lack it.
+    // get() returns null safely for customer tokens.
     function isShopMember(shopId) {
       return isSignedIn()
-        && request.auth.token.shopId == shopId;
+        && request.auth.token.get('shopId', null) == shopId;
     }
 
     function isShopOperator(shopId) {
@@ -25,6 +30,13 @@ service firebase.storage {
         && (request.auth.token.role == 'bhaiya'
             || request.auth.token.role == 'beta'
             || request.auth.token.role == 'munshi');
+    }
+
+    // isBhaiyaOf mirrors the Firestore helper. Branding uploads (logo, face
+    // photo) are bhaiya-only — they represent the shop's public identity and
+    // must not be overwritten by beta or munshi.
+    function isBhaiyaOf(shopId) {
+      return isShopOperator(shopId) && request.auth.token.role == 'bhaiya';
     }
 
     function isReasonableSize() {
@@ -55,8 +67,23 @@ service firebase.storage {
     // Path: /shops/{shopId}/voice_notes/{noteId}.aac
 
     match /shops/{shopId}/voice_notes/{noteId} {
-      allow read: if isShopMember(shopId);
+      // Read: any authenticated session (anonymous or phone-verified customer,
+      // shop operator). Mirrors the Firestore voiceNotes read rule which uses
+      // isSignedIn() — the same trust boundary applies: downloading audio
+      // requires knowing a specific voiceNoteId, which is only discoverable via
+      // authenticated Firestore reads (voiceNotes collection or message docs).
+      //
+      // KNOWN LIMITATION: voice notes written before the chat_voice_notes/ path
+      // split (i.e., old project-scoped chat audio stored here) are accessible
+      // to any authenticated user who knows the voiceNoteId. The voiceNoteId is
+      // only discoverable via Firestore reads gated on thread membership, so the
+      // practical exposure surface is low. A migration script to move legacy chat
+      // audio to chat_voice_notes/{projectId}/ is tracked as a follow-up task.
+      allow read: if isSignedIn();
+      // munshi may not upload or replace voice notes — greeting management
+      // is bhaiya-only (B1.8 AC #5). beta is allowed for operational notes.
       allow write: if isShopOperator(shopId)
+                   && request.auth.token.role != 'munshi'
                    && isReasonableSize()
                    && isAudio()
                    && shopIsWritable(shopId);
@@ -67,12 +94,73 @@ service firebase.storage {
 
     match /shops/{shopId}/branding/{filename} {
       allow read: if true; // public — used by marketing site at build time
-      allow write: if isShopOperator(shopId)
+      // Branding writes are bhaiya-only — logo, face photo, hero image
+      // represent the shop's public identity and must not be overwritten by
+      // beta or munshi operators.
+      allow write: if isBhaiyaOf(shopId)
                    && isReasonableSize()
                    && isImage()
                    && shopIsWritable(shopId);
     }
 
-    // Catalog images go to Cloudinary, NOT Firebase Storage — see ADR-006
+    // ---------- Catalog images (interim Firebase Storage path — F006 fix) ----------
+    // Per ADR-006, catalog images ultimately go to Cloudinary. Until the
+    // generateCloudinarySignature Cloud Function deploys, images are stored
+    // in Firebase Storage at this path and served via download URL.
+    // Write: bhaiya or beta (not munshi — catalog management is content work).
+    // Read: public — catalog images are CDN-served to the customer app.
+
+    match /shops/{shopId}/catalog/{filename} {
+      allow read: if true; // public catalog delivery
+      allow write: if isShopOperator(shopId)
+                   && request.auth.token.role != 'munshi'
+                   && isReasonableSize()
+                   && isImage()
+                   && shopIsWritable(shopId);
+    }
+
+    // ---------- Chat voice notes (private — project thread audio) ----------
+    // Path: /shops/{shopId}/chat_voice_notes/{projectId}/{noteId}.m4a
+    //
+    // Project-scoped (Codex r7 finding #2 fix). Earlier path was
+    // `/chat_voice_notes/{noteId}.m4a`, which let any phone-OTP'd customer
+    // of shop X read ANY chat voice note in shop X if they could guess the
+    // auto-generated noteId. Encoding the projectId in the path lets the
+    // rule resolve the owning chat thread and tie reads to its
+    // `customerUid`.
+    //
+    // Read:
+    //   - Shop operators (bhaiya/beta/munshi): can always read for chat support.
+    //   - Customer = thread owner: the caller's auth.uid must equal
+    //     /shops/{shopId}/chatThreads/{projectId}.customerUid. This covers
+    //     both anonymous draft-chat customers (no shopId claim) and
+    //     phone-verified customers (no shopId claim either — only operators
+    //     hold the claim).
+    //
+    // Write: bhaiya/beta only (not munshi per voice note authoring rules).
+
+    match /shops/{shopId}/chat_voice_notes/{projectId}/{noteId} {
+      // Read: shop operators OR the project's owner.
+      // We check /projects/{projectId}.customerUid rather than the chatThread
+      // because chatThread docs can be created by any signed-in customer
+      // (the create rule only binds customerUid == auth.uid, not the project
+      // owner). A malicious customer could create a spoofed chatThread for an
+      // uninitialized project and set themselves as customerUid. The project doc's
+      // customerUid is set at project creation, is protected by immutability rules
+      // in firestore.rules, and cannot be spoofed.
+      allow read: if isSignedIn()
+                  && (isShopOperator(shopId)
+                      || (
+                        firestore.exists(/databases/(default)/documents/shops/$(shopId)/projects/$(projectId))
+                        && firestore.get(/databases/(default)/documents/shops/$(shopId)/projects/$(projectId)).data.customerUid == request.auth.uid
+                      ));
+      allow write: if isShopOperator(shopId)
+                   && request.auth.token.get('role', null) != 'munshi'
+                   && isReasonableSize()
+                   && isAudio()
+                   && shopIsWritable(shopId);
+    }
+
+    // NOTE: Catalog images temporarily also use Firebase Storage (see F006 fix above).
   }
 }

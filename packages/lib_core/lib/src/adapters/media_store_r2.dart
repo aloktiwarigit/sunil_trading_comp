@@ -61,4 +61,21 @@ class MediaStoreR2 implements MediaStore {
     required String voiceNoteId,
   }) =>
       _unimplemented('getVoiceNoteUrl');
+
+  @override
+  Future<void> uploadChatVoiceNote({
+    required List<int> bytes,
+    required String shopId,
+    required String projectId,
+    required String voiceNoteId,
+  }) =>
+      _unimplemented('uploadChatVoiceNote');
+
+  @override
+  Future<String> getChatVoiceNoteUrl({
+    required String shopId,
+    required String projectId,
+    required String voiceNoteId,
+  }) =>
+      _unimplemented('getChatVoiceNoteUrl');
 }

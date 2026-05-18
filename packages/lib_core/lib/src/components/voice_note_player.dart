@@ -38,12 +38,16 @@ class VoiceNotePlayerWidget extends StatefulWidget {
   /// to the right are muted. When null, all bars use the accent color.
   final double? progress;
 
+  /// Optional controlled playing state from the consuming app.
+  final bool? isPlaying;
+
   const VoiceNotePlayerWidget({
     super.key,
     required this.durationSeconds,
     this.isOnPrimary = false,
     this.onPlayPause,
     this.progress,
+    this.isPlaying,
   });
 
   @override
@@ -54,8 +58,11 @@ class _VoiceNotePlayerWidgetState extends State<VoiceNotePlayerWidget> {
   bool _playing = false;
 
   void _toggle() {
-    setState(() => _playing = !_playing);
-    widget.onPlayPause?.call(_playing);
+    final next = !(widget.isPlaying ?? _playing);
+    if (widget.isPlaying == null) {
+      setState(() => _playing = next);
+    }
+    widget.onPlayPause?.call(next);
   }
 
   @override
@@ -74,6 +81,7 @@ class _VoiceNotePlayerWidgetState extends State<VoiceNotePlayerWidget> {
     // Pseudo-random waveform bar heights (static aesthetic pattern)
     const barHeights = [8, 14, 18, 22, 16, 12, 20, 14, 18, 10, 16, 22, 12, 8];
     const barCount = 14;
+    final playing = widget.isPlaying ?? _playing;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -89,7 +97,7 @@ class _VoiceNotePlayerWidgetState extends State<VoiceNotePlayerWidget> {
               width: buttonSize,
               height: buttonSize,
               child: Icon(
-                _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 color: theme.shopPrimaryDeep,
                 size: iconSize,
               ),

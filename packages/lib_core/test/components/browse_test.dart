@@ -462,8 +462,11 @@ void main() {
       // (v0.2.0 redesign — commit 3e6e2b0 — no longer uses CustomScrollView).
       await tester.pumpAndSettle();
 
-      expect(find.text('Add to my list'), findsOneWidget);
-      expect(find.text('Talk to Sunil-bhaiya'), findsOneWidget);
+      expect(find.byKey(const Key('skuDetailAddToListButton')), findsOneWidget);
+      expect(
+        find.byKey(const Key('skuDetailTalkToBhaiyaButton')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('shows negotiable label when price has room', (tester) async {
@@ -532,10 +535,10 @@ void main() {
       // (v0.2.0 redesign — commit 3e6e2b0 — no longer uses CustomScrollView).
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Add to my list'));
+      await tester.tap(find.byKey(const Key('skuDetailAddToListButton')));
       expect(addTapped, isTrue);
 
-      await tester.tap(find.text('Talk to Sunil-bhaiya'));
+      await tester.tap(find.byKey(const Key('skuDetailTalkToBhaiyaButton')));
       expect(talkTapped, isTrue);
     });
   });

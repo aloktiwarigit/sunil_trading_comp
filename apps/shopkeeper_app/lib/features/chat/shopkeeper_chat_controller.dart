@@ -20,6 +20,7 @@ import 'package:logging/logging.dart';
 
 import 'package:shopkeeper_app/features/auth/role_gate.dart';
 import 'package:shopkeeper_app/main.dart';
+import 'package:shopkeeper_app/providers.dart';
 
 /// State for the shopkeeper chat screen.
 class ShopkeeperChatState {
@@ -136,6 +137,16 @@ class ShopkeeperChatController
     final current = state.valueOrNull;
     if (current == null) return;
 
+    // Kill-switch guard — block Firestore writes when flagged (PRD I6.7 AC #7).
+    if (ref.read(killSwitchListenerProvider).isFirestoreBlocked) {
+      _log.warning('sendText blocked: Firestore kill-switch active');
+      state = AsyncError(
+        Exception('अभी संदेश नहीं भेजा जा सकता — बाद में कोशिश करें'),
+        StackTrace.current,
+      );
+      return;
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final firestore = FirebaseFirestore.instance;
     final authProvider = ref.read(shopkeeperAuthProviderInstance);
@@ -203,6 +214,16 @@ class ShopkeeperChatController
   }) async {
     final current = state.valueOrNull;
     if (current == null) return;
+
+    // Kill-switch guard — block Firestore writes when flagged (PRD I6.7 AC #7).
+    if (ref.read(killSwitchListenerProvider).isFirestoreBlocked) {
+      _log.warning('sendPriceProposal blocked: Firestore kill-switch active');
+      state = AsyncError(
+        Exception('अभी price proposal नहीं भेजा जा सकता — बाद में कोशिश करें'),
+        StackTrace.current,
+      );
+      return;
+    }
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final firestore = FirebaseFirestore.instance;

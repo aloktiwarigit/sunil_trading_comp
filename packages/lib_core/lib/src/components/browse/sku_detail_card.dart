@@ -3,7 +3,7 @@
 //
 // Layout:
 //   1. Image gallery with page dots (swipe between photos)
-//   2. Price section: selling price + MRP strikethrough + discount badge
+//   2. Price section: current selling price
 //   3. Product name + description
 //   4. Specs table (dimensions, material, warranty)
 //   5. Delivery & trust signals
@@ -29,6 +29,8 @@ class SkuDetailCard extends StatefulWidget {
   final String? workingLightPhotoUrl;
   final VoidCallback? onAddToList;
   final VoidCallback? onTalkToBhaiya;
+  final VoidCallback? onShare;
+  final VoidCallback? onToggleWishlist;
 
   const SkuDetailCard({
     super.key,
@@ -38,6 +40,8 @@ class SkuDetailCard extends StatefulWidget {
     this.workingLightPhotoUrl,
     this.onAddToList,
     this.onTalkToBhaiya,
+    this.onShare,
+    this.onToggleWishlist,
   });
 
   @override
@@ -69,10 +73,6 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
     final sku = widget.sku;
     final images = _imageUrls;
 
-    // MRP calculation (25% markup for display)
-    final mrp = (sku.basePrice * 1.25).round();
-    final discountPct = (((mrp - sku.basePrice) / mrp) * 100).round();
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -87,7 +87,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
                   _buildImageGallery(theme, images),
 
                   // ── 2. PRICE SECTION ──
-                  _buildPriceSection(theme, sku, mrp, discountPct),
+                  _buildPriceSection(theme, sku),
 
                   // Divider
                   Divider(height: 1, color: theme.shopDivider),
@@ -187,48 +187,52 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
         ),
 
         // Share button — top-right
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
-          right: 8,
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.9),
-            shape: const CircleBorder(),
-            elevation: 2,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                HapticFeedback.lightImpact();
-              },
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(Icons.share_outlined, size: 20),
+        if (widget.onShare != null)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 8,
+            right: 8,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.9),
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onShare!();
+                },
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(Icons.share_outlined, size: 20),
+                ),
               ),
             ),
           ),
-        ),
 
         // Wishlist heart — top-right, below share
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 56,
-          right: 8,
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.9),
-            shape: const CircleBorder(),
-            elevation: 2,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                HapticFeedback.lightImpact();
-              },
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(Icons.favorite_border_rounded, size: 20),
+        if (widget.onToggleWishlist != null)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 56,
+            right: 8,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.9),
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onToggleWishlist!();
+                },
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(Icons.favorite_border_rounded, size: 20),
+                ),
               ),
             ),
           ),
-        ),
 
         // Page indicator dots — bottom center
         if (images.length > 1)
@@ -285,10 +289,9 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  // 2. PRICE SECTION — like Godrej Interio / Flipkart
+  // 2. PRICE SECTION
   // ═══════════════════════════════════════════════════════════════════
-  Widget _buildPriceSection(
-      YugmaThemeExtension theme, InventorySku sku, int mrp, int discountPct) {
+  Widget _buildPriceSection(YugmaThemeExtension theme, InventorySku sku) {
     return Padding(
       padding: const EdgeInsets.all(YugmaSpacing.s4),
       child: Row(
@@ -304,39 +307,6 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
               fontWeight: FontWeight.w700,
               color: theme.shopTextPrimary,
               letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(width: 10),
-          // MRP strikethrough
-          Text(
-            'MRP \u20B9${formatInr(mrp)}',
-            style: TextStyle(
-              fontFamily: YugmaFonts.mono,
-              fontSize: 14,
-              color: theme.shopTextMuted,
-              decoration: TextDecoration.lineThrough,
-              decorationColor: theme.shopTextMuted,
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Discount badge
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 3,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFF388E3C),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              '$discountPct% OFF',
-              style: const TextStyle(
-                fontFamily: 'DM Mono',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
             ),
           ),
         ],
@@ -481,7 +451,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  // 5. TRUST SECTION — delivery, warranty signals
+  // 5. TRUST SECTION — delivery and shop support signals
   // ═══════════════════════════════════════════════════════════════════
   Widget _buildTrustSection(YugmaThemeExtension theme) {
     return Padding(
@@ -491,20 +461,20 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
           _TrustItem(
             icon: Icons.local_shipping_outlined,
             label:
-                '\u092B\u094D\u0930\u0940 \u0921\u093F\u0932\u0940\u0935\u0930\u0940',
+                '\u0918\u0930 \u092A\u0930 \u0921\u093F\u0932\u0940\u0935\u0930\u0940',
             theme: theme,
           ),
           const SizedBox(width: YugmaSpacing.s6),
           _TrustItem(
-            icon: Icons.verified_user_outlined,
-            label: '10 \u0938\u093E\u0932 \u0935\u093E\u0930\u0902\u091F\u0940',
+            icon: Icons.chat_bubble_outline_rounded,
+            label: widget.strings.skuTalkToBhaiya,
             theme: theme,
           ),
           const SizedBox(width: YugmaSpacing.s6),
           _TrustItem(
-            icon: Icons.swap_horiz_rounded,
+            icon: Icons.storefront_rounded,
             label:
-                '\u0906\u0938\u093E\u0928 \u0930\u093F\u091F\u0930\u094D\u0928',
+                '\u0926\u0941\u0915\u093E\u0928 \u0938\u0947 \u091C\u093E\u0928\u0915\u093E\u0930\u0940',
             theme: theme,
           ),
         ],
@@ -542,6 +512,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
               child: SizedBox(
                 height: 48,
                 child: OutlinedButton.icon(
+                  key: const Key('skuDetailTalkToBhaiyaButton'),
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     widget.onTalkToBhaiya?.call();
@@ -572,6 +543,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
               child: SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
+                  key: const Key('skuDetailAddToListButton'),
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     widget.onAddToList?.call();

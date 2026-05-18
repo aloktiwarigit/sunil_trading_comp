@@ -7,6 +7,9 @@
 
 name: Flutter CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]
@@ -56,6 +59,8 @@ jobs:
         run: melos run build_runner
 
       - name: Static analysis
+        # melos run analyze → `dart analyze --fatal-warnings` (NOT flutter analyze,
+        # which exits non-zero on info-level lints). See melos.yaml scripts.analyze.
         run: melos run analyze
 
       - name: Format check

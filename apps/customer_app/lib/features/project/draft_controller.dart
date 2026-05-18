@@ -77,7 +77,12 @@ class DraftController extends AsyncNotifier<DraftState> {
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final firestore = FirebaseFirestore.instance;
 
-    // Query for existing draft projects by this customer.
+    // Query for the customer's active pre-commit project.
+    //
+    // A project moves from draft -> negotiating when the customer accepts a
+    // shopkeeper price proposal. It is still the customer's active "My List"
+    // and can be committed, but Firestore rules no longer allow line-item
+    // edits at that stage.
     debugPrint('[DRAFT] querying drafts for uid=${user.uid}, shopId=$shopId');
     late final QuerySnapshot<Map<String, dynamic>> query;
     try {
@@ -86,7 +91,7 @@ class DraftController extends AsyncNotifier<DraftState> {
           .doc(shopId)
           .collection('projects')
           .where('customerUid', isEqualTo: user.uid)
-          .where('state', isEqualTo: 'draft')
+          .where('state', whereIn: ['draft', 'negotiating'])
           .orderBy('createdAt', descending: true)
           .limit(1)
           .get();
@@ -123,8 +128,15 @@ class DraftController extends AsyncNotifier<DraftState> {
   ///
   /// C3.2 Edge #1: optimistic UI — state updates before Firestore write.
   Future<bool> addSku(InventorySku sku) async {
-    final current = state.valueOrNull;
-    if (current == null) return false;
+    final current = await _currentOrBuild();
+
+    // After a price proposal is accepted the active project is negotiating.
+    // Customers can review and commit it, but cannot add new line items until
+    // an operator reverts it to draft.
+    if (current.project != null &&
+        current.project!.state != ProjectState.draft) {
+      return false;
+    }
 
     // Check if SKU is already in the draft.
     final alreadyExists =
@@ -162,6 +174,7 @@ class DraftController extends AsyncNotifier<DraftState> {
   Future<void> removeLineItem(String lineItemId) async {
     final current = state.valueOrNull;
     if (current == null || current.project == null) return;
+    if (current.project!.state != ProjectState.draft) return;
 
     final updatedItems =
         current.lineItems.where((i) => i.lineItemId != lineItemId).toList();
@@ -190,6 +203,7 @@ class DraftController extends AsyncNotifier<DraftState> {
   Future<void> updateQuantity(String lineItemId, int newQuantity) async {
     final current = state.valueOrNull;
     if (current == null || current.project == null) return;
+    if (current.project!.state != ProjectState.draft) return;
     if (newQuantity < 1) return;
 
     final updatedItems = current.lineItems.map((item) {
@@ -220,6 +234,10 @@ class DraftController extends AsyncNotifier<DraftState> {
   Future<void> undoRemoveLineItem(LineItem item) async {
     final current = state.valueOrNull;
     if (current == null) return;
+    if (current.project != null &&
+        current.project!.state != ProjectState.draft) {
+      return;
+    }
 
     final updatedItems = [...current.lineItems, item];
 
@@ -257,6 +275,15 @@ class DraftController extends AsyncNotifier<DraftState> {
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
+
+  Future<DraftState> _currentOrBuild() async {
+    final current = state.valueOrNull;
+    if (current != null) return current;
+
+    final loaded = await build();
+    state = AsyncData(loaded);
+    return loaded;
+  }
 
   Future<void> _createDraftProject(List<LineItem> items) async {
     final authProvider = ref.read(authProviderInstanceProvider);

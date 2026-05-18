@@ -1094,7 +1094,7 @@ abstract class AppStrings {
   // §40 — Shopkeeper Inventory Voice
   // =========================================================================
 
-  /// Voice note button label: "🎤 आवाज़ नोट"
+  /// Voice note button label: "आवाज़ नोट"
   String get voiceNoteButtonLabel;
 
   /// Voice note attached snackbar: "आवाज़ नोट जुड़ गया"

@@ -143,6 +143,7 @@ class DeactivationFaqScreen extends StatelessWidget {
           strings.shopDeactivationFaqTitle,
           style: theme.h2Deva.copyWith(
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
       ),

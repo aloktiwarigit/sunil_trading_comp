@@ -102,6 +102,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "934939527575-e1db5ngqcbdscvvj3qm12c7m1l1fifv0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yugmalabs.shopkeeper_app",
+            "certificate_hash": "34248e2ac5fe39990f2e19f76ca279975d2ba123"
+          }
+        },
+        {
+          "client_id": "934939527575-mlq36chrhfid7qunqs60ug2dqmi2n6js.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yugmalabs.shopkeeper_app",
+            "certificate_hash": "3df23e55392522dfc549d75e69c7c5aec5d2b8fa"
+          }
+        },
+        {
           "client_id": "934939527575-k4mhdmh7efelba11l6o3fcibfbdaa93l.apps.googleusercontent.com",
           "client_type": 3
         }

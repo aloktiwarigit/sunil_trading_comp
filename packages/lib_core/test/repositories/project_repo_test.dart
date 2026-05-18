@@ -34,6 +34,35 @@ void main() {
         firestore.collection('shops').doc(shopId).collection('projects');
   });
 
+  group('reads', () {
+    test('getById normalizes Firestore Timestamp fields', () async {
+      await projectsCol.doc('project_ts').set({
+        'projectId': 'project_ts',
+        'shopId': shopId,
+        'customerId': 'test-customer-uid',
+        'customerUid': 'test-customer-uid',
+        'state': 'committed',
+        'totalAmount': 18000,
+        'amountReceivedByShop': 0,
+        'lineItems': <Map<String, dynamic>>[],
+        'unreadCountForCustomer': 0,
+        'unreadCountForShopkeeper': 0,
+        'createdAt': Timestamp.fromDate(DateTime.utc(2026, 4, 12)),
+        'committedAt': Timestamp.fromDate(DateTime.utc(2026, 4, 13)),
+        'lastMessageAt': Timestamp.fromDate(DateTime.utc(2026, 4, 14)),
+        'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 4, 15)),
+      });
+
+      final project = await repo.getById('project_ts');
+
+      expect(project, isNotNull);
+      expect(project!.createdAt.toUtc(), DateTime.utc(2026, 4, 12));
+      expect(project.committedAt!.toUtc(), DateTime.utc(2026, 4, 13));
+      expect(project.lastMessageAt!.toUtc(), DateTime.utc(2026, 4, 14));
+      expect(project.updatedAt!.toUtc(), DateTime.utc(2026, 4, 15));
+    });
+  });
+
   /// Helper: seed a draft project with line items.
   Future<String> seedDraftProject({
     required List<Map<String, dynamic>> lineItems,
@@ -202,6 +231,49 @@ void main() {
       expect(snap.data()!['totalAmount'], 30000);
       // Phase 3: stays 0 at commit (or null under fake-firestore merge).
       expect((snap.data()!['amountReceivedByShop'] as num?)?.toInt() ?? 0, 0);
+    });
+
+    test('Codex r6 fix: commit honours finalPrice over unitPriceInr (C3.3)',
+        () async {
+      // Negotiating-state commit must preserve the customer-accepted
+      // counter-offer prices stored as `finalPrice` on individual line
+      // items. Previously the recompute used only `unitPriceInr`, which
+      // silently restored the catalog total and wiped the negotiated
+      // discount. Mirrors the LineItem model's effectivePrice contract
+      // (`finalPrice ?? unitPriceInr`).
+      final projectId = await seedDraftProject(
+        lineItems: [
+          // Negotiated down from 15000 to 12000.
+          {
+            'lineItemId': 'li-1',
+            'skuId': 'sku-1',
+            'skuName': 'शीशम अलमीरा',
+            'quantity': 2,
+            'unitPriceInr': 15000,
+            'finalPrice': 12000,
+          },
+          // Catalog price (no negotiation).
+          {
+            'lineItemId': 'li-2',
+            'skuId': 'sku-2',
+            'skuName': 'सागवान',
+            'quantity': 1,
+            'unitPriceInr': 22000,
+          },
+        ],
+        state: 'negotiating',
+      );
+
+      await repo.applyCustomerCommitPatch(
+        projectId,
+        const ProjectCustomerCommitPatch(),
+      );
+
+      final snap = await projectsCol.doc(projectId).get();
+      expect(snap.data()!['state'], 'committed');
+      // 2 * 12000 (negotiated) + 1 * 22000 (catalog) = 46000.
+      // The pre-fix code would have computed 2 * 15000 + 22000 = 52000.
+      expect(snap.data()!['totalAmount'], 46000);
     });
 
     test('throws on non-existent Project', () async {

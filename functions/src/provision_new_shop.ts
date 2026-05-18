@@ -138,8 +138,19 @@ export const provisionNewShop = onCall(
 
     await batch.commit();
 
-    // (d) Custom claims
+    // (d) Custom claims — merged, not replaced.
+    //
+    // Codex r8 #4: setCustomUserClaims REPLACES the entire custom claims
+    // map. If the owner account already carries an orthogonal claim
+    // (e.g. yugmaAdmin), calling setCustomUserClaims with just
+    // {shopId, role} would silently revoke it. Read existing claims and
+    // merge — only shopId+role are owned by this function.
+    const existingOwnerRecord = await admin.auth().getUser(ownerUid);
+    const existingOwnerClaims =
+      (existingOwnerRecord.customClaims as Record<string, unknown> | undefined) ??
+      {};
     await admin.auth().setCustomUserClaims(ownerUid, {
+      ...existingOwnerClaims,
       shopId: slug,
       role: 'bhaiya',
     });

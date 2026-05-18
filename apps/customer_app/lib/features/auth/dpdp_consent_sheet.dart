@@ -195,8 +195,7 @@ class _DpdpConsentSheet extends StatelessWidget {
                           backgroundColor: theme.shopPrimary,
                           foregroundColor: theme.shopTextOnPrimary,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(YugmaRadius.md),
+                            borderRadius: BorderRadius.circular(YugmaRadius.md),
                           ),
                           textStyle: TextStyle(
                             fontFamily: theme.fontFamilyDevanagariBody,

@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Real Firebase options for staging/prod (use templates; run flutterfire configure per env)
+# The committed *_staging.dart and *_prod.dart files are placeholders — never commit real
+# credentials. If you run `flutterfire configure --out ...` for prod/staging, save to these
+# _real.dart filenames so they stay gitignored.
+lib/firebase_options_prod_real.dart
+lib/firebase_options_staging_real.dart

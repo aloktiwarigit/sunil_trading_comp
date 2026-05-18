@@ -9,7 +9,7 @@
 //   - Base price (₹), Negotiable floor (₹) — internal
 //   - In stock toggle, Stock count (optional)
 //   - Description in Devanagari (textarea)
-//   - Golden Hour photo button — placeholder for S4.5
+//   - Golden Hour photo button — saves first, then opens S4.5 capture
 //
 // Binding rules enforced:
 //   - ALL strings via AppStrings (no hardcoded Devanagari in render paths)
@@ -52,6 +52,7 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
   SkuCategory _category = SkuCategory.steelAlmirah;
   SkuMaterial _material = SkuMaterial.steel;
   bool _inStock = true;
+  bool _captureAfterSave = false;
 
   @override
   void dispose() {
@@ -75,6 +76,7 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
     // Listen for save success.
     ref.listen<CreateSkuState>(createSkuControllerProvider, (prev, next) {
       if (next.status == CreateSkuStatus.saved) {
+        final savedSkuId = next.savedSkuId;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -87,9 +89,24 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
             backgroundColor: YugmaColors.success,
           ),
         );
-        context.pop();
+        if (_captureAfterSave && savedSkuId != null && savedSkuId.isNotEmpty) {
+          _captureAfterSave = false;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => GoldenHourCaptureScreen(
+                skuId: savedSkuId,
+                skuName: _nameDevanagariController.text.trim().isNotEmpty
+                    ? _nameDevanagariController.text.trim()
+                    : 'New SKU',
+              ),
+            ),
+          );
+        } else {
+          context.pop();
+        }
       } else if (next.status == CreateSkuStatus.error &&
           next.errorMessage != null) {
+        _captureAfterSave = false;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -117,6 +134,7 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),
@@ -290,35 +308,10 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
               ),
               const SizedBox(height: YugmaSpacing.s4),
 
-              // ── Golden Hour photo placeholder (S4.5) ──
-              // SK004 fix: defer Golden Hour capture until SKU is saved
-              // and has a real skuId. Show guidance to save first.
+              // ── Golden Hour photo capture (S4.5) ──
               OutlinedButton.icon(
-                onPressed: () {
-                  final savedSkuId = controllerState.savedSkuId;
-                  if (savedSkuId == null || savedSkuId.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          strings.skuSaveBeforePhoto,
-                          style: TextStyle(fontFamily: YugmaFonts.devaBody),
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => GoldenHourCaptureScreen(
-                        skuId: savedSkuId,
-                        skuName:
-                            _nameDevanagariController.text.trim().isNotEmpty
-                                ? _nameDevanagariController.text.trim()
-                                : 'New SKU',
-                      ),
-                    ),
-                  );
-                },
+                onPressed:
+                    isSaving ? null : () => _onSave(captureAfterSave: true),
                 icon: Icon(
                   Icons.camera_alt_outlined,
                   color: YugmaColors.accent,
@@ -353,7 +346,7 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
                 width: double.infinity,
                 height: YugmaTapTargets.minDefault,
                 child: ElevatedButton(
-                  onPressed: isSaving ? null : _onSave,
+                  onPressed: isSaving ? null : () => _onSave(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: YugmaColors.primary,
                     foregroundColor: YugmaColors.textOnPrimary,
@@ -398,9 +391,10 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
     return null;
   }
 
-  void _onSave() {
+  void _onSave({bool captureAfterSave = false}) {
     if (!_formKey.currentState!.validate()) return;
 
+    _captureAfterSave = captureAfterSave;
     ref.read(createSkuControllerProvider.notifier).save(
           nameDevanagari: _nameDevanagariController.text.trim(),
           nameEnglish: _nameEnglishController.text.trim(),

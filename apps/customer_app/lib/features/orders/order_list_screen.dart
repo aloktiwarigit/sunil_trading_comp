@@ -77,6 +77,7 @@ class OrderListScreen extends ConsumerWidget {
           strings.ordersTitle,
           style: theme.h2Deva.copyWith(
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
       ),
@@ -182,7 +183,7 @@ class _OrderCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'â‚¹${formatInr(project.totalAmount)}',
+                  '\u20B9${formatInr(project.totalAmount)}',
                   style: theme.monoNumeral.copyWith(
                     fontSize: YugmaTypeScale.bodyLarge,
                     fontWeight: FontWeight.w700,

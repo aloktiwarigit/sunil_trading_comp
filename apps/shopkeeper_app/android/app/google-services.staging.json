@@ -1,0 +1,118 @@
+{
+  "project_info": {
+    "project_number": "939619699554",
+    "project_id": "yugma-dukaan-staging",
+    "storage_bucket": "yugma-dukaan-staging.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939619699554:android:161fff1517d73b5ee3ba3b",
+        "android_client_info": {
+          "package_name": "ai.yugmalabs.dukaan"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939619699554:android:d29c3aca7cf65056e3ba3b",
+        "android_client_info": {
+          "package_name": "ai.yugmalabs.dukaan.ops"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939619699554:android:270e72adf15c52e6e3ba3b",
+        "android_client_info": {
+          "package_name": "com.yugmalabs.shopkeeper_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1Omunx7rrG7OOBT47MFu6aFxl97Xk8jg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "939619699554-6l5rv8onvold02o1gap1go21m7tc2jtn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "939619699554-leur4br3sc21p9phh88q76j7ucevo6st.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yugmalabs.shopkeeperApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

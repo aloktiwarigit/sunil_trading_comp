@@ -39,18 +39,22 @@ import '../features/udhaar/udhaar_list_screen.dart';
 import '../features/voice/greeting_management_screen.dart';
 
 final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
+  final authAsync = ref.watch(opsAuthControllerProvider);
+
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final authAsync = ref.read(opsAuthControllerProvider);
-      final authState = authAsync.value;
+      final authState = authAsync.valueOrNull;
+      final isOnSignIn = state.matchedLocation == '/sign-in';
 
       // Still loading — stay on splash.
       if (authAsync.isLoading || authState == null) {
+        if (authAsync.hasError) {
+          return isOnSignIn ? null : '/sign-in';
+        }
         return state.matchedLocation == '/' ? null : '/';
       }
 
-      final isOnSignIn = state.matchedLocation == '/sign-in';
       final isOnHome = state.matchedLocation == '/home';
 
       switch (authState.status) {
@@ -63,6 +67,17 @@ final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
           return isOnSignIn ? null : '/sign-in';
 
         case OpsAuthStatus.authorized:
+          // Bhaiya-only routes: settings, deactivation flow, and greeting
+          // management (B1.8 AC #5). beta / munshi are redirected to /home;
+          // the screens themselves also render an unauthorized view as a
+          // defence-in-depth layer.
+          if (state.matchedLocation.startsWith('/settings') ||
+              state.matchedLocation.startsWith('/deactivate') ||
+              state.matchedLocation.startsWith('/greeting')) {
+            final role = authState.operator?.role;
+            if (role != OperatorRole.bhaiya) return '/home';
+          }
+
           // Allow navigation to sub-routes when authorized.
           if (isOnHome ||
               state.matchedLocation.startsWith('/inventory') ||

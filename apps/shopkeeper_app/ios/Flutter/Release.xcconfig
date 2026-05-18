@@ -1,1 +1,29 @@
 #include "Generated.xcconfig"
+
+// =============================================================================
+// Release.xcconfig — Yugma Dukaan shopkeeper iOS release (archive) build.
+//
+// Release builds target prod by default (matches `flutter build ipa
+// --release --dart-define=FIREBASE_ENV=prod`). The committed file at
+// ios/firebase/google_sign_in.prod.xcconfig provides the real prod
+// REVERSED_CLIENT_ID — it's safe to commit because OAuth client IDs are
+// public per Google's documentation (security comes from App Check + the
+// signed app binary, not from the client ID being secret).
+//
+// To target staging from a release build, pass:
+//   flutter build ipa --release --dart-define=FIREBASE_ENV=staging
+// AND ensure ios/firebase/google_sign_in.staging.xcconfig exists with the
+// staging REVERSED_CLIENT_ID. (Staging Google Sign-In must first be
+// enabled in the staging Firebase Console — see
+// docs/runbook/staging-setup.md.) Then EITHER:
+//   - swap the include below to .staging.xcconfig manually before archive,
+//   - or use the Xcode "Release-staging" build configuration (Phase D
+//     deliverable; until then, manual swap is the documented procedure).
+//
+// If the include file is missing, the build still succeeds but Google
+// Sign-In will fail at first sign-in attempt with "scheme not registered"
+// — the intended failure mode (fail visibly rather than silently use
+// the wrong OAuth client).
+// =============================================================================
+
+#include? "../firebase/google_sign_in.prod.xcconfig"

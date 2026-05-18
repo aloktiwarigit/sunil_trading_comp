@@ -33,10 +33,15 @@ class ShopkeeperPresenceDock extends StatelessWidget {
   /// Locale strings for status labels.
   final AppStrings strings;
 
+  /// Current shopkeeper presence status. Values mirror the shopkeeper app:
+  /// available, away, busyWithCustomer, atEvent.
+  final String presenceStatus;
+
   const ShopkeeperPresenceDock({
     super.key,
     required this.onVoiceNote,
     required this.strings,
+    this.presenceStatus = 'available',
     this.onMyListTap,
     this.onOrdersTap,
     this.onUdhaarTap,
@@ -45,6 +50,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.yugmaTheme;
+    final statusColor = _statusColor(theme);
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -77,7 +83,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3D5C2A), // success green
+                    color: statusColor,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: theme.shopSurface,
@@ -105,7 +111,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  strings.presenceStatusAvailable,
+                  _statusLabel,
                   style: TextStyle(
                     fontFamily: theme.fontFamilyDevanagariBody,
                     fontSize: theme.isElderTier ? 13 : 12,
@@ -162,6 +168,19 @@ class ShopkeeperPresenceDock extends StatelessWidget {
       ),
     );
   }
+
+  String get _statusLabel => switch (presenceStatus) {
+        'away' => strings.presenceAway,
+        'busyWithCustomer' => strings.presenceBusyWithCustomer,
+        'atEvent' => strings.presenceAtEvent,
+        _ => strings.presenceStatusAvailable,
+      };
+
+  Color _statusColor(YugmaThemeExtension theme) => switch (presenceStatus) {
+        'away' || 'atEvent' => theme.shopAccent,
+        'busyWithCustomer' => YugmaColors.info,
+        _ => YugmaColors.success,
+      };
 }
 
 /// Compact icon button for dock navigation targets.

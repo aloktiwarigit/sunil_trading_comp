@@ -84,6 +84,29 @@ class OpsSignInScreen extends ConsumerWidget {
                 },
               ),
 
+              // Sign-out escape hatch — visible when stuck in unauthorized or
+              // permissionRevoked so the operator can switch Google accounts.
+              if (authState.value?.status == OpsAuthStatus.unauthorized ||
+                  authState.value?.status == OpsAuthStatus.permissionRevoked)
+                Padding(
+                  padding: const EdgeInsets.only(top: YugmaSpacing.s3),
+                  child: TextButton(
+                    onPressed: authState.isLoading
+                        ? null
+                        : () => ref
+                            .read(opsAuthControllerProvider.notifier)
+                            .signOut(),
+                    child: Text(
+                      strings.signOutLabel,
+                      style: TextStyle(
+                        fontFamily: YugmaFonts.devaBody,
+                        fontSize: YugmaTypeScale.bodySmall,
+                        color: YugmaColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+
               // Error display
               if (authState.hasError)
                 Padding(

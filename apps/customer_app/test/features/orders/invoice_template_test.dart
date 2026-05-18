@@ -73,8 +73,7 @@ void main() {
       // Empirically the full TTF is >300 KB; the subset is <80 KB. Pick a
       // floor that's clearly above the subset to catch a mis-wire.
       expect(fullSize, greaterThan(150 * 1024),
-          reason:
-              'Full Tiro TTF is suspiciously small ($fullSize bytes) — '
+          reason: 'Full Tiro TTF is suspiciously small ($fullSize bytes) — '
               'pubspec may be bundling the subset by mistake');
     });
   });

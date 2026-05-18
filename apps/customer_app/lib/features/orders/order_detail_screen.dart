@@ -102,6 +102,7 @@ class OrderDetailScreen extends ConsumerWidget {
           strings.ordersTitle,
           style: theme.h2Deva.copyWith(
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
       ),

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyBU7eQ_dH69J7CCPwl41pV8RP4OcpeSojU</string>
+	<key>GCM_SENDER_ID</key>
+	<string>939619699554</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.yugmalabs.shopkeeperApp</string>
+	<key>PROJECT_ID</key>
+	<string>yugma-dukaan-staging</string>
+	<key>STORAGE_BUCKET</key>
+	<string>yugma-dukaan-staging.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:939619699554:ios:0009a7a9997dd8e6e3ba3b</string>
+</dict>
+</plist>

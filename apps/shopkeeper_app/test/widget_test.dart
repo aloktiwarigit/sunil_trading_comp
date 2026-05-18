@@ -12,6 +12,7 @@ import 'package:shopkeeper_app/features/auth/sign_in_screen.dart';
 import 'package:shopkeeper_app/features/dashboard/todays_task_card.dart';
 import 'package:shopkeeper_app/features/dashboard/todays_task_seed.dart';
 import 'package:shopkeeper_app/features/dashboard/home_dashboard.dart';
+import 'package:shopkeeper_app/routes/router.dart';
 
 /// Mirrors `app.dart`'s production theme so widgets that read
 /// `context.yugmaTheme` (HomeDashboard et al.) can build inside tests.
@@ -348,6 +349,38 @@ void main() {
         find.text(const AppStringsHi().opsPermissionRevoked),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Shopkeeper router', () {
+    testWidgets('redirects boot splash to sign-in after auth resolves',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            opsAuthControllerProvider.overrideWith(
+              () => _FakeOpsAuthController(OpsAuthState.signedOut),
+            ),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              final router = ref.watch(shopkeeperRouterProvider);
+              return MaterialApp.router(
+                theme: _testTheme(),
+                routerConfig: router,
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 50),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 2),
+      );
+
+      expect(find.text(const AppStringsHi().signInWithGoogle), findsOneWidget);
     });
   });
 

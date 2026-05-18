@@ -88,6 +88,7 @@ class _UdhaarListScreenState extends ConsumerState<UdhaarListScreen> {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
         actions: [

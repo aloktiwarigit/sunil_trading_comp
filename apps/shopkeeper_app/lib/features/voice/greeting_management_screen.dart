@@ -27,6 +27,25 @@ class GreetingManagementScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // bhaiya-only guard (AC #5 of B1.8 — greeting management is bhaiya only)
+    final role =
+        ref.watch(opsAuthControllerProvider).valueOrNull?.operator?.role;
+    if (role != OperatorRole.bhaiya) {
+      return Scaffold(
+        backgroundColor: YugmaColors.background,
+        body: Center(
+          child: Text(
+            'यह पेज सिर्फ़ भैया के लिए है',
+            style: TextStyle(
+              fontFamily: YugmaFonts.devaBody,
+              fontSize: YugmaTypeScale.body,
+              color: YugmaColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
 
     return Scaffold(
@@ -39,97 +58,131 @@ class GreetingManagementScreen extends ConsumerWidget {
           style: TextStyle(
             fontFamily: YugmaFonts.devaDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: YugmaColors.textOnPrimary,
           ),
         ),
       ),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('shops')
-            .doc(shopId)
-            .collection('theme')
-            .doc('current')
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData || !snapshot.data!.exists) {
-            return Center(
-              child: CircularProgressIndicator(color: YugmaColors.primary),
-            );
-          }
+      body: SafeArea(
+        child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('shops')
+              .doc(shopId)
+              .collection('theme')
+              .doc('current')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!.exists) {
+              return Center(
+                child: CircularProgressIndicator(color: YugmaColors.primary),
+              );
+            }
 
-          final raw = snapshot.data!.data()!;
-          final currentVoiceNoteId =
-              raw['greetingVoiceNoteId'] as String? ?? '';
-          final version = (raw['version'] as num?)?.toInt() ?? 1;
+            final raw = snapshot.data!.data()!;
+            final currentVoiceNoteId =
+                raw['greetingVoiceNoteId'] as String? ?? '';
+            final version = (raw['version'] as num?)?.toInt() ?? 1;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(YugmaSpacing.s4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Current greeting info
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(YugmaSpacing.s4),
-                  decoration: BoxDecoration(
-                    color: YugmaColors.surface,
-                    borderRadius: BorderRadius.circular(YugmaRadius.lg),
-                    boxShadow: YugmaShadows.card,
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.record_voice_over,
-                        color: YugmaColors.primary,
-                        size: 48,
-                      ),
-                      const SizedBox(height: YugmaSpacing.s2),
-                      Text(
-                        'मौजूदा स्वागत संदेश',
-                        style: TextStyle(
-                          fontFamily: YugmaFonts.devaBody,
-                          fontSize: YugmaTypeScale.bodyLarge,
-                          fontWeight: FontWeight.w700,
-                          color: YugmaColors.textPrimary,
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(YugmaSpacing.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Current greeting info
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(YugmaSpacing.s4),
+                    decoration: BoxDecoration(
+                      color: YugmaColors.surface,
+                      borderRadius: BorderRadius.circular(YugmaRadius.lg),
+                      boxShadow: YugmaShadows.card,
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.record_voice_over,
+                          color: YugmaColors.primary,
+                          size: 48,
                         ),
-                      ),
-                      const SizedBox(height: YugmaSpacing.s1),
-                      Text(
-                        currentVoiceNoteId.isEmpty
-                            ? 'कोई संदेश नहीं'
-                            : 'ID: ${currentVoiceNoteId.length > 10 ? '...${currentVoiceNoteId.substring(currentVoiceNoteId.length - 10)}' : currentVoiceNoteId}',
-                        style: TextStyle(
-                          fontFamily: YugmaFonts.mono,
-                          fontSize: YugmaTypeScale.caption,
-                          color: YugmaColors.textMuted,
+                        const SizedBox(height: YugmaSpacing.s2),
+                        Text(
+                          'मौजूदा स्वागत संदेश',
+                          style: TextStyle(
+                            fontFamily: YugmaFonts.devaBody,
+                            fontSize: YugmaTypeScale.bodyLarge,
+                            fontWeight: FontWeight.w700,
+                            color: YugmaColors.textPrimary,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: YugmaSpacing.s1),
+                        Text(
+                          currentVoiceNoteId.isEmpty
+                              ? 'कोई संदेश नहीं'
+                              : 'ID: ${currentVoiceNoteId.length > 10 ? '...${currentVoiceNoteId.substring(currentVoiceNoteId.length - 10)}' : currentVoiceNoteId}',
+                          style: TextStyle(
+                            fontFamily: YugmaFonts.mono,
+                            fontSize: YugmaTypeScale.caption,
+                            color: YugmaColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                // B-11: playback of current greeting
-                if (currentVoiceNoteId.isNotEmpty) ...[
+                  // B-11: playback of current greeting
+                  if (currentVoiceNoteId.isNotEmpty) ...[
+                    const SizedBox(height: YugmaSpacing.s4),
+                    _GreetingPlaybackCard(
+                      shopId: shopId,
+                      voiceNoteId: currentVoiceNoteId,
+                    ),
+                  ],
+
+                  // B-11: reset to default
+                  if (currentVoiceNoteId.isNotEmpty) ...[
+                    const SizedBox(height: YugmaSpacing.s3),
+                    SizedBox(
+                      width: double.infinity,
+                      height: YugmaSpacing.s12,
+                      child: OutlinedButton(
+                        onPressed: () => _confirmReset(
+                          context,
+                          shopId,
+                          version,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: YugmaColors.commit,
+                          side: BorderSide(color: YugmaColors.commit),
+                          textStyle: TextStyle(
+                            fontFamily: YugmaFonts.devaBody,
+                            fontSize: YugmaTypeScale.body,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(YugmaRadius.md),
+                          ),
+                        ),
+                        child: const Text('पहले वाला वापस लाएँ'),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: YugmaSpacing.s4),
-                  _GreetingPlaybackCard(
-                    shopId: shopId,
-                    voiceNoteId: currentVoiceNoteId,
-                  ),
-                ],
 
-                // B-11: reset to default
-                if (currentVoiceNoteId.isNotEmpty) ...[
-                  const SizedBox(height: YugmaSpacing.s3),
+                  // AC #2: Replace button → opens voice recorder
                   SizedBox(
                     width: double.infinity,
                     height: YugmaSpacing.s12,
-                    child: OutlinedButton(
-                      onPressed: () => _confirmReset(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showRecorder(
                         context,
+                        ref,
                         shopId,
                         version,
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: YugmaColors.commit,
-                        side: BorderSide(color: YugmaColors.commit),
+                      icon: const Icon(Icons.mic, size: 20),
+                      label: const Text('नया संदेश रिकॉर्ड कीजिए'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: YugmaColors.primary,
+                        foregroundColor: YugmaColors.textOnPrimary,
                         textStyle: TextStyle(
                           fontFamily: YugmaFonts.devaBody,
                           fontSize: YugmaTypeScale.body,
@@ -139,44 +192,13 @@ class GreetingManagementScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(YugmaRadius.md),
                         ),
                       ),
-                      child: const Text('पहले वाला वापस लाएँ'),
                     ),
                   ),
                 ],
-
-                const SizedBox(height: YugmaSpacing.s4),
-
-                // AC #2: Replace button → opens voice recorder
-                SizedBox(
-                  width: double.infinity,
-                  height: YugmaSpacing.s12,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _showRecorder(
-                      context,
-                      ref,
-                      shopId,
-                      version,
-                    ),
-                    icon: const Icon(Icons.mic, size: 20),
-                    label: const Text('नया संदेश रिकॉर्ड कीजिए'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: YugmaColors.primary,
-                      foregroundColor: YugmaColors.textOnPrimary,
-                      textStyle: TextStyle(
-                        fontFamily: YugmaFonts.devaBody,
-                        fontSize: YugmaTypeScale.body,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(YugmaRadius.md),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

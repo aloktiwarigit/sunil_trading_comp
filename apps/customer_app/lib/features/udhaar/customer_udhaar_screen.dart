@@ -63,6 +63,7 @@ class CustomerUdhaarScreen extends ConsumerWidget {
           style: TextStyle(
             fontFamily: theme.fontFamilyDevanagariDisplay,
             fontSize: YugmaTypeScale.h3,
+            color: theme.shopTextOnPrimary,
           ),
         ),
       ),

@@ -22,6 +22,9 @@
 
 name: Seed — production catalog
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:

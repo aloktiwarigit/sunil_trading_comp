@@ -44,6 +44,7 @@ import '../models/project.dart';
 import '../models/project_patch.dart';
 import '../services/read_budget_meter.dart';
 import '../shop_id_provider.dart';
+import '../utils/firestore_helpers.dart';
 
 /// Exceptions thrown when a patch violates a runtime invariant that the type
 /// system couldn't catch (e.g. transaction failure, cross-partition attempt
@@ -85,21 +86,29 @@ class ProjectRepo {
     _meter?.trackRead();
     final snap = await _projectsCollection().doc(projectId).get();
     if (!snap.exists) return null;
-    return Project.fromJson(<String, dynamic>{
-      ...snap.data()!,
-      'projectId': projectId,
-    });
+    return _projectFromRaw(snap.data()!, projectId);
   }
 
   /// Stream a Project document for reactive reads.
   Stream<Project?> watchById(String projectId) =>
       _projectsCollection().doc(projectId).snapshots().map((snap) {
         if (!snap.exists) return null;
-        return Project.fromJson(<String, dynamic>{
-          ...snap.data()!,
-          'projectId': projectId,
-        });
+        return _projectFromRaw(snap.data()!, projectId);
       });
+
+  static Project _projectFromRaw(Map<String, dynamic> raw, String projectId) {
+    return Project.fromJson(<String, dynamic>{
+      ...raw,
+      'projectId': projectId,
+      'createdAt': normalizeTimestamp(raw['createdAt']),
+      'committedAt': normalizeTimestamp(raw['committedAt']),
+      'paidAt': normalizeTimestamp(raw['paidAt']),
+      'deliveredAt': normalizeTimestamp(raw['deliveredAt']),
+      'closedAt': normalizeTimestamp(raw['closedAt']),
+      'lastMessageAt': normalizeTimestamp(raw['lastMessageAt']),
+      'updatedAt': normalizeTimestamp(raw['updatedAt']),
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // The three — and only three — write methods.
@@ -512,6 +521,14 @@ class ProjectRepo {
       }
 
       // Compute totalAmount from server-side line items (authoritative).
+      //
+      // Codex r6 fix: honour `finalPrice` when set (C3.3 negotiated price).
+      // Without this, committing a `negotiating` project (where the customer
+      // has accepted a shopkeeper's counter-offer via a price_proposal
+      // message) reverts the agreed total back to the catalog `unitPriceInr`
+      // — silently overwriting the negotiated discount. The LineItem model's
+      // `effectivePrice` getter is `finalPrice ?? unitPriceInr`; the
+      // server-side recompute here must mirror it.
       final rawItems = data['lineItems'] as List<dynamic>? ?? <dynamic>[];
       if (rawItems.isEmpty) {
         throw const ProjectRepoException(
@@ -523,8 +540,10 @@ class ProjectRepo {
       for (final raw in rawItems) {
         final item = raw as Map<String, dynamic>;
         final qty = (item['quantity'] as num?)?.toInt() ?? 1;
-        final price = (item['unitPriceInr'] as num?)?.toInt() ?? 0;
-        totalAmount += qty * price;
+        final unitPrice = (item['unitPriceInr'] as num?)?.toInt() ?? 0;
+        final finalPrice = (item['finalPrice'] as num?)?.toInt();
+        final effectivePrice = finalPrice ?? unitPrice;
+        totalAmount += qty * effectivePrice;
       }
       if (totalAmount <= 0) {
         throw ProjectRepoException(

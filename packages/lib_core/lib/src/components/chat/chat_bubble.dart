@@ -53,6 +53,7 @@ class ChatBubble extends StatelessWidget {
     this.deliveryStatus = MessageDeliveryStatus.delivered,
     this.onVoiceNotePlayPause,
     this.voiceNoteProgress,
+    this.isVoiceNotePlaying = false,
     this.imageUrl,
     // C3.3 price proposal fields
     this.proposalSkuName,
@@ -78,6 +79,9 @@ class ChatBubble extends StatelessWidget {
 
   /// Current voice note playback progress [0.0, 1.0], if applicable.
   final double? voiceNoteProgress;
+
+  /// Whether this voice note is currently playing.
+  final bool isVoiceNotePlaying;
 
   /// Image URL loader — called to resolve image URLs for image messages.
   final String? imageUrl;
@@ -258,6 +262,7 @@ class ChatBubble extends StatelessWidget {
           durationSeconds: message.voiceNoteDurationSeconds ?? 0,
           onPlayPause: onVoiceNotePlayPause,
           progress: voiceNoteProgress,
+          isPlaying: isVoiceNotePlaying,
         );
 
       case MessageType.image:

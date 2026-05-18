@@ -92,6 +92,19 @@ void main() {
       expect(provider, isA<AuthProviderUpiOnly>());
     });
 
+    test('runtime strategy override takes precedence over Remote Config', () {
+      when(() => remoteConfig.getString('auth_provider_strategy'))
+          .thenReturn(AuthProviderStrategy.firebase);
+
+      final provider = AuthProviderFactory.build(
+        remoteConfig: remoteConfig,
+        firebaseAuth: mockAuth,
+        authProviderStrategyOverride: AuthProviderStrategy.upiOnly,
+      );
+
+      expect(provider, isA<AuthProviderUpiOnly>());
+    });
+
     // ----- PRD I6.1 Edge case #1 -----
     test('falls back to firebase when strategy is unknown', () {
       when(() => remoteConfig.getString('auth_provider_strategy'))

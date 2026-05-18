@@ -12,8 +12,11 @@
 // Per Standing Rule 11: this screen ONLY imports customer-safe patches.
 // =============================================================================
 
+import 'dart:async';
+
 import 'package:customer_app/features/chat/chat_controller.dart';
 import 'package:customer_app/features/chat/read_tracking_controller.dart';
+import 'package:customer_app/features/chat/voice_playback_controller.dart';
 import 'package:customer_app/features/project/draft_controller.dart';
 import 'package:customer_app/main.dart';
 import 'package:flutter/material.dart';
@@ -121,6 +124,8 @@ class _CustomerChatScreenState extends ConsumerState<CustomerChatScreen> {
         // C3.3: Build proposal metadata from draft line items.
         final draftState = ref.watch(draftControllerProvider).valueOrNull;
         final proposalMetadata = <String, ProposalDisplayMetadata>{};
+        final voicePlayback = ref.watch(voicePlaybackProvider);
+        final shopId = ref.read(shopIdProviderProvider).shopId;
 
         for (final msg in chatState.messages) {
           if (msg.isPriceProposal) {
@@ -161,6 +166,27 @@ class _CustomerChatScreenState extends ConsumerState<CustomerChatScreen> {
                 .acceptPriceProposal(messageId);
           },
           proposalMetadata: proposalMetadata,
+          activeVoiceNoteId: voicePlayback.activeVoiceNoteId,
+          activeVoiceNoteProgress: voicePlayback.progress,
+          isActiveVoiceNotePlaying: voicePlayback.isPlaying,
+          onVoiceNotePlayPause: (message, shouldPlay) {
+            final voiceNoteId = message.voiceNoteId;
+            if (voiceNoteId == null || voiceNoteId.isEmpty) return;
+
+            final playback = ref.read(voicePlaybackProvider.notifier);
+            if (shouldPlay) {
+              unawaited(playback.play(
+                voiceNoteId: voiceNoteId,
+                durationSeconds: message.voiceNoteDurationSeconds ?? 0,
+                // Codex r7 finding #2: project-scoped path matches the
+                // shopkeeper upload site + the tightened Storage rule.
+                audioStorageRef:
+                    'shops/$shopId/chat_voice_notes/${widget.projectId}/$voiceNoteId.m4a',
+              ));
+            } else {
+              playback.pause();
+            }
+          },
         );
       },
     );

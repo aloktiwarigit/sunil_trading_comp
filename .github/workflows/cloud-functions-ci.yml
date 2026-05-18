@@ -1,5 +1,8 @@
 name: Cloud Functions CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]

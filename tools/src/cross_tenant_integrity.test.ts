@@ -1730,17 +1730,26 @@ describe('Cross-tenant integrity (rules.test)', () => {
     test('thread owner can send message (no false positive)', async () => {
       const uid = 'cust-shop_1-uid';
       const db = ctxAsCustomer('shop_1', uid).firestore();
+      // The B6 message rule requires messageId == path messageId, so we use
+      // .doc(id).set(body) to pin the doc-id ↔ field-id contract. This
+      // matches what CommsChannelFirestore actually does in production.
+      const messageId = 'm-thread-owner-happy';
       await assertSucceeds(
         db
-          .collection('shops')
-          .doc('shop_1')
-          .collection('chatThreads')
-          .doc('thread-p1')
-          .collection('messages')
-          .add({
+          .doc(
+            `shops/shop_1/chatThreads/thread-p1/messages/${messageId}`,
+          )
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-p1',
+            projectId: 'thread-p1',
+            type: 'text',
             authorUid: uid,
-            text: 'Hello from the owner',
-            createdAt: new Date(),
+            authorRole: 'customer',
+            sentAt: new Date(),
+            readByUids: [],
+            textBody: 'Hello from the owner',
           }),
       );
     });
@@ -3847,6 +3856,649 @@ describe('Cross-tenant integrity (rules.test)', () => {
             'shops/shop_0/customers/cust-shop_0-uid/consentLog',
           )
           .get(),
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // B3 — Multi-shop operator tenant isolation at /shops/{shopId}/operators
+  //
+  // Locks the rule-layer contract that backs the Dart-side OpsAuthController
+  // fix: an operator with shopId='shop_X' MUST read their own operator doc
+  // under /shops/shop_X/operators/{uid}, and MUST NOT be able to read any
+  // other shop's operator collection. A Google-signed user with no shopId
+  // claim MUST not be able to read any /shops/*/operators path — this closes
+  // the previous "fall back to flagshipShopId" attack window where a
+  // foreign Google user could read the flagship shop's operator roster.
+  // ---------------------------------------------------------------------------
+
+  describe('B3 — operator-doc tenant isolation (multi-shop auth)', () => {
+    test('shop_1 operator CAN read own /shops/shop_1/operators/{uid}', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertSucceeds(
+        db
+          .collection('shops')
+          .doc('shop_1')
+          .collection('operators')
+          .doc('op-shop_1-owner')
+          .get(),
+      );
+    });
+
+    test('shop_1 operator CANNOT read /shops/shop_0/operators (cross-tenant)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_0')
+          .collection('operators')
+          .doc('op-shop_0-owner')
+          .get(),
+      );
+    });
+
+    test('Google-signed user WITHOUT shopId claim CANNOT read any operators collection', async () => {
+      // This is the regression test for the flagship-fallback bug.
+      // Previously, OpsAuthController used ShopIdProvider.flagshipShopId
+      // when the shopId claim was missing, which would have probed the
+      // flagship shop's operator collection. The rule layer must deny it
+      // regardless — defense-in-depth alongside the auth_controller fix.
+      const ctx = testEnv.authenticatedContext('google-no-claim', {
+        firebase: { sign_in_provider: 'google.com' },
+        // No shopId, no role — simulates a freshly-signed-in Google user
+        // for whom signupNewOperator has not run yet (or who is not an
+        // operator at all).
+      });
+      const db = ctx.firestore();
+      for (const targetShop of ['shop_0', 'shop_1', 'shop_2']) {
+        await assertFails(
+          db
+            .collection('shops')
+            .doc(targetShop)
+            .collection('operators')
+            .doc(`op-${targetShop}-owner`)
+            .get(),
+        );
+      }
+    });
+
+    test('Google-signed user with shopId=shop_1 claim CANNOT read shop_2 operators (cross-tenant defense)', async () => {
+      // Even with a valid claim, an operator from one tenant must be
+      // blocked at the rule layer from reading another tenant's operator
+      // roster. This is the same isolation invariant as the
+      // PRIVATE_SUB_COLLECTIONS test above but pins it explicitly for
+      // the operators sub-collection.
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .collection('shops')
+          .doc('shop_2')
+          .collection('operators')
+          .doc('op-shop_2-owner')
+          .get(),
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // B6 — Shop-doc update allowlist (replaces denylist)
+  //
+  // The previous rule used a denylist (operators could write anything EXCEPT
+  // a fixed set of bhaiya-only fields). The new rule uses a two-tier
+  // allowlist: any operator may touch operational fields (presence, isOnline,
+  // lastActiveAt, updatedAt); only bhaiya may touch lifecycle / identity /
+  // branding fields. Unknown / future fields are rejected by default — a
+  // safer posture than "everything is allowed unless we remembered to
+  // forbid it".
+  // ---------------------------------------------------------------------------
+
+  describe('B6 — /shops/{shopId} update allowlist (Tier 1 vs Tier 2)', () => {
+    function ctxAsBetaOperator(shopId: string) {
+      // beta operators are Google-signed shop members with role='beta',
+      // not bhaiya. Used to verify Tier 2 fields are bhaiya-only.
+      return testEnv.authenticatedContext(`beta-${shopId}`, {
+        shopId,
+        role: 'beta',
+        firebase: { sign_in_provider: 'google.com' },
+      });
+    }
+
+    test('any operator (beta) can update Tier 1 operational fields (presence)', async () => {
+      const db = ctxAsBetaOperator('shop_1').firestore();
+      await assertSucceeds(
+        db.collection('shops').doc('shop_1').update({
+          presenceStatus: 'available',
+          presenceUpdatedAt: new Date(),
+        }),
+      );
+    });
+
+    test('any operator (beta) can update isOnline + lastActiveAt', async () => {
+      const db = ctxAsBetaOperator('shop_1').firestore();
+      await assertSucceeds(
+        db.collection('shops').doc('shop_1').update({
+          isOnline: true,
+          lastActiveAt: new Date(),
+        }),
+      );
+    });
+
+    test('non-bhaiya operator CANNOT update Tier 2 lifecycle field (shopLifecycle)', async () => {
+      const db = ctxAsBetaOperator('shop_1').firestore();
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          shopLifecycle: 'deactivating',
+          shopLifecycleChangedAt: new Date(),
+        }),
+      );
+    });
+
+    test('non-bhaiya operator CANNOT update Tier 2 identity field (upiVpa)', async () => {
+      const db = ctxAsBetaOperator('shop_1').firestore();
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          upiVpa: 'attacker@upi',
+        }),
+      );
+    });
+
+    test('non-bhaiya operator CANNOT update unknown field (allowlist rejects defaults)', async () => {
+      // The replacement-of-denylist test: any field name not in either
+      // Tier 1 or Tier 2 must be rejected, even though it's a "new" field.
+      const db = ctxAsBetaOperator('shop_1').firestore();
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          mysteryFutureField: 'should-be-denied',
+        }),
+      );
+    });
+
+    test('bhaiya CAN update Tier 2 lifecycle field (shopLifecycle)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertSucceeds(
+        db.collection('shops').doc('shop_1').update({
+          shopLifecycle: 'deactivating',
+          shopLifecycleChangedAt: new Date(),
+          shopLifecycleReason: 'test',
+        }),
+      );
+      // Reset for downstream tests
+      await setShopLifecycle('shop_1', 'active');
+    });
+
+    test('bhaiya CAN update Tier 1 + Tier 2 mixed (presence + branding)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertSucceeds(
+        db.collection('shops').doc('shop_1').update({
+          presenceStatus: 'busy',
+          taglineDevanagari: 'नया टैगलाइन',
+          updatedAt: new Date(),
+        }),
+      );
+    });
+
+    test('bhaiya CANNOT update ownership/provenance fields (shopId, ownerUid, createdAt)', async () => {
+      // These are server-side only — set by provisionNewShop. Allowing
+      // bhaiya to mutate them would let a compromised bhaiya re-attach the
+      // shop to a different owner UID or rename the tenant.
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          ownerUid: 'attacker-uid',
+        }),
+      );
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          shopId: 'shop_99',
+        }),
+      );
+    });
+
+    test('customer (non-operator) CANNOT update shop doc at all', async () => {
+      const db = ctxAsCustomer('shop_1').firestore();
+      await assertFails(
+        db.collection('shops').doc('shop_1').update({
+          presenceStatus: 'available',
+        }),
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // B6 — Chat message create: strict per-type schema allowlist
+  //
+  // Locks the rule-layer contract that messages have an exact key shape per
+  // type, that authorRole matches the caller's actual identity (no role
+  // spoofing), and that 'system' messages cannot be created from clients.
+  // ---------------------------------------------------------------------------
+
+  describe('B6 — chat messages: strict per-type schema', () => {
+    // Helper: seed a thread with a known customerUid so the rule's
+    // get(...).data.customerUid check succeeds.
+    async function seedThread(
+      shopId: string,
+      threadId: string,
+      customerUid: string,
+    ): Promise<void> {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .doc(`shops/${shopId}/chatThreads/${threadId}`)
+          .set({
+            shopId,
+            threadId,
+            customerUid,
+            participantUids: [customerUid, `op-${shopId}-owner`],
+            unreadCountForCustomer: 0,
+            unreadCountForShopkeeper: 0,
+            createdAt: new Date(),
+          });
+        // Also seed the parent project so any path-binding checks pass.
+        await ctx.firestore().doc(`shops/${shopId}/projects/${threadId}`).set({
+          shopId,
+          projectId: threadId,
+          customerUid,
+          customerId: customerUid,
+          state: 'draft',
+          totalAmount: 0,
+          amountReceivedByShop: 0,
+          lineItems: [],
+          createdAt: new Date(),
+        });
+      });
+    }
+
+    function textBody(
+      messageId: string,
+      shopId: string,
+      threadId: string,
+      authorUid: string,
+      authorRole: string,
+      extra: Record<string, unknown> = {},
+    ): Record<string, unknown> {
+      return {
+        messageId,
+        shopId,
+        threadId,
+        projectId: threadId,
+        authorUid,
+        authorRole,
+        type: 'text',
+        textBody: 'नमस्ते bhaiya',
+        sentAt: new Date(),
+        readByUids: [authorUid],
+        ...extra,
+      };
+    }
+
+    beforeEach(async () => {
+      await seedThread('shop_1', 'thread-b6', 'cust-b6');
+    });
+
+    test('customer can create a valid text message (happy path)', async () => {
+      const db = testEnv
+        .authenticatedContext('cust-b6', {
+          firebase: { sign_in_provider: 'phone' },
+        })
+        .firestore();
+      const messageId = 'm-customer-text';
+      await assertSucceeds(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(textBody(messageId, 'shop_1', 'thread-b6', 'cust-b6', 'customer')),
+      );
+    });
+
+    test('operator (bhaiya) can create a valid text message (happy path)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-bhaiya-text';
+      await assertSucceeds(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(
+            textBody(
+              messageId,
+              'shop_1',
+              'thread-b6',
+              'op-shop_1-owner',
+              'bhaiya',
+            ),
+          ),
+      );
+    });
+
+    test('text message with extra field is REJECTED (hasOnly enforces allowlist)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-extra-field';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(
+            textBody(
+              messageId,
+              'shop_1',
+              'thread-b6',
+              'op-shop_1-owner',
+              'bhaiya',
+              { secretExtraField: 'leak' },
+            ),
+          ),
+      );
+    });
+
+    test('text message with missing textBody is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-missing-text';
+      const body = textBody(
+        messageId,
+        'shop_1',
+        'thread-b6',
+        'op-shop_1-owner',
+        'bhaiya',
+      );
+      delete body.textBody;
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(body),
+      );
+    });
+
+    test('text message with empty textBody is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-empty-text';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(
+            textBody(
+              messageId,
+              'shop_1',
+              'thread-b6',
+              'op-shop_1-owner',
+              'bhaiya',
+              { textBody: '' },
+            ),
+          ),
+      );
+    });
+
+    test('customer cannot spoof authorRole=bhaiya', async () => {
+      const db = testEnv
+        .authenticatedContext('cust-b6', {
+          firebase: { sign_in_provider: 'phone' },
+        })
+        .firestore();
+      const messageId = 'm-spoof-role';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(textBody(messageId, 'shop_1', 'thread-b6', 'cust-b6', 'bhaiya')),
+      );
+    });
+
+    test('customer cannot spoof authorRole=system (client-side system writes blocked)', async () => {
+      const db = testEnv
+        .authenticatedContext('cust-b6', {
+          firebase: { sign_in_provider: 'phone' },
+        })
+        .firestore();
+      const messageId = 'm-spoof-system';
+      const body = textBody(
+        messageId,
+        'shop_1',
+        'thread-b6',
+        'cust-b6',
+        'system',
+      );
+      // 'system' type would also fail; this asserts the role check alone.
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(body),
+      );
+    });
+
+    test('operator (bhaiya) cannot spoof authorRole=beta', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-spoof-beta';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set(
+            textBody(
+              messageId,
+              'shop_1',
+              'thread-b6',
+              'op-shop_1-owner',
+              'beta',
+            ),
+          ),
+      );
+    });
+
+    test('client CANNOT create system-type message (server-only)', async () => {
+      const db = testEnv
+        .authenticatedContext('cust-b6', {
+          firebase: { sign_in_provider: 'phone' },
+        })
+        .firestore();
+      const messageId = 'm-system-banned';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'cust-b6',
+            authorRole: 'customer', // even with valid customer role
+            type: 'system',
+            textBody: 'should-not-go-through',
+            sentAt: new Date(),
+            readByUids: ['cust-b6'],
+          }),
+      );
+    });
+
+    test('messageId field must equal path messageId', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/path-id`)
+          .set(
+            textBody(
+              'different-field-id',
+              'shop_1',
+              'thread-b6',
+              'op-shop_1-owner',
+              'bhaiya',
+            ),
+          ),
+      );
+    });
+
+    test('projectId must equal threadId (1:1 thread↔project contract)', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-bad-projectId';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'some-other-project',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'text',
+            textBody: 'mismatched',
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
+      );
+    });
+
+    // ---- voice_note ----
+
+    test('operator (bhaiya) can create a voice_note with valid 30s duration', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-voice-ok';
+      await assertSucceeds(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'voice_note',
+            voiceNoteId: 'vn-abc',
+            voiceNoteDurationSeconds: 30,
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
+      );
+    });
+
+    test('voice_note with missing voiceNoteId is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-voice-missing-id';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'voice_note',
+            voiceNoteDurationSeconds: 30,
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
+      );
+    });
+
+    test('voice_note duration outside [5,60] is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      for (const badDuration of [0, 4, 61, 300]) {
+        const messageId = `m-voice-bad-${badDuration}`;
+        await assertFails(
+          db
+            .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+            .set({
+              messageId,
+              shopId: 'shop_1',
+              threadId: 'thread-b6',
+              projectId: 'thread-b6',
+              authorUid: 'op-shop_1-owner',
+              authorRole: 'bhaiya',
+              type: 'voice_note',
+              voiceNoteId: 'vn-bad',
+              voiceNoteDurationSeconds: badDuration,
+              sentAt: new Date(),
+              readByUids: ['op-shop_1-owner'],
+            }),
+        );
+      }
+    });
+
+    // ---- price_proposal ----
+
+    test('operator (bhaiya) can create a valid price_proposal', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-pp-ok';
+      await assertSucceeds(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'price_proposal',
+            proposedPrice: 5000,
+            lineItemId: 'li-1',
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
+      );
+    });
+
+    test('customer CANNOT create a price_proposal (operator-only)', async () => {
+      const db = testEnv
+        .authenticatedContext('cust-b6', {
+          firebase: { sign_in_provider: 'phone' },
+        })
+        .firestore();
+      const messageId = 'm-pp-customer';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'cust-b6',
+            authorRole: 'customer',
+            type: 'price_proposal',
+            proposedPrice: 1,
+            lineItemId: 'li-1',
+            sentAt: new Date(),
+            readByUids: ['cust-b6'],
+          }),
+      );
+    });
+
+    test('price_proposal with missing lineItemId is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-pp-missing-li';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'price_proposal',
+            proposedPrice: 5000,
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
+      );
+    });
+
+    test('price_proposal with negative proposedPrice is REJECTED', async () => {
+      const db = ctxAsShopOperator('shop_1').firestore();
+      const messageId = 'm-pp-neg';
+      await assertFails(
+        db
+          .doc(`shops/shop_1/chatThreads/thread-b6/messages/${messageId}`)
+          .set({
+            messageId,
+            shopId: 'shop_1',
+            threadId: 'thread-b6',
+            projectId: 'thread-b6',
+            authorUid: 'op-shop_1-owner',
+            authorRole: 'bhaiya',
+            type: 'price_proposal',
+            proposedPrice: -100,
+            lineItemId: 'li-1',
+            sentAt: new Date(),
+            readByUids: ['op-shop_1-owner'],
+          }),
       );
     });
   });

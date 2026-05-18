@@ -154,10 +154,39 @@ service cloud.firestore {
           && request.auth.token.get('yugmaAdmin', false) == true;
     }
 
-    // isBhaiyaOf(shopId) helper is intentionally NOT defined until a rule
-    // actually needs to distinguish bhaiya from other operator roles
-    // (currently isShopOperator covers all 3 roles uniformly). Add in
-    // Sprint 3+ when S4.19 shop deactivation introduces bhaiya-only access.
+    // isBhaiyaOf(shopId) — true when the caller is a bhaiya of the shop.
+    // Used to gate writes that affect shop identity fields (shopLifecycle,
+    // branding, UPI VPA, etc.) and theme documents. Added in Sprint 3 as
+    // S4.19 (shop deactivation) and S4.12 (settings) introduced the need to
+    // distinguish bhaiya from the other two operator roles.
+    function isBhaiyaOf(shopId) {
+      return isShopOperator(shopId) && callerRole() == 'bhaiya';
+    }
+
+    // True when a chat-message authorRole field matches the caller's
+    // actual identity. Used by the message-create rule to prevent role
+    // spoofing: a customer cannot author a 'bhaiya' message, a munshi
+    // cannot author a 'bhaiya' message, etc.
+    //
+    // Customer branch: authorRole must be 'customer' AND auth.uid must
+    // equal the thread's customerUid (which the calling rule resolves
+    // and passes in as `threadCustomerUid`).
+    //
+    // Operator branches: authorRole must match the caller's role claim
+    // exactly AND the caller must be Google-signed (operator) on the
+    // target shop. isShopOperator() is checked by the calling rule, so
+    // we only verify role-claim equality here.
+    //
+    // 'system' is intentionally NOT acceptable from any client — Cloud
+    // Functions (Admin SDK) bypass rules and own server-authored
+    // messages.
+    function isAuthorRoleCallerMatch(authorRole, threadCustomerUid) {
+      return (authorRole == 'customer'
+              && request.auth.uid == threadCustomerUid)
+          || (authorRole == 'bhaiya' && callerRole() == 'bhaiya')
+          || (authorRole == 'beta'   && callerRole() == 'beta')
+          || (authorRole == 'munshi' && callerRole() == 'munshi');
+    }
 
     // -------------------------------------------------------------------------
     // Forbidden vocabulary on Udhaar Ledger (ADR-010, RBI-defensive)
@@ -194,7 +223,64 @@ service cloud.firestore {
     match /shops/{shopId} {
       allow read: if isSignedIn();
       allow create: if false; // shops are created server-side via admin SDK
-      allow update: if isShopOperator(shopId) && shopIsWritable(shopId);
+
+      // Update: two-tier allowlist instead of a denylist.
+      //
+      // Tier 1 — operational fields (any operator: bhaiya / beta / munshi):
+      //   presenceStatus, presenceMessage, presenceReturnTime, presenceUpdatedAt
+      //   (B1.10 away banner / S4.4 presence dock — written by every staff member
+      //    when they go on/off duty)
+      //   absenceVoiceNoteRef, absenceVoiceNoteDuration (B1.10 absence voice note)
+      //   isOnline, lastActiveAt (operational presence telemetry)
+      //   updatedAt (incidental serverTimestamp on any of the above)
+      //
+      // Tier 2 — identity / lifecycle / branding (bhaiya only):
+      //   includes everything in Tier 1 PLUS:
+      //   shopLifecycle, shopLifecycleChangedAt, shopLifecycleReason,
+      //   dpdpRetentionUntil (ADR-013 lifecycle state machine)
+      //   upiVpa, gstNumber, whatsappNumberE164 (payment + contact identity)
+      //   primaryColorHex, shopkeeperFaceUrl, taglineDevanagari, taglineEnglish
+      //   (branding — also gated at /branding storage path)
+      //   brandName, brandNameDevanagari, market, activeFromDay (shop identity)
+      //
+      // Notes:
+      //   - shopId, ownerUid, createdAt are ownership/provenance fields. NEVER
+      //     in either allowlist. Set server-side by provisionNewShop. Any
+      //     client-side change is a tenant-pollution / identity-theft surface.
+      //   - The allowlist style (hasOnly) is the inverse of the previous
+      //     denylist (hasAny). It rejects fields we did not foresee, instead of
+      //     letting them through. Adding a new client-writable field becomes a
+      //     deliberate, reviewable rule change.
+      allow update: if isShopOperator(shopId) && shopIsWritable(shopId) && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'presenceStatus', 'presenceMessage', 'presenceReturnTime',
+          'presenceUpdatedAt',
+          'absenceVoiceNoteRef', 'absenceVoiceNoteDuration',
+          'isOnline', 'lastActiveAt',
+          'updatedAt'
+        ])
+        || (
+          isBhaiyaOf(shopId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            // Tier 1 (operational) fields — bhaiya can also touch these.
+            'presenceStatus', 'presenceMessage', 'presenceReturnTime',
+            'presenceUpdatedAt',
+            'absenceVoiceNoteRef', 'absenceVoiceNoteDuration',
+            'isOnline', 'lastActiveAt',
+            'updatedAt',
+            // Tier 2 (bhaiya-only) — lifecycle.
+            'shopLifecycle', 'shopLifecycleChangedAt', 'shopLifecycleReason',
+            'dpdpRetentionUntil',
+            // Tier 2 — payment + contact identity.
+            'upiVpa', 'gstNumber', 'whatsappNumberE164',
+            // Tier 2 — branding.
+            'primaryColorHex', 'shopkeeperFaceUrl',
+            'taglineDevanagari', 'taglineEnglish',
+            // Tier 2 — shop identity (rare; e.g., correcting brand spelling).
+            'brandName', 'brandNameDevanagari', 'market', 'activeFromDay'
+          ])
+        )
+      );
       allow delete: if false;
 
       // ---------------------------------------------------------------------
@@ -204,7 +290,9 @@ service cloud.firestore {
 
       match /theme/{themeDocId} {
         allow read: if isSignedIn();
-        allow write: if isShopOperator(shopId) && shopIsWritable(shopId);
+        // Theme writes are bhaiya-only — they affect shop branding visible to
+        // all customers. beta/munshi must not be able to change brand tokens.
+        allow write: if isBhaiyaOf(shopId) && shopIsWritable(shopId);
       }
 
       // ---------------------------------------------------------------------
@@ -239,6 +327,15 @@ service cloud.firestore {
       // Create/update/delete: bhaiya-only (PRD S4.2 AC + SAD §5 permissions).
       // The `signupNewOperator` Cloud Function bypasses rules via admin SDK
       // for the very first operator (PRD PQ-C locked answer).
+      //
+      // pending_* docs: bhaiya creates pre-registration invite markers with
+      // docId `pending_{timestamp}` and status: 'pending_invite'. These satisfy
+      // shopIdMatches(shopId) because the shopId field is written into the doc.
+      // When the invitee signs in with Google, the signupNewOperator Cloud
+      // Function matches their email to the pending doc, creates a proper
+      // /operators/{firebase_uid} doc (keyed by real UID), and issues
+      // {role, shopId} custom claims via Admin SDK. The pending_* doc is then
+      // deleted by the Cloud Function. Client code never sets custom claims.
 
       match /operators/{operatorUid} {
         allow read: if isShopOperator(shopId);
@@ -751,9 +848,17 @@ service cloud.firestore {
         // in their shop via isShopOperator (which checks the shopId token claim).
         // WS5.1: replaced bare isSignedIn() — any signed-in user of shop B was
         // able to read shop A's threads before this fix.
-        allow read: if isSignedIn()
-                    && (resource.data.customerUid == request.auth.uid
-                        || isShopOperator(shopId));
+        allow get: if isSignedIn()
+                   && (
+                     (exists(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId))
+                      && (resource.data.customerUid == request.auth.uid
+                          || isShopOperator(shopId)))
+                     ||
+                     (!exists(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId))
+                      && exists(/databases/$(database)/documents/shops/$(shopId)/projects/$(threadId))
+                      && get(/databases/$(database)/documents/shops/$(shopId)/projects/$(threadId)).data.customerUid == request.auth.uid)
+                   );
+        allow list: if isSignedIn() && isShopOperator(shopId);
 
         // Create: thread owner must be the caller; cross-shop callers blocked.
         // callerShopMatchesOrUnset allows anonymous pre-OTP customers (no claim).
@@ -818,15 +923,113 @@ service cloud.firestore {
                       && (get(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId)).data.customerUid == request.auth.uid
                           || isShopOperator(shopId));
 
-          // Create: only the thread's customerUid or a shop operator may post.
-          // authorUid must match the caller. shopIsWritable prevents writes
-          // into deactivated shops. The get() on the parent thread verifies
-          // membership without a separate collection lookup.
+          // Create: strict per-type schema allowlist (B6 hardening).
+          //
+          // Common guards (apply to every branch):
+          //   - authorUid must equal request.auth.uid (no impersonation)
+          //   - messageId field must equal the path messageId (the adapter
+          //     pre-allocates with .doc() and sets messageId=doc.id; this
+          //     pins the doc-id ↔ field-id contract at the rule layer)
+          //   - shopId / threadId / projectId must equal path values
+          //   - projectId == threadId (the chat-message adapter contract:
+          //     a thread is 1:1 with a project, so threadId IS the projectId)
+          //   - shopIsWritable(shopId) — ADR-013 write-freeze
+          //   - authorRole must match the caller's actual identity via
+          //     isAuthorRoleCallerMatch — closes role spoofing, including
+          //     the 'system' impersonation surface
+          //   - thread membership: customer authors must be the thread
+          //     customer; operator authors must be Google-signed operators
+          //     on this shop
+          //
+          // Per-type shape (hasOnly keys + type-specific required fields):
+          //   - text:           textBody (non-empty string)
+          //   - voice_note:     voiceNoteId + voiceNoteDurationSeconds (5..60)
+          //   - image:          imageUrl (non-empty string)
+          //   - price_proposal: proposedPrice (>= 0) + lineItemId (operator only)
+          //
+          // 'system' type is NOT in any branch — clients cannot write
+          // system messages. The legacy customer-side price-acceptance
+          // confirmation that wrote authorRole='system' was tightened to
+          // require a Cloud Function path in Phase B+ work; until then,
+          // that single legacy write is blocked at the rule layer (the
+          // customer can still accept proposals — only the optional
+          // confirmation bubble is suppressed).
+          //
+          // Extra/unknown fields are REJECTED — hasOnly() is the inverse
+          // of hasAll(): the document must use EXACTLY the listed keys.
           allow create: if isSignedIn()
                         && shopIsWritable(shopId)
+                        // ---- Common identity + path bindings ----
                         && request.resource.data.authorUid == request.auth.uid
+                        && request.resource.data.messageId == messageId
+                        && request.resource.data.shopId == shopId
+                        && request.resource.data.threadId == threadId
+                        && request.resource.data.projectId == threadId
+                        // ---- Membership ----
                         && (get(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId)).data.customerUid == request.auth.uid
-                            || isShopOperator(shopId));
+                            || isShopOperator(shopId))
+                        // ---- Author-role spoofing guard ----
+                        && isAuthorRoleCallerMatch(
+                             request.resource.data.authorRole,
+                             get(/databases/$(database)/documents/shops/$(shopId)/chatThreads/$(threadId)).data.customerUid
+                           )
+                        // ---- Common field type guards (all message types) ----
+                        // hasOnly ensures no extra keys; hasAll + type checks
+                        // ensure the required common fields are present and valid.
+                        // Without hasAll, a client can omit sentAt/readByUids
+                        // and bypass chat queries / parsers that assume them.
+                        && request.resource.data.sentAt is timestamp
+                        && request.resource.data.readByUids is list
+                        // ---- Per-type schema ----
+                        && (
+                          // ---- text ----
+                          (request.resource.data.type == 'text'
+                           && request.resource.data.textBody is string
+                           && request.resource.data.textBody.size() > 0
+                           && request.resource.data.keys().hasOnly([
+                                'messageId', 'shopId', 'threadId', 'projectId',
+                                'authorUid', 'authorRole', 'type', 'textBody',
+                                'sentAt', 'readByUids'
+                              ]))
+                          ||
+                          // ---- voice_note ----
+                          (request.resource.data.type == 'voice_note'
+                           && request.resource.data.voiceNoteId is string
+                           && request.resource.data.voiceNoteId.size() > 0
+                           && request.resource.data.voiceNoteDurationSeconds is number
+                           && request.resource.data.voiceNoteDurationSeconds >= 5
+                           && request.resource.data.voiceNoteDurationSeconds <= 60
+                           && request.resource.data.keys().hasOnly([
+                                'messageId', 'shopId', 'threadId', 'projectId',
+                                'authorUid', 'authorRole', 'type',
+                                'voiceNoteId', 'voiceNoteDurationSeconds',
+                                'sentAt', 'readByUids'
+                              ]))
+                          ||
+                          // ---- image ----
+                          (request.resource.data.type == 'image'
+                           && request.resource.data.imageUrl is string
+                           && request.resource.data.imageUrl.size() > 0
+                           && request.resource.data.keys().hasOnly([
+                                'messageId', 'shopId', 'threadId', 'projectId',
+                                'authorUid', 'authorRole', 'type', 'imageUrl',
+                                'sentAt', 'readByUids'
+                              ]))
+                          ||
+                          // ---- price_proposal — operator only ----
+                          (request.resource.data.type == 'price_proposal'
+                           && isShopOperator(shopId)
+                           && request.resource.data.proposedPrice is number
+                           && request.resource.data.proposedPrice >= 0
+                           && request.resource.data.lineItemId is string
+                           && request.resource.data.lineItemId.size() > 0
+                           && request.resource.data.keys().hasOnly([
+                                'messageId', 'shopId', 'threadId', 'projectId',
+                                'authorUid', 'authorRole', 'type',
+                                'proposedPrice', 'lineItemId',
+                                'sentAt', 'readByUids'
+                              ]))
+                        );
 
           // Update: ONLY readByUids (read-tracking). Caller must be the thread
           // owner or a shop operator — same membership check as create.

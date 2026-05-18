@@ -112,8 +112,12 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
       final downloadUrl = await uploadTask.ref.getDownloadURL();
       _log.info('uploadCatalogImage: stored in Firebase Storage ($path)');
 
+      // F006: return the download URL as publicId so callers that persist the
+      // ID and later call getCatalogUrl(publicId) get a usable URL back.
+      // getCatalogUrl detects https:// prefixes and short-circuits to the URL
+      // directly instead of building a Cloudinary path from a Firebase ID.
       return CatalogUploadResult(
-        publicId: path,
+        publicId: downloadUrl,
         url: downloadUrl,
         width: 0, // Not available without image decoding
         height: 0,
@@ -129,6 +133,14 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
 
   @override
   String getCatalogUrl(String publicId, {String? transform}) {
+    // F006 interim path: if the publicId is a full https:// URL (Firebase
+    // Storage download URL stored during the interim catalog upload phase),
+    // return it directly — Cloudinary transform syntax does not apply and
+    // the URL is already delivery-ready via Firebase Storage CDN.
+    if (publicId.startsWith('https://')) {
+      return publicId;
+    }
+
     // Cloudinary delivery URL format:
     //   https://res.cloudinary.com/{cloud_name}/image/upload/{transform}/{public_id}
     //
@@ -222,6 +234,98 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   }
 
   // ---------------------------------------------------------------------------
+  // Chat voice notes — private Firebase Storage path
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<void> uploadChatVoiceNote({
+    required List<int> bytes,
+    required String shopId,
+    required String projectId,
+    required String voiceNoteId,
+  }) async {
+    // NOTE: No kill-switch probe here. _isUploadKillSwitchActive is wired to
+    // listener.isCloudinaryBlocked in the app — a Cloudinary budget breaker
+    // that is NOT appropriate for Firebase Storage chat audio. Using it here
+    // would silence the chat mic whenever Cloudinary catalog uploads are blocked
+    // (a separate cost concern). The UI layer already calls isFirestoreBlocked
+    // before invoking this method, which covers the kill-switch contract for
+    // Firebase Storage writes. The master kill switch (killSwitchActive) would
+    // be the correct probe for this path, but the adapter receives only the
+    // Cloudinary probe via constructor injection; a separate probe parameter
+    // would be the clean fix — queued for a future MediaStore interface revision.
+    _validateShopScope(shopId);
+    _validateProjectId(projectId);
+    _validateVoiceNoteId(voiceNoteId);
+
+    final ref = _chatVoiceNoteRef(shopId, projectId, voiceNoteId);
+    final payload = Uint8List.fromList(bytes);
+
+    try {
+      await ref.putData(
+        payload,
+        SettableMetadata(
+          contentType: 'audio/mp4',
+          customMetadata: <String, String>{
+            'shopId': shopId,
+            'projectId': projectId,
+            'voiceNoteId': voiceNoteId,
+            'type': 'chat',
+          },
+        ),
+      );
+      _log.info(
+        'chat voice note uploaded: shop=$shopId, project=$projectId, '
+        'id=$voiceNoteId',
+      );
+    } on FirebaseException catch (e) {
+      throw MediaStoreException(
+        _mapFirebaseStorageError(e.code),
+        'Firebase Storage chat voice note upload failed: ${e.message ?? e.code}',
+        e,
+      );
+    } on Object catch (e, st) {
+      _log.warning('chat voice note upload failed: $e\n$st');
+      throw MediaStoreException(
+        MediaStoreErrorCode.unknown,
+        'Unexpected error uploading chat voice note: $e',
+        e,
+      );
+    }
+  }
+
+  @override
+  Future<String> getChatVoiceNoteUrl({
+    required String shopId,
+    required String projectId,
+    required String voiceNoteId,
+  }) async {
+    _validateShopScope(shopId);
+    _validateProjectId(projectId);
+    _validateVoiceNoteId(voiceNoteId);
+
+    final ref = _chatVoiceNoteRef(shopId, projectId, voiceNoteId);
+
+    try {
+      return await ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found' ||
+          e.code == 'storage/object-not-found') {
+        throw MediaStoreException(
+          MediaStoreErrorCode.notFound,
+          'Chat voice note $voiceNoteId not found in shop $shopId',
+          e,
+        );
+      }
+      throw MediaStoreException(
+        _mapFirebaseStorageError(e.code),
+        'Firebase Storage getChatVoiceNoteUrl failed: ${e.message ?? e.code}',
+        e,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Internal helpers
   // ---------------------------------------------------------------------------
 
@@ -230,12 +334,30 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
   /// Path contract per PRD I6.6 AC #6:
   ///   `shops/{shopId}/voice_notes/{voiceNoteId}.m4a`
   ///
-  /// The bucket prefix (`gs://yugma-dukaan-{env}.appspot.com/`) is supplied
-  /// by the `FirebaseStorage` instance the caller passed to the constructor —
-  /// which is the current Firebase project's default bucket. Dev tests write
-  /// to `yugma-dukaan-dev`, staging to staging, prod to prod.
+  /// Public voice notes (greeting, presence). Chat voice notes use
+  /// [_chatVoiceNoteRef] to enable stricter Storage access rules.
   Reference _voiceNoteRef(String shopId, String voiceNoteId) {
     return _firebaseStorage.ref('shops/$shopId/voice_notes/$voiceNoteId.m4a');
+  }
+
+  /// Build the PRIVATE chat voice note Storage reference.
+  ///
+  ///   `shops/{shopId}/chat_voice_notes/{projectId}/{voiceNoteId}.m4a`
+  ///
+  /// Project-scoped (Codex r7 finding #2 fix): Storage rules can now tie
+  /// reads to the owning chat thread's customerUid via
+  /// `firestore.get(chatThreads/{projectId}).data.customerUid`. Previously
+  /// the rule could only verify the caller had a customer doc in this
+  /// shop, which let any phone-OTP'd customer of shop X read any chat
+  /// voice note in shop X if they guessed the auto-generated noteId.
+  Reference _chatVoiceNoteRef(
+    String shopId,
+    String projectId,
+    String voiceNoteId,
+  ) {
+    return _firebaseStorage.ref(
+      'shops/$shopId/chat_voice_notes/$projectId/$voiceNoteId.m4a',
+    );
   }
 
   /// Reject empty strings and path traversal attempts.
@@ -265,6 +387,21 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
       throw MediaStoreException(
         MediaStoreErrorCode.uploadFailed,
         'voiceNoteId contains illegal characters: $voiceNoteId',
+      );
+    }
+  }
+
+  void _validateProjectId(String projectId) {
+    if (projectId.isEmpty) {
+      throw const MediaStoreException(
+        MediaStoreErrorCode.uploadFailed,
+        'projectId must not be empty',
+      );
+    }
+    if (projectId.contains('/') || projectId.contains('..')) {
+      throw MediaStoreException(
+        MediaStoreErrorCode.uploadFailed,
+        'projectId contains illegal characters: $projectId',
       );
     }
   }

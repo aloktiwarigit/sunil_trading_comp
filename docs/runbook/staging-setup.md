@@ -496,4 +496,147 @@ Prod rollback is **never** done via this runbook — production recovery is a se
 
 ---
 
-*Last updated: 2026-04-11 (Phase 1.8 / staging prep runbook, approval pending Alok's go for Sprint 5).*
+---
+
+## Build commands per environment
+
+### Dev (local development — default)
+```
+flutter run --debug
+# or
+flutter build apk --debug
+```
+No extra flags needed. `FIREBASE_ENV` defaults to `dev`, which selects
+`firebase_options_dev.dart` (real dev credentials, safe to commit).
+
+### Staging
+```bash
+# First, ensure firebase_options_staging.dart has real credentials:
+flutterfire configure --project yugma-dukaan-staging \
+  --out apps/shopkeeper_app/lib/firebase_options_staging.dart
+
+# Build — FIREBASE_ENV must be set BOTH as an OS env var (so the Android
+# Gradle plugin in build.gradle.kts picks the right google-services.{env}.json)
+# AND as a --dart-define (so the Flutter app selects the right
+# FirebaseOptions). Flutter's --dart-define does NOT propagate to Gradle.
+
+# macOS / Linux:
+FIREBASE_ENV=staging flutter build apk --release --dart-define=FIREBASE_ENV=staging
+FIREBASE_ENV=staging flutter build ipa --release --dart-define=FIREBASE_ENV=staging
+
+# Windows PowerShell:
+$env:FIREBASE_ENV='staging'; flutter build apk --release --dart-define=FIREBASE_ENV=staging
+$env:FIREBASE_ENV='staging'; flutter build ipa --release --dart-define=FIREBASE_ENV=staging
+```
+
+### Production
+```bash
+# First, ensure firebase_options_prod.dart has real credentials:
+flutterfire configure --project yugma-dukaan-prod \
+  --out apps/shopkeeper_app/lib/firebase_options_prod.dart
+
+# Build — same dual-set rule as staging: FIREBASE_ENV in the env AND
+# --dart-define. If you forget the env var, Gradle silently builds against
+# google-services.json (which on most workspaces is dev), while Dart talks
+# to prod Firebase — a split-brain that breaks Google Sign-In + FCM.
+
+# macOS / Linux:
+FIREBASE_ENV=prod flutter build apk --release --dart-define=FIREBASE_ENV=prod
+FIREBASE_ENV=prod flutter build ipa --release --dart-define=FIREBASE_ENV=prod
+
+# Windows PowerShell:
+$env:FIREBASE_ENV='prod'; flutter build apk --release --dart-define=FIREBASE_ENV=prod
+$env:FIREBASE_ENV='prod'; flutter build ipa --release --dart-define=FIREBASE_ENV=prod
+```
+
+Note: Never run a release build for staging/prod without first running
+`flutterfire configure` for that environment. The `assertFirebaseEnvConfigured()`
+call in `firebase_env.dart` will throw a `StateError` at app startup if
+placeholder credentials are detected — the build fails fast with a clear error
+rather than silently connecting to the wrong Firebase project. Likewise the
+Android Gradle plugin (`android/app/build.gradle.kts`) throws a
+`GradleException` if FIREBASE_ENV is set to an env whose
+`google-services.{env}.json` is missing from `android/app/`.
+
+The committed `firebase_options_staging.dart` and `firebase_options_prod.dart`
+are **template files** with placeholder strings. They compile cleanly and
+are safe to commit. Only the real-credential output (which you must NOT
+commit) enables actual staging/prod connectivity.
+
+---
+
+---
+
+## iOS GoogleService-Info.plist setup
+
+`GoogleService-Info.plist` is gitignored (see `apps/shopkeeper_app/ios/.gitignore`). You must place the real file for each environment before building or running the iOS app.
+
+### Step 1 — Download the plist for each environment
+
+1. Open the [Firebase Console](https://console.firebase.google.com/).
+2. Select the Firebase project for the target environment (`yugma-dukaan-dev`, `yugma-dukaan-staging`, or `yugma-dukaan-prod`).
+3. Go to **Project Settings** (gear icon) → **Your apps** → select the iOS app (bundle ID `com.yugmalabs.shopkeeperApp` or similar).
+4. Click **Download GoogleService-Info.plist**.
+5. Place it at `apps/shopkeeper_app/ios/Runner/GoogleService-Info.plist`.
+
+Repeat for each environment, swapping the file at build time (or maintain separate files named `GoogleService-Info-dev.plist` etc. and copy the right one before each build).
+
+### Step 2 — Configure `GOOGLE_SIGN_IN_CLIENT_ID_REVERSED` per environment
+
+`Info.plist` references `$(GOOGLE_SIGN_IN_CLIENT_ID_REVERSED)` for the Google Sign-In OAuth callback URL scheme. The value differs per Firebase environment because each environment has its own OAuth client.
+
+The repo holds the wiring in three files (per the B5 cleanup):
+
+| File | Purpose | Committed? |
+|---|---|---|
+| `apps/shopkeeper_app/ios/Flutter/Debug.xcconfig` | Includes `firebase/google_sign_in.dev.xcconfig` | yes |
+| `apps/shopkeeper_app/ios/Flutter/Release.xcconfig` | Includes `firebase/google_sign_in.prod.xcconfig` | yes |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.prod.xcconfig` | Real prod REVERSED_CLIENT_ID | yes (public OAuth ID) |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.dev.xcconfig.template` | Template for the dev variant | yes |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.dev.xcconfig` | Developer-local dev REVERSED_CLIENT_ID | **no — gitignored** |
+| `apps/shopkeeper_app/ios/firebase/google_sign_in.staging.xcconfig` | Staging REVERSED_CLIENT_ID | yes (when populated — see below) |
+
+**For a debug build against dev Firebase (your laptop):**
+
+```bash
+cd apps/shopkeeper_app/ios/firebase
+cp google_sign_in.dev.xcconfig.template google_sign_in.dev.xcconfig
+# Edit and set GOOGLE_SIGN_IN_CLIENT_ID_REVERSED to the dev project's
+# REVERSED_CLIENT_ID from its GoogleService-Info.plist.
+```
+
+The local `.dev.xcconfig` is gitignored — your value never leaves your machine.
+
+**For a release build against staging:**
+
+1. Enable Google Sign-In for `yugma-dukaan-staging` in the Firebase Console (Authentication → Sign-in method → Google → Enable). This generates the staging OAuth client.
+2. Download the updated `GoogleService-Info.plist` for the staging iOS app and place it at `apps/shopkeeper_app/ios/firebase/GoogleService-Info.staging.plist` (overwriting the existing one). The new plist will include `REVERSED_CLIENT_ID`.
+3. Create `apps/shopkeeper_app/ios/firebase/google_sign_in.staging.xcconfig` with:
+   ```
+   GOOGLE_SIGN_IN_CLIENT_ID_REVERSED = com.googleusercontent.apps.939619699554-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+   ```
+   Substitute the real REVERSED_CLIENT_ID from the staging plist. Commit this file — OAuth client IDs are public per Google's documentation.
+4. Switch the `#include?` line in `Release.xcconfig` to `google_sign_in.staging.xcconfig` before archiving (or wait for Phase D "Release-staging" Xcode configuration).
+
+**Why this matters:** without the right xcconfig include, iOS will not register the correct custom URL scheme for the OAuth callback. The sign-in flow will fail with an "OAuth scheme not registered" error on the first sign-in attempt — the intended failure mode (visible failure > silently bouncing through the prod OAuth client like the old hardcoded setup did).
+
+### Step 3 — SHA registration for Android (keystore steps)
+
+When you generate a release keystore, register its SHA-1 fingerprint with Firebase so Google Sign-In works on Android release builds:
+
+1. Extract the SHA-1 from your keystore:
+   ```bash
+   keytool -list -v -keystore /path/to/release.keystore -alias YOUR_KEY_ALIAS
+   ```
+   Copy the `SHA1:` line from the output.
+
+2. Go to **Firebase Console** → **Project Settings** → **Your apps** → select the Android app.
+3. Scroll to **SHA certificate fingerprints** → **Add fingerprint**.
+4. Paste the SHA-1 value and save.
+5. Re-download `google-services.json` and commit the updated file to `apps/shopkeeper_app/android/app/google-services.json`.
+
+Repeat for each environment (dev / staging / prod), using the corresponding keystore and Firebase project.
+
+---
+
+*Last updated: 2026-05-14 (Phase B prod-readiness — Android release signing + iOS permission strings + GoogleService-Info.plist setup).*
