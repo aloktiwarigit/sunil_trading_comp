@@ -174,6 +174,68 @@ void main() {
 
     group('uploadVoiceNote', () {
       test(
+        'Codex r8 P2 #2: throws killSwitchActive when isFirestoreStorageKillSwitchActive probe returns true',
+        () async {
+          // Previously, uploadVoiceNote called Firebase Storage directly even
+          // when the kill-switch was active — a real cost-emergency hole on
+          // the greeting / SKU intro / presence absence audio paths. The fix
+          // adds a second probe to the constructor and gates this method
+          // before putData() is reached. Verify the gate fires.
+          final killedAdapter = MediaStoreCloudinaryFirebase(
+            firebaseStorage: mockStorage,
+            cloudinaryCloudName: 'yugma-test',
+            isFirestoreStorageKillSwitchActive: () async => true,
+          );
+
+          await expectLater(
+            killedAdapter.uploadVoiceNote(
+              bytes: <int>[1, 2, 3, 4],
+              shopId: 'sunil-trading-company',
+              voiceNoteId: 'vn_kill_test',
+            ),
+            throwsA(
+              isA<MediaStoreException>().having(
+                (e) => e.code,
+                'code',
+                MediaStoreErrorCode.killSwitchActive,
+              ),
+            ),
+          );
+          // Make sure putData was NEVER called — short-circuit must precede I/O.
+          verifyNever(() => mockRef.putData(any(), any()));
+        },
+      );
+
+      test(
+        'Codex r8 P2 #2: throws killSwitchActive on uploadChatVoiceNote too',
+        () async {
+          // Same gate applies to the chat-thread voice path.
+          final killedAdapter = MediaStoreCloudinaryFirebase(
+            firebaseStorage: mockStorage,
+            cloudinaryCloudName: 'yugma-test',
+            isFirestoreStorageKillSwitchActive: () async => true,
+          );
+
+          await expectLater(
+            killedAdapter.uploadChatVoiceNote(
+              bytes: <int>[1, 2, 3, 4],
+              shopId: 'sunil-trading-company',
+              projectId: 'p_kill_test',
+              voiceNoteId: 'vn_kill_test',
+            ),
+            throwsA(
+              isA<MediaStoreException>().having(
+                (e) => e.code,
+                'code',
+                MediaStoreErrorCode.killSwitchActive,
+              ),
+            ),
+          );
+          verifyNever(() => mockRef.putData(any(), any()));
+        },
+      );
+
+      test(
         'uses canonical shop-scoped Cloud Storage path when building the ref',
         () async {
           // We don't try to mock UploadTask's Future-subtype behavior

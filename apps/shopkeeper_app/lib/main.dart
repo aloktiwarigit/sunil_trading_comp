@@ -148,5 +148,9 @@ final mediaStoreProvider = Provider<MediaStore>((ref) {
     firebaseStorage: FirebaseStorage.instance,
     cloudinaryCloudName: cloudName.isNotEmpty ? cloudName : 'yugma-dukaan-dev',
     isUploadKillSwitchActive: () => listener.isCloudinaryBlocked,
+    // Codex r8 P2 #2 fix: voice-note paths (greeting / SKU intro /
+    // presence absence / chat audio) now honour the master killSwitchActive
+    // + firestoreWritesBlocked sub-flag, not just the Cloudinary probe.
+    isFirestoreStorageKillSwitchActive: () => listener.isFirestoreBlocked,
   );
 });
