@@ -128,3 +128,11 @@ docs/reviews/.phase-*.log
 # dumps captured during local Codex review runs. Evidence that matters lives
 # in docs/reviews/codex-phase-*.md (committed); this dir is throwaway.
 .codex-review/
+
+# Codex review iteration noise — large auto-generated review logs from
+# codex CLI runs. Markers/results land in .codex-review-passed instead.
+docs/reviews/codex-prod-readiness-*.md
+docs/reviews/codex-phase-A-followup-*.md
+
+# One-off local diff dumps.
+diff_*.txt

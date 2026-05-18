@@ -21,6 +21,9 @@
 
 name: Cross-tenant integrity
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]
@@ -34,7 +37,7 @@ jobs:
 
   ts-rules-test:
     name: TS rules test (emulator)
-    runs-on: [self-hosted, linux, x64, yugma]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
@@ -94,7 +97,7 @@ jobs:
 
   dart-shape-test:
     name: Dart shape test
-    runs-on: [self-hosted, linux, x64, yugma]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
@@ -125,7 +128,7 @@ jobs:
 
   import-audit:
     name: project_patch import audit
-    runs-on: [self-hosted, linux, x64, yugma]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:

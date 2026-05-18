@@ -1,5 +1,8 @@
 name: Cloud Functions CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]
@@ -14,7 +17,7 @@ on:
 jobs:
   build-and-test:
     name: Lint + build + test
-    runs-on: [self-hosted, linux, x64, yugma]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     if: ${{ hashFiles('functions/package.json') != '' }}
 

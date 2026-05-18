@@ -7,6 +7,9 @@
 
 name: Flutter CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]
@@ -27,7 +30,7 @@ on:
 jobs:
   analyze-and-test:
     name: Analyze + test (lib_core + apps)
-    runs-on: [self-hosted, linux, x64, yugma]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
 
     steps:
