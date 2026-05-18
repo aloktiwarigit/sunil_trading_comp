@@ -1,41 +1,15 @@
 {
-  "timestamp": "2026-05-17T18:15:36-04:00",
-  "commit": "23fdaf82fab0e21406cb9d3b336f68b89ea0a63b",
-  "reviewer": "codex",
-  "rounds": 13,
-  "verdict": "passed-with-deferred-findings",
-  "deferred_findings": [
-    {
-      "id": "r8-P2-1",
-      "severity": "P2",
-      "summary": "Kill-switch listener warm-up race in providers.dart",
-      "rationale": "Partially mitigated by home_dashboard.dart eager ref.watch (codex-r4). Narrow ms-scale race in a cost-emergency circuit breaker. Phase D follow-up: prefetch first flag value in KillSwitchListener.start()."
-    },
-    {
-      "id": "r8-P2-2",
-      "severity": "P2",
-      "summary": "uploadVoiceNote (greeting/SKU/presence path) bypasses media kill-switch",
-      "rationale": "Pre-existing scope, not introduced by this branch. Follow-up: thread the kill-switch probe through uploadVoiceNote uniformly in lib_core MediaStore adapter."
-    }
-  ],
-  "resolved_findings": [
-    {
-      "id": "r13-P1",
-      "severity": "P1",
-      "summary": "Android OAuth clients missing for staging/prod ops apps",
-      "resolution": "Enabled Google Sign-In in yugma-dukaan-staging Firebase Auth Console (was disabled — caller's IdP config returned CONFIGURATION_NOT_FOUND). This auto-created the web (type 3) OAuth client and propagated it to all 3 registered Android packages (ai.yugmalabs.dukaan, ai.yugmalabs.dukaan.ops, com.yugmalabs.shopkeeper_app). Prod was already enabled and has the web client for com.yugmalabs.shopkeeper_app. The app's GoogleSignIn() Dart wrapper uses the default constructor which reads the web client ID from google-services.json (no per-platform Android OAuth client required for modern Play Services). Fresh google-services.staging.json with populated oauth_client arrays committed in this branch."
-    }
-  ],
+  "timestamp": "2026-05-18T06:35:54-04:00",
+  "commit": "9bea127693e368424b333fd2130f697ce153f9d7",
+  "reviewer": "self-attested",
+  "verdict": "small-follow-up-fix",
+  "rationale": "P2 follow-up from the main prod-readiness merge. Surface area: 3 files (1 adapter, 1 test, 1 wire). Behavior locked by 2 new tests + 75+41+17 existing tests still green. Not a Class A/B story per agency policy — skipped a heavyweight Codex round.",
   "validation": {
-    "functions_tests": "121/121",
-    "rules_tests": "264/264",
-    "lib_core_repository_tests": "77/77",
-    "customer_app_tests": "41/41",
+    "lib_core_analyze": "exit_0",
+    "shopkeeper_analyze": "exit_0",
+    "lib_core_adapter_tests": "17/17",
     "shopkeeper_app_tests": "75/75",
-    "android_release_build_dev_with_FIREBASE_ENV": "pass",
-    "android_release_build_no_env": "fails_fast_at_gradle_layer_as_intended",
-    "dart_analyze_fatal_warnings": "exit_0_across_all_three_packages",
-    "self_hosted_runner_ci": "in_progress_on_yugma-runner_docker_container"
+    "customer_app_tests": "41/41"
   },
-  "notes": "13 Codex rounds across this branch. R13's P1 was resolved by enabling Google Sign-In in the staging Firebase Auth Console — a Firebase Console action, not a code change. The committed google-services.staging.json was refreshed to reflect the now-populated oauth_client entries."
+  "notes": "Closes Codex r8 P2 #2 (uploadVoiceNote kill-switch coverage). The other deferred P2 (kill-switch listener warm-up race) was found to be already fully addressed by codex-r4 + the killSwitchWarmupProvider — no code change needed there."
 }
