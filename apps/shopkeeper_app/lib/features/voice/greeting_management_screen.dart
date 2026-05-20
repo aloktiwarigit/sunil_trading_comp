@@ -220,7 +220,7 @@ class GreetingManagementScreen extends ConsumerWidget {
           ),
         ),
         content: Text(
-          'आपका रिकॉर्ड किया हुआ स्वागत संदेश हट जाएगा और डिफ़ॉल्ट संदेश लग जाएगा।',
+          'आपका रिकॉर्ड किया हुआ स्वागत संदेश हट जाएगा और मूल संदेश लग जाएगा।',
           style: TextStyle(
             fontFamily: YugmaFonts.devaBody,
             fontSize: YugmaTypeScale.body,
@@ -252,7 +252,7 @@ class GreetingManagementScreen extends ConsumerWidget {
 
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('डिफ़ॉल्ट संदेश वापस आ गया')),
+                    SnackBar(content: Text('मूल संदेश वापस आ गया')),
                   );
                 }
               } catch (e) {

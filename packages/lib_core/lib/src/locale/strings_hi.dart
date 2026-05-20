@@ -945,7 +945,7 @@ class AppStringsHi extends AppStrings {
   String get udhaarOriginalAmountPrefix => 'मूल राशि';
 
   @override
-  String udhaarPartialPaymentCount(int count) => '$count किस्त चुकाई';
+  String udhaarPartialPaymentCount(int count) => '$count बार चुकाया';
 
   @override
   String udhaarRemindersSentCount(int count) => '$count रिमाइंडर भेजे गए';

@@ -294,7 +294,7 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
         errorMessage: e.message,
       ));
     } on Exception catch (e) {
-      _log.warning('payment failed (network/unknown): $e');
+      _log.warning('payment recording exception (network/unknown): $e');
       state = AsyncData(PaymentFlowState(
         stage: PaymentFlowStage.error,
         project: state.valueOrNull?.project,

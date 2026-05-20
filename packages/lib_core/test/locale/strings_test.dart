@@ -345,7 +345,8 @@ void main() {
       'कर्ज़', // debt
       'डिफ़ॉल्ट', // default
       'वसूली', // collection
-      'क़िस्त', // installment
+      'क़िस्त', // installment (with nukta)
+      'किस्त', // installment (without nukta — same word, different Unicode)
       'क़िस्त बंदी', // installment plan
       'भुगतान विफल', // payment failed (too harsh)
     ];

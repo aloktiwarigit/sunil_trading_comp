@@ -1024,7 +1024,7 @@ abstract class AppStrings {
   /// Original amount prefix: "मूल राशि: ₹..."
   String get udhaarOriginalAmountPrefix;
 
-  /// Partial payments count: "N किस्त चुकाई"
+  /// Partial payments count: "N बार चुकाया"
   String udhaarPartialPaymentCount(int count);
 
   /// Reminders sent count: "N रिमाइंडर भेजे गए"
