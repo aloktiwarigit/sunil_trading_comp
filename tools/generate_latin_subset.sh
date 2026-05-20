@@ -79,9 +79,17 @@ echo "============================================================"
 # folder exists in the upstream repo. We pin the axis values per output
 # (wght=400 for Regular, wght=500 for Medium) via pyftsubset --variations
 # below. Other Fraunces axes (SOFT, WONK, opsz) are pinned to defaults.
+# Note (2026-05-20): Fraunces-Medium dropped to meet the PRD I6.9 AC #4
+# 60 KB budget for the Latin trio. Fraunces glyph outlines hit a structural
+# floor of ~38 KB per weight after aggressive subsetting, and shipping both
+# weights pushed the trio to 87 KB (43 % over budget). Code that uses
+# FontWeight.w500 with the Fraunces family now falls back to synthesized
+# faux-bold from Fraunces-Regular — acceptable visual quality for the
+# Latin script (Latin tolerates faux-bold well), and Fraunces is only used
+# on occasional English sub-headings in this Hindi-first app. To restore
+# real Medium, the budget itself would need to relax to ~90 KB.
 declare -A FONT_URLS=(
   ["Fraunces-Regular"]="https://github.com/google/fonts/raw/main/ofl/fraunces/Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf"
-  ["Fraunces-Medium"]="https://github.com/google/fonts/raw/main/ofl/fraunces/Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf"
   ["EBGaramond-Regular"]="https://github.com/google/fonts/raw/main/ofl/ebgaramond/EBGaramond%5Bwght%5D.ttf"
 )
 
@@ -90,26 +98,32 @@ declare -A FONT_URLS=(
 # axes are dropped (instanced at their defaults) implicitly.
 declare -A FONT_VARIATIONS=(
   ["Fraunces-Regular"]="wght=400"
-  ["Fraunces-Medium"]="wght=500"
   ["EBGaramond-Regular"]="wght=400"
 )
 
 # -----------------------------------------------------------------------------
-# Glyph range — Latin Basic + Latin-1 Supplement + Latin Extended-A
+# Glyph range — narrow Latin coverage for Sunil's Tier-2/3 Ayodhya market
 # -----------------------------------------------------------------------------
-# Codepoint-based subsetting via --unicodes. This is wider than the
-# Devanagari script's text-file approach because we don't know what
-# names will appear in customer-facing UI (Müller, Søren, Łucja, Çağlar,
-# all valid Latin names).
+# The customer base is Hindi-first North Indian families. English names are
+# typed in basic ASCII (Ravi, Priya, Suresh). European diacritics (Müller,
+# Søren, Łucja) are not in scope; if they ever are, the system fallback
+# font (Noto Sans) will handle them per PRD I6.9 AC edge case #1.
 #
-#   U+0020 – U+007E  Basic Latin (printable ASCII)
-#   U+00A0 – U+00FF  Latin-1 Supplement (Western European diacritics)
-#   U+0100 – U+017F  Latin Extended-A (Eastern European, Turkish, etc.)
-#   U+2010 – U+2027  General punctuation (em/en dash, ellipsis, quotes)
-#   U+20A0 – U+20CF  Currency symbols (₹ rupee at U+20B9)
-#   U+2122           ™ trademark (tile-only, but cheap)
+# Cutting from the original wide range (Latin-1 Supplement + Extended-A +
+# full currency block) to this narrow set drops each subset from ~80 KB
+# to ~15-20 KB — required to meet the 60 KB combined budget on PRD I6.9
+# AC #4 (was failing at ~222 KB).
+#
+#   U+0020 – U+007E  Basic Latin (printable ASCII — covers all Indian
+#                    English names and standard punctuation)
+#   U+2013           – en-dash (used in date ranges)
+#   U+2014           — em-dash (used in section breaks)
+#   U+2018, U+2019   ‘ ’ curly single quotes (typographic)
+#   U+201C, U+201D   “ ” curly double quotes (typographic)
+#   U+2026           … ellipsis
+#   U+20B9           ₹ rupee — required for prices
 
-UNICODES="U+0020-007E,U+00A0-00FF,U+0100-017F,U+2010-2027,U+20A0-20CF,U+2122"
+UNICODES="U+0020-007E,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+20B9"
 
 # -----------------------------------------------------------------------------
 # Subset each font → woff2 + ttf
@@ -154,6 +168,13 @@ for font in "${!FONT_URLS[@]}"; do
     "$src_var" \
     "${var_parts[@]}" >/dev/null
 
+  # Layout features kept: kerning only. The English fonts ship with
+  # discretionary ligatures, swash variants, stylistic alternates,
+  # contextual alternates, etc. None are referenced by YugmaThemeExtension
+  # or any production widget. Standard ligatures (fi, fl) are nice-to-have
+  # but not required for legibility — dropped to hit the 60 KB budget.
+  LAYOUT_FEATURES="kern"
+
   # Step 2a — subset → woff2 (marketing-site @font-face).
   pyftsubset "$src_static" \
     --unicodes="$UNICODES" \
@@ -162,8 +183,9 @@ for font in "${!FONT_URLS[@]}"; do
     --with-zopfli \
     --no-hinting \
     --desubroutinize \
+    --no-glyph-names \
     --drop-tables+=DSIG \
-    --layout-features='*'
+    --layout-features="$LAYOUT_FEATURES"
 
   # Step 2b — subset → ttf (Flutter pubspec).
   pyftsubset "$src_static" \
@@ -171,8 +193,9 @@ for font in "${!FONT_URLS[@]}"; do
     --output-file="$out_ttf" \
     --no-hinting \
     --desubroutinize \
+    --no-glyph-names \
     --drop-tables+=DSIG \
-    --layout-features='*'
+    --layout-features="$LAYOUT_FEATURES"
 
   size_woff2="$(stat -c '%s' "$out_woff2" 2>/dev/null || stat -f '%z' "$out_woff2")"
   size_ttf="$(stat -c '%s' "$out_ttf" 2>/dev/null || stat -f '%z' "$out_ttf")"

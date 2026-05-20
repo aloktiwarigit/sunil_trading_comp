@@ -115,8 +115,7 @@ flutter:
     - family: Mukta
       fonts:
         - asset: ../../assets/fonts/subset/Mukta-Regular.woff2
-        - asset: ../../assets/fonts/subset/Mukta-Medium.woff2
-          weight: 500
+        # Mukta-Medium dropped per PRD I6.9 AC #4 budget — faux-bold from Regular.
     - family: Fraunces
       fonts:
         - asset: ../../assets/fonts/subset/Fraunces-Regular.woff2
@@ -128,22 +127,50 @@ flutter:
         - asset: ../../assets/fonts/subset/DMMono-Regular.woff2
 ```
 
-## Current Phase 1.4 state (2026-04-11)
+## State (2026-05-20) — P0-1 budget compliance shipped
 
-- `tools/generate_devanagari_subset.sh` is the canonical pipeline script.
-- `docs/runbook/font-subset-build.md` (this file) documents the setup.
-- The actual `assets/fonts/subset/*.woff2` files have NOT been generated
-  yet — the dev environment needs `pip install fonttools brotli zopfli`
-  first, which is a deliberate per-developer decision (not an autonomous
-  agent action).
-- The first successful run is Phase 1.4.1 — a short follow-up where the
-  dev with the installed `fonttools` runs the script once, commits the
-  output files, and updates the app pubspecs. After that it's steady-state
-  rerun-on-strings-change.
-- No Sprint 2 B1.1/B1.2 screen can render Devanagari correctly until this
-  one-time build has been done. Until then, the system fallback font
-  (typically Noto Sans Devanagari on Android) is used — functional but
-  visually wrong.
+The subset pipeline has been run and the resulting font files are committed
+to `assets/fonts/subset/` and `packages/lib_core/assets/fonts/subset/`.
+Current measured sizes (woff2 wire-format):
+
+| File | Bytes | KB |
+|---|---|---|
+| TiroDevanagariHindi-Regular.woff2 | 44,056 | 43 |
+| Mukta-Regular.woff2 | 56,788 | 55 |
+| **Devanagari pair total** | **100,844** | **98** (budget 100) |
+| Fraunces-Regular.woff2 | 38,148 | 37 |
+| EBGaramond-Regular.woff2 | 12,236 | 12 |
+| DMMono-Regular.woff2 | 4,672 | 4 |
+| **Latin + mono trio total** | **55,056** | **53** (budget 60) |
+
+### Medium weights dropped (P0-1 trade-off)
+
+To hit the budgets, `Mukta-Medium.woff2` and `Fraunces-Medium.woff2` were
+dropped from the bundle. The fonts hit a structural floor in subsetting
+(~38 KB per Fraunces weight, ~57 KB Mukta-Regular) that left no room for
+both weights of either family.
+
+Effect on rendering:
+- `FontWeight.w500` with `Mukta` or `Fraunces` now falls back to faux-bold
+  synthesis from the Regular weight at runtime.
+- Latin script tolerates faux-bold well; Devanagari faux-bold is noticeable
+  but accepted for the controlled Sunil pilot. Revisit after pilot UX
+  feedback per `~/.claude/plans/this-project-is-ready-merry-sunrise.md` §3
+  P2-1.
+
+### CI enforcement
+
+The budgets are now enforced in `.github/workflows/ci-flutter.yml` via
+`tools/check_font_budgets.sh`. Any PR that pushes the woff2 totals over
+the budget fails CI.
+
+### Cold-start verification (deferred to physical-device test)
+
+Cold-start time on the 5-device matrix (Realme C21, Redmi 9, Tecno Spark
+9T, Galaxy M04, Lava Blaze 2 5G) on 3G must be confirmed <3s per Brief
+§ UX Spec §7. The byte-budget compliance is necessary but not sufficient
+— actual on-device measurement is a separate manual step that needs the
+hardware. Track under `docs/runbook/hindi_design_capacity_verification.md`.
 
 ## Cleaning up
 

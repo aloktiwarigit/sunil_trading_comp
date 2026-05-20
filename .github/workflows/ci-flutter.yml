@@ -69,6 +69,12 @@ jobs:
       - name: Run all unit tests
         run: melos run test
 
+      - name: Enforce font subset budgets (PRD I6.9 AC #4)
+        # Fails if assets/fonts/subset/*.woff2 sizes exceed the
+        # Devanagari pair (≤100 KB) or Latin+mono trio (≤60 KB) budgets.
+        # See tools/check_font_budgets.sh for rationale + remediation.
+        run: bash tools/check_font_budgets.sh
+
       - name: Smoke-build customer_app APK (debug)
         working-directory: apps/customer_app
         run: flutter build apk --debug --no-pub

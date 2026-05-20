@@ -46,26 +46,15 @@ const { title, description = '' } = Astro.props;
         src: url('/fonts/Mukta-Regular.woff2') format('woff2');
       }
       @font-face {
-        font-family: 'Mukta';
-        font-style: normal;
-        font-weight: 500;
-        font-display: swap;
-        src: url('/fonts/Mukta-Medium.woff2') format('woff2');
-      }
-      @font-face {
         font-family: 'Fraunces';
         font-style: normal;
         font-weight: 400;
         font-display: swap;
         src: url('/fonts/Fraunces-Regular.woff2') format('woff2');
       }
-      @font-face {
-        font-family: 'Fraunces';
-        font-style: normal;
-        font-weight: 500;
-        font-display: swap;
-        src: url('/fonts/Fraunces-Medium.woff2') format('woff2');
-      }
+      /* Mukta-Medium + Fraunces-Medium intentionally dropped per PRD I6.9
+         AC #4 budget compliance — see tools/generate_*_subset.sh comments.
+         font-weight: 500 falls back to faux-bold synthesis from Regular. */
       @font-face {
         font-family: 'EB Garamond';
         font-style: normal;
