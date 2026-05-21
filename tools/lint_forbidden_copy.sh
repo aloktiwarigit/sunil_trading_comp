@@ -205,6 +205,9 @@ EN_IDENTIFIER_COMPOUND_PATTERNS=(
   "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]|(DEBT)_[A-Z]|_[A-Z]*(DEBT)|_(debt)"
   "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]|(INSTALLMENT)_[A-Z]|_[A-Z]*(INSTALLMENT)|_(installment)"
   "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]|(DEFAULTER)_[A-Z]|_[A-Z]*(DEFAULTER)|_(defaulter)"
+  "(overdue)[A-Z_]|[a-z](Overdue)|(Overdue)[A-Za-z_]|(OVERDUE)_[A-Z]|_[A-Z]*(OVERDUE)|_(overdue)"
+  "(lending)[A-Z_]|[a-z](Lending)|(Lending)[A-Za-z_]|(LENDING)_[A-Z]|_[A-Z]*(LENDING)|_(lending)"
+  "(lender)[A-Z_]|[a-z](Lender)|(Lender)[A-Za-z_]|(LENDER)_[A-Z]|_[A-Z]*(LENDER)|_(lender)"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
