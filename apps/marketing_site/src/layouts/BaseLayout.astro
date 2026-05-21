@@ -26,9 +26,13 @@ const { title, description = '' } = Astro.props;
       Self-hosted Constraint 4 fonts (DPDP §6: no third-party fetch leaks
       visitor IP to Google Fonts CDN). Subset woff2 files are generated
       by tools/generate_devanagari_subset.sh + tools/generate_latin_subset.sh
-      and copied to public/fonts/ at A4 time. Long-lived cache headers are
-      set in firebase.json so the browser revalidates only when the file
-      hash changes.
+      and copied to public/fonts/ at A4 time.
+
+      firebase.json serves woff2 with Cache-Control: immutable,max-age=31536000.
+      Because browsers cache by URL, bump the ?v=N query param whenever the
+      font bytes change (re-subset, glyph additions, feature changes, etc.).
+      Current version: v=2 (P0-1 Codex review fixes — restored ञ/ृ/·,
+      added cjct feature, narrowed glyph ranges).
     -->
     <style is:global>
       @font-face {
@@ -36,21 +40,21 @@ const { title, description = '' } = Astro.props;
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url('/fonts/TiroDevanagariHindi-Regular.woff2') format('woff2');
+        src: url('/fonts/TiroDevanagariHindi-Regular.woff2?v=2') format('woff2');
       }
       @font-face {
         font-family: 'Mukta';
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url('/fonts/Mukta-Regular.woff2') format('woff2');
+        src: url('/fonts/Mukta-Regular.woff2?v=2') format('woff2');
       }
       @font-face {
         font-family: 'Fraunces';
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url('/fonts/Fraunces-Regular.woff2') format('woff2');
+        src: url('/fonts/Fraunces-Regular.woff2?v=2') format('woff2');
       }
       /* Mukta-Medium + Fraunces-Medium intentionally dropped per PRD I6.9
          AC #4 budget compliance — see tools/generate_*_subset.sh comments.
@@ -60,14 +64,14 @@ const { title, description = '' } = Astro.props;
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url('/fonts/EBGaramond-Regular.woff2') format('woff2');
+        src: url('/fonts/EBGaramond-Regular.woff2?v=2') format('woff2');
       }
       @font-face {
         font-family: 'DM Mono';
         font-style: normal;
         font-weight: 400;
         font-display: swap;
-        src: url('/fonts/DMMono-Regular.woff2') format('woff2');
+        src: url('/fonts/DMMono-Regular.woff2?v=2') format('woff2');
       }
     </style>
 
