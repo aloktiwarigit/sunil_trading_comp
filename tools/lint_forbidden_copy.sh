@@ -155,7 +155,12 @@ HI_MYTHIC=(
   "सर्वोत्तम"
 )
 
-# English camelCase identifiers — case-sensitive, word-boundary match.
+# English camelCase identifiers — case-sensitive, fixed (substring) match.
+# Includes both exact ADR-010 patterns AND root lending terms so that compound
+# identifiers like `loanAmount`, `penaltyFee`, `debtTotal`, `installmentCount`
+# are caught even when the root is a camelCase component rather than the full
+# banned identifier. `emi` intentionally omitted here — it's a 3-letter
+# substring that matches `premium`, `academic`, etc. (covered by word-icase).
 EN_IDENTIFIERS=(
   "interestRate"
   "overdueFee"
@@ -165,6 +170,12 @@ EN_IDENTIFIERS=(
   "defaultStatus"
   "collectionAttempt"
   "dahej"
+  "loan"
+  "penalty"
+  "debt"
+  "installment"
+  "lender"
+  "defaulter"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
@@ -274,9 +285,10 @@ scan() {
 
   local mode_args=()
   case "$mode" in
-    fixed)      mode_args=(-F) ;;
-    word)       mode_args=(-w) ;;
-    word-icase) mode_args=(-w -i) ;;
+    fixed)       mode_args=(-F) ;;
+    fixed-icase) mode_args=(-F -i) ;;
+    word)        mode_args=(-w) ;;
+    word-icase)  mode_args=(-w -i) ;;
     *)
       echo "FATAL: unknown scan mode '$mode'" >&2
       exit 2
