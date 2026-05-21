@@ -136,10 +136,12 @@ HI_UDHAAR=(
 )
 
 # Mythic / Sanskritized — Brief Constraint 10 + UX Spec §5.6.
-# `मंगल` deliberately omitted as a standalone token because it false-positives
-# on `मंगलवार` (Tuesday). `मंगलमय` is the stricter form actually banned.
+# `मंगल` re-added: no `मंगलवार` (Tuesday) exists in production source as of
+# 2026-05-21. If a future string legitimately uses `मंगलवार`, add
+# // LINT-FORBIDDEN-ALLOW: मंगलवार is Tuesday (day of week), not mythic copy
 HI_MYTHIC=(
   "शुभ"
+  "मंगल"
   "मंगलमय"
   "मंदिर"
   "धर्म"
@@ -269,12 +271,12 @@ filter_hits() {
       "//"*|"<!--"*) continue ;;
     esac
 
-    # Legal-page exemption for English lending categories.
-    # Applies to both en-lending (standalone copy words) AND en-lending-root
-    # (root terms added for compound identifier coverage like loanAmount).
-    # en-identifier (exact ADR-010 camelCase patterns) is intentionally NOT
-    # exempt: `interestRate` or `loanAmount` in legal page code is still wrong.
-    if [[ "$category" = "en-lending" || "$category" = "en-lending-root" ]] && is_legal_page "$file"; then
+    # Legal-page exemption for en-lending (standalone copy words) ONLY.
+    # en-lending-root (compound identifiers) and en-identifier (exact ADR-010
+    # patterns) are NOT exempt — loanAmount or interestRate in legal-page code
+    # is still a violation. Lines in terms.astro/privacy.astro that legitimately
+    # use lending prose (e.g., "impose penalties") carry LINT-FORBIDDEN-ALLOW.
+    if [[ "$category" = "en-lending" ]] && is_legal_page "$file"; then
       continue
     fi
 
