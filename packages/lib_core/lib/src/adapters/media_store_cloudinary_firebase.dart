@@ -28,7 +28,8 @@ import 'dart:typed_data';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:logging/logging.dart';
 
-import 'media_store.dart';
+import 'package:lib_core/src/adapters/jpeg_exif_strip.dart';
+import 'package:lib_core/src/adapters/media_store.dart';
 
 /// Default [MediaStore] — Cloudinary catalog + Firebase Storage voice notes.
 class MediaStoreCloudinaryFirebase implements MediaStore {
@@ -93,12 +94,17 @@ class MediaStoreCloudinaryFirebase implements MediaStore {
     // read these via the public download URL.
     try {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final ext = 'jpg';
+      const ext = 'jpg';
       final path = 'shops/$shopId/catalog/${type.name}_$timestamp.$ext';
       final ref = _firebaseStorage.ref().child(path);
 
+      // P0-5: strip EXIF (GPS, device make/model) before storing.
+      // Catalog images are publicly readable (storage.rules: allow read: if true)
+      // so GPS coordinates would be accessible to any downloader without this.
+      final cleanBytes = stripJpegExif(bytes);
+
       final uploadTask = await ref.putData(
-        Uint8List.fromList(bytes),
+        cleanBytes,
         SettableMetadata(
           contentType: 'image/jpeg',
           customMetadata: {
