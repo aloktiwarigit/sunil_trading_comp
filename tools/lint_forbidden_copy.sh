@@ -199,12 +199,12 @@ EN_IDENTIFIERS=(
 # Multi-word compound gaps (lateFeeAmount, PaymentFailedReason) need explicit
 # EN_IDENTIFIERS entries; grep regex can't match camelCase-merged multi-words.
 EN_IDENTIFIER_COMPOUND_PATTERNS=(
-  "(interest)[A-Z_]|[a-z](Interest)|(Interest)[A-Za-z_]|(INTEREST)_[A-Z]|_[A-Z]*(INTEREST)"
-  "(loan)[A-Z_]|[a-z](Loan)|(Loan)[A-Za-z_]|(LOAN)_[A-Z]|_[A-Z]*(LOAN)"
-  "(penalty)[A-Z_]|[a-z](Penalty)|(Penalty)[A-Za-z_]|(PENALTY)_[A-Z]|_[A-Z]*(PENALTY)"
-  "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]|(DEBT)_[A-Z]|_[A-Z]*(DEBT)"
-  "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]|(INSTALLMENT)_[A-Z]|_[A-Z]*(INSTALLMENT)"
-  "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]|(DEFAULTER)_[A-Z]|_[A-Z]*(DEFAULTER)"
+  "(interest)[A-Z_]|[a-z](Interest)|(Interest)[A-Za-z_]|(INTEREST)_[A-Z]|_[A-Z]*(INTEREST)|_(interest)"
+  "(loan)[A-Z_]|[a-z](Loan)|(Loan)[A-Za-z_]|(LOAN)_[A-Z]|_[A-Z]*(LOAN)|_(loan)"
+  "(penalty)[A-Z_]|[a-z](Penalty)|(Penalty)[A-Za-z_]|(PENALTY)_[A-Z]|_[A-Z]*(PENALTY)|_(penalty)"
+  "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]|(DEBT)_[A-Z]|_[A-Z]*(DEBT)|_(debt)"
+  "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]|(INSTALLMENT)_[A-Z]|_[A-Z]*(INSTALLMENT)|_(installment)"
+  "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]|(DEFAULTER)_[A-Z]|_[A-Z]*(DEFAULTER)|_(defaulter)"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
