@@ -235,7 +235,11 @@ for font in "${!FONT_URLS[@]}"; do
   # kern + locl dropped to recover ~3 KB after restoring ञ + ृ glyphs.
   # kern: Devanagari kerning is not critical for readability at app font sizes.
   # locl: locale-specific glyph variants not referenced by YugmaThemeExtension.
-  DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,mark,ccmp"
+  # cjct: automatic Indic conjunct-consonant formation (रद्द, ड्यूटी etc.) — required.
+  # dist: Tiro inter-element spacing — dropped. Adding dist pushes the pair to 104 KB
+  #   (over budget). Spacing at pilot font sizes is acceptable without it; restore in
+  #   Phase B if visual audit on Realme C21 flags spacing issues.
+  DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,cjct,mark,ccmp"
 
   # Subset → woff2 (marketing site)
   pyftsubset "$src_ttf" \
