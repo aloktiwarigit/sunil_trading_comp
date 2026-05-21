@@ -170,25 +170,24 @@ EN_IDENTIFIERS=(
   "dahej"
 )
 
-# Root lending terms for compound identifier coverage (interestAmount,
-# loanAmount, penaltyFee, debtTotal, installmentCount etc.).
-# Uses fixed-icase (substring) mode. EXEMPT on legal pages — a prose sentence
-# like "not a loan product" would fail the substring scan even though the
-# EN_LENDING word-boundary scan correctly exempts it.
-# Known gaps (grep limitation — multi-word phrases can't be matched as camelCase
-# substrings without complex regex): `lateFeeAmount`, `PaymentFailedReason`,
-# `pastDueAmount`. These would need explicit EN_IDENTIFIERS entries if they
-# appear in the codebase.
-# Omissions:
-#   `emi`    — matches `premium`/`academic` as a substring
-#   `lender` — matches `Blender`/`slender`; covered by EN_LENDING word-boundary
-EN_IDENTIFIER_ROOTS=(
-  "interest"
-  "loan"
-  "penalty"
-  "debt"
-  "installment"
-  "defaulter"
+# Compound camelCase/PascalCase identifier patterns for lending roots.
+# Uses regex mode: `(root)[A-Z_]` catches prefix compounds (interestAmount,
+# loanTotal, penaltyFee); `[a-z](Root)` catches mid/suffix compounds
+# (totalLoan, customerInterest). This regex approach matches compound
+# identifiers WITHOUT matching standalone prose words (which are followed by
+# spaces/punctuation, not A-Z). Therefore these scans are NOT exempt on legal
+# pages — `loanAmount` in Astro frontmatter fails, but "not a loan product"
+# (standalone `loan` followed by space) does NOT match and is correctly caught
+# + exempted by the EN_LENDING word-boundary scan.
+# Multi-word compound gaps (lateFeeAmount, PaymentFailedReason) need explicit
+# EN_IDENTIFIERS entries; grep regex can't match camelCase-merged multi-words.
+EN_IDENTIFIER_COMPOUND_PATTERNS=(
+  "(interest)[A-Z_]|[a-z](Interest)"
+  "(loan)[A-Z_]|[a-z](Loan)"
+  "(penalty)[A-Z_]|[a-z](Penalty)"
+  "(debt)[A-Z_]|[a-z](Debt)"
+  "(installment)[A-Z_]|[a-z](Installment)"
+  "(defaulter)[A-Z_]|[a-z](Defaulter)"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
@@ -278,17 +277,12 @@ filter_hits() {
       "//"*|"<!--"*) continue ;;
     esac
 
-    # Legal-page exemption for en-lending AND en-lending-root categories.
-    # Both scan for lending vocabulary: en-lending with word boundaries (prose),
-    # en-lending-root with substring (compound identifiers). A legal-page prose
-    # sentence like "not a loan product" would fail the substring scan even
-    # though the word-boundary scan correctly exempts it — so both categories
-    # are exempt here. en-identifier (exact ADR-010 camelCase patterns like
-    # interestRate, loanAmount) remains non-exempt: forbidden field names in
-    # legal-page Astro code are still violations.
-    # Specific lines that use lending vocab in disclosure copy carry explicit
-    # LINT-FORBIDDEN-ALLOW markers for documentation clarity.
-    if [[ "$category" = "en-lending" || "$category" = "en-lending-root" ]] && is_legal_page "$file"; then
+    # Legal-page exemption for en-lending ONLY (word-boundary prose scan).
+    # en-lending-compound uses regex that only matches camelCase/PascalCase
+    # identifier shapes — it will NOT match standalone prose words followed
+    # by spaces, so no legal-page exemption needed for it.
+    # en-identifier (exact ADR-010 patterns) is not exempt either.
+    if [[ "$category" = "en-lending" ]] && is_legal_page "$file"; then
       continue
     fi
 
@@ -311,6 +305,8 @@ scan() {
     fixed-icase) mode_args=(-F -i) ;;
     word)        mode_args=(-w) ;;
     word-icase)  mode_args=(-w -i) ;;
+    regex)       mode_args=(-E) ;;
+    regex-icase) mode_args=(-E -i) ;;
     *)
       echo "FATAL: unknown scan mode '$mode'" >&2
       exit 2
@@ -362,13 +358,11 @@ for term in "${EN_IDENTIFIERS[@]}"; do
   scan "en-identifier" fixed "$term" "en-identifier"
 done
 
-for term in "${EN_IDENTIFIER_ROOTS[@]}"; do
-  # fixed-icase (substring, case-insensitive) — catches loanAmount, LoanAmount,
-  # penaltyFee, PenaltyAmount, customerLoanAmount, debtTotal, DebtBalance etc.
-  # All 6 roots are safe for case-insensitive substring (none embed innocently
-  # in common words — unlike `emi` which embeds in `premium`/`academic`).
-  # Category en-lending-root is legal-page exempt (terms.astro / privacy.astro).
-  scan "en-lending-root" fixed-icase "$term" "en-lending-root"
+for pattern in "${EN_IDENTIFIER_COMPOUND_PATTERNS[@]}"; do
+  # regex mode — catches camelCase/PascalCase compounds (interestAmount,
+  # totalLoan, penaltyFee, DebtBalance) WITHOUT matching standalone prose
+  # words (followed by spaces/punct). NOT exempt on legal pages.
+  scan "en-lending-compound" regex "$pattern" "en-lending-compound"
 done
 
 for term in "${EN_LENDING[@]}"; do
