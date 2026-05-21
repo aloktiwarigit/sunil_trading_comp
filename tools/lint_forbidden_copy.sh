@@ -170,6 +170,7 @@ EN_IDENTIFIERS=(
 # English standalone words — case-insensitive, word-boundary match.
 # Exempt on LEGAL_PAGES (terms.astro, privacy.astro) only.
 # Kept in parity with strings_test.dart `forbiddenEnUdhaar` (ADR-010).
+# Explicit plural forms added for terms where `-w` would miss them in UI copy.
 # Omissions with rationale (not false-positive risks for UI copy):
 #   `credit`     — CSS class names (.footer-credit) + Cloudinary quota refs
 #   `collection` — Firestore .collection() API (69 files)
@@ -182,13 +183,19 @@ EN_LENDING=(
   "past due"
   "late fee"
   "penalty"
+  "penalties"
   "loan"
+  "loans"
   "lending"
+  "lender"
   "defaulter"
+  "defaulters"
   "installment"
+  "installments"
   "emi"
   "payment failed"
   "debt"
+  "debts"
 )
 
 # -----------------------------------------------------------------------------
@@ -234,9 +241,12 @@ filter_hits() {
     # Strip leading whitespace
     local trimmed="${content#"${content%%[![:space:]]*}"}"
 
-    # Skip Dart/TS // comments, block-comment continuations (*), Astro/HTML <!--
+    # Skip Dart/TS // comments, block-comment continuations (* <text> or */),
+    # and Astro/HTML <!-- comments. The star check is intentionally narrow:
+    # "* " (space) or "*/" only — to avoid skipping multiplication lines like
+    # `*interestRate` or multiline-string bullets `*loan` that start with *.
     case "$trimmed" in
-      "//"*|"*"*|"<!--"*) continue ;;
+      "//"*|"* "*|"*/"*|"<!--"*) continue ;;
     esac
 
     # Legal-page exemption for English lending category only
@@ -309,7 +319,8 @@ for term in "${HI_MYTHIC[@]}"; do
 done
 
 for term in "${EN_IDENTIFIERS[@]}"; do
-  scan "en-identifier" word "$term" "en-identifier"
+  # fixed (not word) so `dueDate` also matches `dueDateIso`, `interestRateBps` etc.
+  scan "en-identifier" fixed "$term" "en-identifier"
 done
 
 for term in "${EN_LENDING[@]}"; do
