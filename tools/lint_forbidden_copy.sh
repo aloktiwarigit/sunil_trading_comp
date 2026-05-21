@@ -349,9 +349,12 @@ for term in "${EN_IDENTIFIERS[@]}"; do
 done
 
 for term in "${EN_IDENTIFIER_ROOTS[@]}"; do
-  # fixed (substring, case-sensitive) — catches loanAmount, penaltyFee, debtTotal.
+  # fixed-icase (substring, case-insensitive) — catches loanAmount, LoanAmount,
+  # penaltyFee, PenaltyAmount, customerLoanAmount, debtTotal, DebtBalance etc.
+  # All 6 roots are safe for case-insensitive substring (none embed innocently
+  # in common words — unlike `emi` which embeds in `premium`/`academic`).
   # Category en-lending-root is legal-page exempt (terms.astro / privacy.astro).
-  scan "en-lending-root" fixed "$term" "en-lending-root"
+  scan "en-lending-root" fixed-icase "$term" "en-lending-root"
 done
 
 for term in "${EN_LENDING[@]}"; do
