@@ -156,11 +156,7 @@ HI_MYTHIC=(
 )
 
 # English camelCase identifiers — case-sensitive, fixed (substring) match.
-# Includes both exact ADR-010 patterns AND root lending terms so that compound
-# identifiers like `loanAmount`, `penaltyFee`, `debtTotal`, `installmentCount`
-# are caught even when the root is a camelCase component rather than the full
-# banned identifier. `emi` intentionally omitted here — it's a 3-letter
-# substring that matches `premium`, `academic`, etc. (covered by word-icase).
+# Exact ADR-010 camelCase patterns. NOT exempt on legal pages.
 EN_IDENTIFIERS=(
   "interestRate"
   "overdueFee"
@@ -170,6 +166,14 @@ EN_IDENTIFIERS=(
   "defaultStatus"
   "collectionAttempt"
   "dahej"
+)
+
+# Root lending terms for compound identifier coverage (loanAmount, penaltyFee,
+# debtTotal, installmentCount etc.). Uses fixed (substring) mode. EXEMPT on
+# legal pages (same as en-lending) — legal prose like "impose penalties" or
+# "does not charge interest" is legitimate disclosure copy. `emi` omitted:
+# it matches `premium`/`academic` as a substring.
+EN_IDENTIFIER_ROOTS=(
   "loan"
   "penalty"
   "debt"
@@ -265,8 +269,12 @@ filter_hits() {
       "//"*|"<!--"*) continue ;;
     esac
 
-    # Legal-page exemption for English lending category only
-    if [ "$category" = "en-lending" ] && is_legal_page "$file"; then
+    # Legal-page exemption for English lending categories.
+    # Applies to both en-lending (standalone copy words) AND en-lending-root
+    # (root terms added for compound identifier coverage like loanAmount).
+    # en-identifier (exact ADR-010 camelCase patterns) is intentionally NOT
+    # exempt: `interestRate` or `loanAmount` in legal page code is still wrong.
+    if [[ "$category" = "en-lending" || "$category" = "en-lending-root" ]] && is_legal_page "$file"; then
       continue
     fi
 
@@ -338,6 +346,12 @@ done
 for term in "${EN_IDENTIFIERS[@]}"; do
   # fixed (not word) so `dueDate` also matches `dueDateIso`, `interestRateBps` etc.
   scan "en-identifier" fixed "$term" "en-identifier"
+done
+
+for term in "${EN_IDENTIFIER_ROOTS[@]}"; do
+  # fixed (substring, case-sensitive) — catches loanAmount, penaltyFee, debtTotal.
+  # Category en-lending-root is legal-page exempt (terms.astro / privacy.astro).
+  scan "en-lending-root" fixed "$term" "en-lending-root"
 done
 
 for term in "${EN_LENDING[@]}"; do
