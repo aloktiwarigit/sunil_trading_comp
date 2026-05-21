@@ -157,12 +157,12 @@ HI_MYTHIC=(
   "सर्वोत्तम"
 )
 
-# English camelCase identifiers — case-sensitive, fixed (substring) match.
-# Exact ADR-010 camelCase patterns + camelCase merges of multi-word banned
-# phrases (late fee → lateFee, past due → pastDue, payment failed → paymentFailed).
-# Both lower-camelCase and PascalCase forms included so substring match catches
-# all positions (prefix: lateFeeAmount, mid/suffix: calculateLateFee, class:
-# LateFeeCalculator). NOT exempt on legal pages.
+# English camelCase/PascalCase identifiers — case-insensitive, fixed (substring).
+# fixed-icase catches all case variants: interestRate, InterestRate, INTERESTRATE,
+# DueDate, dueDate, LateFee, lateFee etc. Includes exact ADR-010 patterns AND
+# camelCase merges of multi-word banned phrases:
+#   late fee → lateFee, past due → pastDue, payment failed → paymentFailed.
+# NOT exempt on legal pages.
 EN_IDENTIFIERS=(
   "interestRate"
   "overdueFee"
@@ -173,11 +173,8 @@ EN_IDENTIFIERS=(
   "collectionAttempt"
   "dahej"
   "lateFee"
-  "LateFee"
   "pastDue"
-  "PastDue"
   "paymentFailed"
-  "PaymentFailed"
 )
 
 # Compound camelCase/PascalCase identifier patterns for lending roots.
@@ -364,8 +361,9 @@ for term in "${HI_MYTHIC[@]}"; do
 done
 
 for term in "${EN_IDENTIFIERS[@]}"; do
-  # fixed (not word) so `dueDate` also matches `dueDateIso`, `interestRateBps` etc.
-  scan "en-identifier" fixed "$term" "en-identifier"
+  # fixed-icase: case-insensitive substring so `dueDate` also matches DueDate,
+  # dueDateIso, DUEDATE, InterestRate, interestRateBps etc.
+  scan "en-identifier" fixed-icase "$term" "en-identifier"
 done
 
 for pattern in "${EN_IDENTIFIER_COMPOUND_PATTERNS[@]}"; do
