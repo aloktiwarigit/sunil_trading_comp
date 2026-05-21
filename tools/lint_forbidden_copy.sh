@@ -178,10 +178,13 @@ EN_IDENTIFIERS=(
 EN_LENDING=(
   "interest"
   "interest rate"
+  "interest rates"
   "due date"
+  "due dates"
   "overdue"
   "past due"
   "late fee"
+  "late fees"
   "penalty"
   "penalties"
   "loan"
@@ -241,12 +244,14 @@ filter_hits() {
     # Strip leading whitespace
     local trimmed="${content#"${content%%[![:space:]]*}"}"
 
-    # Skip Dart/TS // comments, block-comment continuations (* <text> or */),
-    # and Astro/HTML <!-- comments. The star check is intentionally narrow:
-    # "* " (space) or "*/" only — to avoid skipping multiplication lines like
-    # `*interestRate` or multiline-string bullets `*loan` that start with *.
+    # Skip Dart/TS // single-line comments and Astro/HTML <!-- comments.
+    # Block-comment continuations (* text) are NOT skipped: a multiline
+    # Dart/TS string with a bullet `* loan options` would be silently dropped
+    # if we exempted `* ` lines, and context-tracking in bash is impractical.
+    # Legitimate mentions of forbidden terms inside block comments should use
+    # the // LINT-FORBIDDEN-ALLOW: <reason> escape hatch.
     case "$trimmed" in
-      "//"*|"* "*|"*/"*|"<!--"*) continue ;;
+      "//"*|"<!--"*) continue ;;
     esac
 
     # Legal-page exemption for English lending category only
