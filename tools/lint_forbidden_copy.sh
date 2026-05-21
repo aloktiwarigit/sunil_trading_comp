@@ -271,12 +271,17 @@ filter_hits() {
       "//"*|"<!--"*) continue ;;
     esac
 
-    # Legal-page exemption for en-lending (standalone copy words) ONLY.
-    # en-lending-root (compound identifiers) and en-identifier (exact ADR-010
-    # patterns) are NOT exempt — loanAmount or interestRate in legal-page code
-    # is still a violation. Lines in terms.astro/privacy.astro that legitimately
-    # use lending prose (e.g., "impose penalties") carry LINT-FORBIDDEN-ALLOW.
-    if [[ "$category" = "en-lending" ]] && is_legal_page "$file"; then
+    # Legal-page exemption for en-lending AND en-lending-root categories.
+    # Both scan for lending vocabulary: en-lending with word boundaries (prose),
+    # en-lending-root with substring (compound identifiers). A legal-page prose
+    # sentence like "not a loan product" would fail the substring scan even
+    # though the word-boundary scan correctly exempts it — so both categories
+    # are exempt here. en-identifier (exact ADR-010 camelCase patterns like
+    # interestRate, loanAmount) remains non-exempt: forbidden field names in
+    # legal-page Astro code are still violations.
+    # Specific lines that use lending vocab in disclosure copy carry explicit
+    # LINT-FORBIDDEN-ALLOW markers for documentation clarity.
+    if [[ "$category" = "en-lending" || "$category" = "en-lending-root" ]] && is_legal_page "$file"; then
       continue
     fi
 
