@@ -449,7 +449,7 @@ class PaymentScreen extends ConsumerWidget {
   ) {
     final errorText = switch (flowState.errorMessage) {
       'noUpiApp' => strings.noUpiAppFound,
-      _ => strings.paymentFailed,
+      _ => strings.paymentDidNotGoThrough,
     };
 
     return Padding(

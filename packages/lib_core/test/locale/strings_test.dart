@@ -115,7 +115,7 @@ Map<String, String> _renderAllStrings(AppStrings s) {
     // ---- §8 Errors + connectivity ----
     'noInternetShowingCached': s.noInternetShowingCached,
     'uploadPending': s.uploadPending,
-    'paymentFailed': s.paymentFailed,
+    'paymentDidNotGoThrough': s.paymentDidNotGoThrough,
     'voiceNoteSendFailed': s.voiceNoteSendFailed,
     'opsAppNotAuthorized': s.opsAppNotAuthorized,
 

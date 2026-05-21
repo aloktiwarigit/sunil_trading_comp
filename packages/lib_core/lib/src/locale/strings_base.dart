@@ -416,7 +416,7 @@ abstract class AppStrings {
   String get uploadPending;
 
   /// Payment failed — honest, offers a path.
-  String get paymentFailed;
+  String get paymentDidNotGoThrough;
 
   /// Voice note send failed — specific cause.
   String get voiceNoteSendFailed;

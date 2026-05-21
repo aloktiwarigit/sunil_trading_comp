@@ -366,7 +366,7 @@ class AppStringsEn extends AppStrings {
   String get uploadPending => 'Upload pending';
 
   @override
-  String get paymentFailed =>
+  String get paymentDidNotGoThrough =>
       "Payment didn't go through. Try again or pick another method.";
 
   @override

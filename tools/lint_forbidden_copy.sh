@@ -158,7 +158,11 @@ HI_MYTHIC=(
 )
 
 # English camelCase identifiers — case-sensitive, fixed (substring) match.
-# Exact ADR-010 camelCase patterns. NOT exempt on legal pages.
+# Exact ADR-010 camelCase patterns + camelCase merges of multi-word banned
+# phrases (late fee → lateFee, past due → pastDue, payment failed → paymentFailed).
+# Both lower-camelCase and PascalCase forms included so substring match catches
+# all positions (prefix: lateFeeAmount, mid/suffix: calculateLateFee, class:
+# LateFeeCalculator). NOT exempt on legal pages.
 EN_IDENTIFIERS=(
   "interestRate"
   "overdueFee"
@@ -168,6 +172,12 @@ EN_IDENTIFIERS=(
   "defaultStatus"
   "collectionAttempt"
   "dahej"
+  "lateFee"
+  "LateFee"
+  "pastDue"
+  "PastDue"
+  "paymentFailed"
+  "PaymentFailed"
 )
 
 # Compound camelCase/PascalCase identifier patterns for lending roots.

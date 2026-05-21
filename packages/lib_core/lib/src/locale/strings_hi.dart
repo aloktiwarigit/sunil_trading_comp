@@ -370,7 +370,7 @@ class AppStringsHi extends AppStrings {
   String get uploadPending => 'अपलोड बाकी है';
 
   @override
-  String get paymentFailed =>
+  String get paymentDidNotGoThrough =>
       'भुगतान नहीं हो सका। दुबारा कोशिश कीजिए या और तरीका चुनिए।';
 
   @override
