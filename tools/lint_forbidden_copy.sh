@@ -171,16 +171,20 @@ EN_IDENTIFIERS=(
 )
 
 # Root lending terms for compound identifier coverage (loanAmount, penaltyFee,
-# debtTotal, installmentCount etc.). Uses fixed (substring) mode. EXEMPT on
-# legal pages (same as en-lending) — legal prose like "impose penalties" or
-# "does not charge interest" is legitimate disclosure copy. `emi` omitted:
-# it matches `premium`/`academic` as a substring.
+# debtTotal, installmentCount etc.). Uses fixed-icase (substring) mode. EXEMPT
+# on legal pages — a prose sentence like "not a loan product" would fail the
+# substring scan even though the EN_LENDING word-boundary scan correctly
+# exempts it. Known gap: compound identifiers like `loanAmount` in legal-page
+# Astro frontmatter are also exempt, but that scenario is extremely unlikely
+# and any such violation would be caught by the broader dart/ts code review.
+# Omissions:
+#   `emi`    — matches `premium`/`academic` as a substring
+#   `lender` — matches `Blender`/`slender`; covered by EN_LENDING word-boundary
 EN_IDENTIFIER_ROOTS=(
   "loan"
   "penalty"
   "debt"
   "installment"
-  "lender"
   "defaulter"
 )
 
