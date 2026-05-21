@@ -182,12 +182,12 @@ EN_IDENTIFIERS=(
 # Multi-word compound gaps (lateFeeAmount, PaymentFailedReason) need explicit
 # EN_IDENTIFIERS entries; grep regex can't match camelCase-merged multi-words.
 EN_IDENTIFIER_COMPOUND_PATTERNS=(
-  "(interest)[A-Z_]|[a-z](Interest)"
-  "(loan)[A-Z_]|[a-z](Loan)"
-  "(penalty)[A-Z_]|[a-z](Penalty)"
-  "(debt)[A-Z_]|[a-z](Debt)"
-  "(installment)[A-Z_]|[a-z](Installment)"
-  "(defaulter)[A-Z_]|[a-z](Defaulter)"
+  "(interest)[A-Z_]|[a-z](Interest)|(Interest)[A-Za-z_]"
+  "(loan)[A-Z_]|[a-z](Loan)|(Loan)[A-Za-z_]"
+  "(penalty)[A-Z_]|[a-z](Penalty)|(Penalty)[A-Za-z_]"
+  "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]"
+  "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]"
+  "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
