@@ -121,6 +121,7 @@ HI_UDHAAR=(
   "ब्याज"
   "ब्याज दर"
   "देय तिथि"
+  "देय"
   "जुर्माना"
   "लेट फीस"
   "ऋण"
@@ -168,6 +169,11 @@ EN_IDENTIFIERS=(
 
 # English standalone words — case-insensitive, word-boundary match.
 # Exempt on LEGAL_PAGES (terms.astro, privacy.astro) only.
+# Kept in parity with strings_test.dart `forbiddenEnUdhaar` (ADR-010).
+# Omissions with rationale (not false-positive risks for UI copy):
+#   `credit`     — CSS class names (.footer-credit) + Cloudinary quota refs
+#   `collection` — Firestore .collection() API (69 files)
+#   `recovery`   — auth/disaster-recovery code (7 files)
 EN_LENDING=(
   "interest"
   "interest rate"
@@ -175,10 +181,12 @@ EN_LENDING=(
   "overdue"
   "past due"
   "late fee"
+  "penalty"
   "loan"
   "lending"
   "defaulter"
   "installment"
+  "emi"
   "payment failed"
   "debt"
 )
