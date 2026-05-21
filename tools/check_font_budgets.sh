@@ -88,6 +88,35 @@ else
 fi
 echo ""
 
+# Allowlist: exactly these 5 woff2 files are permitted in assets/fonts/subset/.
+# If any other file exists (e.g., a restored Mukta-Medium.woff2) it would be
+# mirrored to both dirs, pass the sync check, and inflate the marketing payload
+# without being measured by the budget sums below. Fail loudly instead.
+ALLOWED_FILES=(
+  "TiroDevanagariHindi-Regular.woff2"
+  "Mukta-Regular.woff2"
+  "Fraunces-Regular.woff2"
+  "EBGaramond-Regular.woff2"
+  "DMMono-Regular.woff2"
+)
+ALLOW_FAIL=0
+for f in "${SUBSET_DIR}"/*.woff2; do
+  name="$(basename "$f")"
+  found=0
+  for allowed in "${ALLOWED_FILES[@]}"; do
+    [ "$name" = "$allowed" ] && found=1 && break
+  done
+  if [ "$found" -eq 0 ]; then
+    echo "UNEXPECTED font file in assets/fonts/subset/: $name" >&2
+    echo "  Add it to ALLOWED_FILES and the budget totals, or remove it." >&2
+    ALLOW_FAIL=1
+  fi
+done
+if [ "$ALLOW_FAIL" -ne 0 ]; then
+  echo "✗ Unexpected font files detected. Update check_font_budgets.sh." >&2
+  exit 1
+fi
+
 DEVA_BUDGET=102400   # 100 KB
 LATIN_BUDGET=61440   # 60 KB
 
