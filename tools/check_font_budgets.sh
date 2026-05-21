@@ -55,6 +55,7 @@ fi
 # while the actually-served files could be over budget.
 echo "Checking marketing site fonts are in sync with assets/fonts/subset..."
 MIRROR_FAIL=0
+# Forward check: every subset file must exist and be identical in marketing dir.
 for f in "${SUBSET_DIR}"/*.woff2; do
   name="$(basename "$f")"
   mkt="$MARKETING_DIR/$name"
@@ -67,8 +68,20 @@ for f in "${SUBSET_DIR}"/*.woff2; do
     MIRROR_FAIL=1
   fi
 done
+# Reverse check: no extra woff2 files in marketing dir beyond the canonical subset.
+# An extra file (e.g., a restored Medium weight) would be served to browsers but
+# not measured by the budget check, silently exceeding the payload budget.
+for f in "${MARKETING_DIR}"/*.woff2; do
+  [ -f "$f" ] || continue
+  name="$(basename "$f")"
+  if [ ! -f "${SUBSET_DIR}/$name" ]; then
+    echo "  EXTRA in marketing site (not in assets/fonts/subset/): $name" >&2
+    echo "  Either remove the file or add it to the subset pipeline and budgets." >&2
+    MIRROR_FAIL=1
+  fi
+done
 if [ "$MIRROR_FAIL" -eq 0 ]; then
-  echo "  ✓ marketing site fonts in sync"
+  echo "  ✓ marketing site fonts in sync (no extra files)"
 else
   echo "✗ Marketing site font sync FAILED." >&2
   exit 1
