@@ -19,6 +19,8 @@ on:
       - 'melos.yaml'
       - 'analysis_options.yaml'
       - '.github/workflows/ci-flutter.yml'
+      - 'assets/fonts/**'
+      - 'tools/check_font_budgets.sh'
   push:
     branches: [main]
     paths:
@@ -26,6 +28,8 @@ on:
       - 'packages/**'
       - 'melos.yaml'
       - 'analysis_options.yaml'
+      - 'assets/fonts/**'
+      - 'tools/check_font_budgets.sh'
 
 jobs:
   analyze-and-test:

@@ -127,21 +127,36 @@ flutter:
         - asset: ../../assets/fonts/subset/DMMono-Regular.woff2
 ```
 
-## State (2026-05-20) — P0-1 budget compliance shipped
+## State (2026-05-21) — P0-1 budget compliance + Codex review fixes
 
 The subset pipeline has been run and the resulting font files are committed
-to `assets/fonts/subset/` and `packages/lib_core/assets/fonts/subset/`.
+to `assets/fonts/subset/`, `packages/lib_core/assets/fonts/subset/`, and
+`apps/marketing_site/public/fonts/`.
 Current measured sizes (woff2 wire-format):
 
 | File | Bytes | KB |
 |---|---|---|
-| TiroDevanagariHindi-Regular.woff2 | 44,056 | 43 |
-| Mukta-Regular.woff2 | 56,788 | 55 |
-| **Devanagari pair total** | **100,844** | **98** (budget 100) |
+| TiroDevanagariHindi-Regular.woff2 | 45,788 | 44 |
+| Mukta-Regular.woff2 | 48,416 | 47 |
+| **Devanagari pair total** | **94,204** | **91** (budget 100) |
 | Fraunces-Regular.woff2 | 38,148 | 37 |
 | EBGaramond-Regular.woff2 | 12,236 | 12 |
-| DMMono-Regular.woff2 | 4,672 | 4 |
-| **Latin + mono trio total** | **55,056** | **53** (budget 60) |
+| DMMono-Regular.woff2 | 4,544 | 4 |
+| **Latin + mono trio total** | **54,928** | **53** (budget 60) |
+
+### Codex review round 1 fixes (2026-05-21)
+
+Two glyphs were missing from the committed fonts — `ञ` (U+091E) and `ृ`
+(U+0943) — because they appear in hardcoded strings outside `strings_hi.dart`
+that the auto-extract step does not scan:
+- `dpdp_consent_sheet.dart:47` — `विज्ञापन` requires `ञ`
+- `apps/marketing_site/public/index.astro:122` — `GST पंजीकृत` requires `ृ`
+
+Fix: both added to `DEVANAGARI_COMMON_GLYPHS` safety buffer in
+`tools/generate_devanagari_subset.sh`. The `kern` and `locl` OpenType features
+were simultaneously dropped (kerning not critical at app font sizes; no
+locale-specific variants referenced by `YugmaThemeExtension`), recovering
+~10 KB that offset the size increase from the 2 restored glyphs.
 
 ### Medium weights dropped (P0-1 trade-off)
 

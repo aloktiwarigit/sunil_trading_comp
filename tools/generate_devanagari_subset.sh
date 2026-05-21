@@ -136,10 +136,19 @@ declare -A FONT_URLS=(
 # If a new string later needs a dropped glyph, the Noto Sans Devanagari
 # runtime fallback renders it per PRD I6.9 AC edge case #1. The auto-extract
 # step above picks up every glyph actually used in current strings_hi.dart.
+#
+# IMPORTANT: glyphs in hardcoded strings OUTSIDE strings_hi.dart must be in
+# this buffer explicitly — the auto-extract step won't catch them. Known
+# hardcoded sources verified 2026-05-21:
+#   - apps/customer_app/lib/features/auth/dpdp_consent_sheet.dart (DPDP notice)
+#     uses ञ (U+091E) in "विज्ञापन"
+#   - apps/marketing_site/src/pages/index.astro uses ृ (U+0943) in "पंजीकृत"
+# If new hardcoded Hindi strings are added outside the locale files, scan them
+# against this buffer and add any missing codepoints.
 
 DEVANAGARI_COMMON_GLYPHS="अआइईउऊएऐओऔ"  # 10 common vowels
-DEVANAGARI_COMMON_GLYPHS+="कखगघचछजझटठडढतथदधनपफबभमयरलवशषसह"  # 29 common consonants
-DEVANAGARI_COMMON_GLYPHS+="ािीुूेैोौ्ंः"  # 12 standard matras + marks
+DEVANAGARI_COMMON_GLYPHS+="कखगघचछजझञटठडढतथदधनपफबभमयरलवशषसह"  # 30 consonants (ञ added for hardcoded strings)
+DEVANAGARI_COMMON_GLYPHS+="ािीुूृेैोौ्ंः"  # 13 matras + marks (ृ added for hardcoded strings)
 DEVANAGARI_COMMON_GLYPHS+="।॥०१२३४५६७८९"  # danda, double-danda, digits 0-9
 
 # Latin basic + extended + common punctuation
@@ -223,7 +232,10 @@ for font in "${!FONT_URLS[@]}"; do
   # ssXX stylistic sets) are dropped — they aren't referenced by the
   # YugmaThemeExtension or any production widget, and dropping them
   # saves substantial bytes toward the PRD I6.9 AC #4 100 KB budget.
-  DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,kern,mark,ccmp,locl"
+  # kern + locl dropped to recover ~3 KB after restoring ञ + ृ glyphs.
+  # kern: Devanagari kerning is not critical for readability at app font sizes.
+  # locl: locale-specific glyph variants not referenced by YugmaThemeExtension.
+  DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,mark,ccmp"
 
   # Subset → woff2 (marketing site)
   pyftsubset "$src_ttf" \
