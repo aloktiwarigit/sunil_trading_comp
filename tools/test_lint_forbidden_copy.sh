@@ -92,7 +92,7 @@ assert_exit 0 "clean fixture passes" \
 reset_fixtures
 cat > "$TMP/fixtures/lib/bad_hi_udhaar.dart" <<'EOF'
 class BadStrings {
-  String get loanLabel => 'ब्याज दर 12%';
+  String get greetingText => 'ब्याज दर 12%';
 }
 EOF
 

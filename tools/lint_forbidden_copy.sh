@@ -175,6 +175,16 @@ EN_IDENTIFIERS=(
   "lateFee"
   "pastDue"
   "paymentFailed"
+  "interest_rate"
+  "overdue_fee"
+  "due_date"
+  "lending_terms"
+  "borrower_obligation"
+  "default_status"
+  "collection_attempt"
+  "late_fee"
+  "past_due"
+  "payment_failed"
 )
 
 # Compound camelCase/PascalCase identifier patterns for lending roots.
@@ -189,12 +199,12 @@ EN_IDENTIFIERS=(
 # Multi-word compound gaps (lateFeeAmount, PaymentFailedReason) need explicit
 # EN_IDENTIFIERS entries; grep regex can't match camelCase-merged multi-words.
 EN_IDENTIFIER_COMPOUND_PATTERNS=(
-  "(interest)[A-Z_]|[a-z](Interest)|(Interest)[A-Za-z_]"
-  "(loan)[A-Z_]|[a-z](Loan)|(Loan)[A-Za-z_]"
-  "(penalty)[A-Z_]|[a-z](Penalty)|(Penalty)[A-Za-z_]"
-  "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]"
-  "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]"
-  "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]"
+  "(interest)[A-Z_]|[a-z](Interest)|(Interest)[A-Za-z_]|(INTEREST)_[A-Z]|_[A-Z]*(INTEREST)"
+  "(loan)[A-Z_]|[a-z](Loan)|(Loan)[A-Za-z_]|(LOAN)_[A-Z]|_[A-Z]*(LOAN)"
+  "(penalty)[A-Z_]|[a-z](Penalty)|(Penalty)[A-Za-z_]|(PENALTY)_[A-Z]|_[A-Z]*(PENALTY)"
+  "(debt)[A-Z_]|[a-z](Debt)|(Debt)[A-Za-z_]|(DEBT)_[A-Z]|_[A-Z]*(DEBT)"
+  "(installment)[A-Z_]|[a-z](Installment)|(Installment)[A-Za-z_]|(INSTALLMENT)_[A-Z]|_[A-Z]*(INSTALLMENT)"
+  "(defaulter)[A-Z_]|[a-z](Defaulter)|(Defaulter)[A-Za-z_]|(DEFAULTER)_[A-Z]|_[A-Z]*(DEFAULTER)"
 )
 
 # English standalone words — case-insensitive, word-boundary match.
