@@ -116,6 +116,8 @@ declare -A FONT_VARIATIONS=(
 #
 #   U+0020 – U+007E  Basic Latin (printable ASCII — covers all Indian
 #                    English names and standard punctuation)
+#   U+00B7           · middle-dot (separator used in strings_hi/en.dart
+#                    e.g. "X साल · 2003 से", "N items · #orderId")
 #   U+2013           – en-dash (used in date ranges)
 #   U+2014           — em-dash (used in section breaks)
 #   U+2018, U+2019   ‘ ’ curly single quotes (typographic)
@@ -123,7 +125,7 @@ declare -A FONT_VARIATIONS=(
 #   U+2026           … ellipsis
 #   U+20B9           ₹ rupee — required for prices
 
-UNICODES="U+0020-007E,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+20B9"
+UNICODES="U+0020-007E,U+00B7,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+20B9"
 
 # -----------------------------------------------------------------------------
 # Subset each font → woff2 + ttf

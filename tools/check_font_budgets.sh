@@ -41,12 +41,39 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SUBSET_DIR="$REPO_ROOT/assets/fonts/subset"
+MARKETING_DIR="$REPO_ROOT/apps/marketing_site/public/fonts"
 
 if [ ! -d "$SUBSET_DIR" ]; then
   echo "FATAL: $SUBSET_DIR does not exist." >&2
   echo "Run tools/generate_devanagari_subset.sh + tools/generate_latin_subset.sh first." >&2
   exit 1
 fi
+
+# Assert marketing site woff2 files are identical to the root subset mirror.
+# Astro serves /fonts/* from apps/marketing_site/public/fonts — if that
+# directory diverges from assets/fonts/subset the budget check would pass
+# while the actually-served files could be over budget.
+echo "Checking marketing site fonts are in sync with assets/fonts/subset..."
+MIRROR_FAIL=0
+for f in "${SUBSET_DIR}"/*.woff2; do
+  name="$(basename "$f")"
+  mkt="$MARKETING_DIR/$name"
+  if [ ! -f "$mkt" ]; then
+    echo "  MISSING in marketing site: $name" >&2
+    MIRROR_FAIL=1
+  elif ! cmp -s "$f" "$mkt"; then
+    echo "  OUT OF SYNC: $name differs between assets/fonts/subset/ and apps/marketing_site/public/fonts/" >&2
+    echo "  Re-run the subset pipeline and copy: cp assets/fonts/subset/*.woff2 apps/marketing_site/public/fonts/" >&2
+    MIRROR_FAIL=1
+  fi
+done
+if [ "$MIRROR_FAIL" -eq 0 ]; then
+  echo "  ✓ marketing site fonts in sync"
+else
+  echo "✗ Marketing site font sync FAILED." >&2
+  exit 1
+fi
+echo ""
 
 DEVA_BUDGET=102400   # 100 KB
 LATIN_BUDGET=61440   # 60 KB
