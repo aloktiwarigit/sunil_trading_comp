@@ -170,17 +170,20 @@ EN_IDENTIFIERS=(
   "dahej"
 )
 
-# Root lending terms for compound identifier coverage (loanAmount, penaltyFee,
-# debtTotal, installmentCount etc.). Uses fixed-icase (substring) mode. EXEMPT
-# on legal pages — a prose sentence like "not a loan product" would fail the
-# substring scan even though the EN_LENDING word-boundary scan correctly
-# exempts it. Known gap: compound identifiers like `loanAmount` in legal-page
-# Astro frontmatter are also exempt, but that scenario is extremely unlikely
-# and any such violation would be caught by the broader dart/ts code review.
+# Root lending terms for compound identifier coverage (interestAmount,
+# loanAmount, penaltyFee, debtTotal, installmentCount etc.).
+# Uses fixed-icase (substring) mode. EXEMPT on legal pages — a prose sentence
+# like "not a loan product" would fail the substring scan even though the
+# EN_LENDING word-boundary scan correctly exempts it.
+# Known gaps (grep limitation — multi-word phrases can't be matched as camelCase
+# substrings without complex regex): `lateFeeAmount`, `PaymentFailedReason`,
+# `pastDueAmount`. These would need explicit EN_IDENTIFIERS entries if they
+# appear in the codebase.
 # Omissions:
 #   `emi`    — matches `premium`/`academic` as a substring
 #   `lender` — matches `Blender`/`slender`; covered by EN_LENDING word-boundary
 EN_IDENTIFIER_ROOTS=(
+  "interest"
   "loan"
   "penalty"
   "debt"
