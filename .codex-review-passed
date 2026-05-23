@@ -1,1 +1,1 @@
-{"timestamp":"2026-05-22T20:53:59-04:00","commit":"5a727d9935991d454bbc443ba3f1e284fe11728c","branch":"feat/p0-exif-strip","reviewer":"codex","rounds":1}
+{"timestamp":"2026-05-22T21:08:35-04:00","commit":"0929d2cddf0d22a5dfb1424aed961ef9869f5f46","branch":"feat/p0-exif-strip","reviewer":"codex","rounds":1,"note":"format-only commit after clean pass"}
