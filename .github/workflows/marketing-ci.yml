@@ -116,7 +116,7 @@ jobs:
           npx --yes @axe-core/cli@4 \
             --disable color-contrast \
             --reporter json \
-            dist/index.html > axe-results.json || true
+            "file://$PWD/dist/index.html" > axe-results.json || true
           node -e "
             const r = JSON.parse(require('fs').readFileSync('axe-results.json','utf8'));
             const arr = Array.isArray(r) ? r : [r];
@@ -143,22 +143,25 @@ jobs:
       - name: Assert Lighthouse thresholds
         shell: bash
         run: |
-          # Parse the lhci summary emitted to .lighthouseci/ and assert thresholds.
-          SUMMARY=$(find .lighthouseci -name 'lhr-*.json' | head -1)
-          if [ -z "$SUMMARY" ]; then
-            echo "::error::No Lighthouse result found — lhci collect may have failed."
+          # Assert thresholds on every lhr-*.json report (one per collected page).
+          # head -1 would silently miss failures on privacy/terms/visit pages.
+          REPORTS=$(find .lighthouseci -name 'lhr-*.json' 2>/dev/null)
+          if [ -z "$REPORTS" ]; then
+            echo "::error::No Lighthouse results found — lhci collect may have failed."
             exit 1
           fi
-          PERF=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.performance.score*100))")
-          A11Y=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.accessibility.score*100))")
-          BP=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories['best-practices'].score*100))")
-          SEO=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.seo.score*100))")
-          echo "Lighthouse scores — performance:$PERF  accessibility:$A11Y  best-practices:$BP  seo:$SEO"
           FAIL=0
-          [ "$PERF" -lt 85 ] && echo "::error::Performance $PERF < 85" && FAIL=1
-          [ "$A11Y" -lt 95 ] && echo "::error::Accessibility $A11Y < 95" && FAIL=1
-          [ "$BP"   -lt 90 ] && echo "::error::Best-practices $BP < 90" && FAIL=1
-          [ "$SEO"  -lt 90 ] && echo "::error::SEO $SEO < 90" && FAIL=1
+          while IFS= read -r SUMMARY; do
+            PERF=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.performance.score*100))")
+            A11Y=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.accessibility.score*100))")
+            BP=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories['best-practices'].score*100))")
+            SEO=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.seo.score*100))")
+            echo "Lighthouse [$SUMMARY] — perf:$PERF  a11y:$A11Y  bp:$BP  seo:$SEO"
+            [ "$PERF" -lt 85 ] && echo "::error::Performance $PERF < 85 [$SUMMARY]" && FAIL=1
+            [ "$A11Y" -lt 95 ] && echo "::error::Accessibility $A11Y < 95 [$SUMMARY]" && FAIL=1
+            [ "$BP"   -lt 90 ] && echo "::error::Best-practices $BP < 90 [$SUMMARY]" && FAIL=1
+            [ "$SEO"  -lt 90 ] && echo "::error::SEO $SEO < 90 [$SUMMARY]" && FAIL=1
+          done < <(echo "$REPORTS")
           exit $FAIL
 
       - name: Upload dist artifact
