@@ -39,8 +39,11 @@ void main() {
     setUp(() {
       mockStorage = _MockFirebaseStorage();
       mockRef = _MockReference();
+      // uploadVoiceNote calls ref(path) — one-arg form.
       when(() => mockStorage.ref(any())).thenReturn(mockRef);
-      // uploadCatalogImage calls ref().child(path) — stub the chained child call.
+      // uploadCatalogImage calls ref() (no arg) then .child(path) — zero-arg form
+      // is distinct in mocktail; stub both and chain the child call.
+      when(() => mockStorage.ref()).thenReturn(mockRef);
       when(() => mockRef.child(any())).thenReturn(mockRef);
     });
 
@@ -73,7 +76,8 @@ void main() {
         );
 
         // Firebase Storage must NOT be contacted (PRD I6.7 AC #7).
-        verifyNever(() => mockStorage.ref(any()));
+        // uploadCatalogImage calls ref() with no args — use the zero-arg form.
+        verifyNever(() => mockStorage.ref());
       },
     );
 
@@ -168,7 +172,8 @@ void main() {
         );
 
         // Firebase Storage WAS called — kill-switch did not block.
-        verify(() => mockStorage.ref(any())).called(1);
+        // uploadCatalogImage calls ref() with no args — verify the zero-arg form.
+        verify(() => mockStorage.ref()).called(1);
       },
     );
   });
