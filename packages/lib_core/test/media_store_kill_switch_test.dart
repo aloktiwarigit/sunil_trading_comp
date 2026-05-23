@@ -40,6 +40,8 @@ void main() {
       mockStorage = _MockFirebaseStorage();
       mockRef = _MockReference();
       when(() => mockStorage.ref(any())).thenReturn(mockRef);
+      // uploadCatalogImage calls ref().child(path) — stub the chained child call.
+      when(() => mockRef.child(any())).thenReturn(mockRef);
     });
 
     // -------------------------------------------------------------------------
@@ -157,7 +159,10 @@ void main() {
             isA<MediaStoreException>().having(
               (e) => e.code,
               'code',
-              MediaStoreErrorCode.network,
+              // uploadCatalogImage wraps all post-kill-switch errors as
+              // uploadFailed (generic catch) — unlike uploadVoiceNote which
+              // uses on FirebaseException and maps to network.
+              MediaStoreErrorCode.uploadFailed,
             ),
           ),
         );
