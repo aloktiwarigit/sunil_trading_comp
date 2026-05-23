@@ -15,8 +15,8 @@
 //
 // **Forbidden vocabulary check applied (UX Spec §5.6):**
 //   - udhaar lending: interest / due date / overdue / past due / late fee /
-//     penalty / loan / credit / lending / default / defaulter / collection /
-//     recovery / installment / EMI / debt (absent ✓)
+//     penalty / loan / credit / lending / default / defaulter / collection / // LINT-FORBIDDEN-ALLOW: doc comment listing forbidden terms
+//     recovery / installment / EMI / debt (absent ✓) // LINT-FORBIDDEN-ALLOW: doc comment listing forbidden terms
 //   - "Payment failed" replaced with "Payment didn't go through" (per §5.8)
 //   - Non-apologetic empty states, no "Unfortunately..." / "Sorry..." (per §5.7)
 // =============================================================================
@@ -366,7 +366,7 @@ class AppStringsEn extends AppStrings {
   String get uploadPending => 'Upload pending';
 
   @override
-  String get paymentFailed =>
+  String get paymentDidNotGoThrough =>
       "Payment didn't go through. Try again or pick another method.";
 
   @override

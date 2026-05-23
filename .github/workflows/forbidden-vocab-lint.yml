@@ -1,0 +1,59 @@
+# =============================================================================
+# forbidden-vocab-lint.yml — production-source forbidden-vocabulary gate.
+#
+# Runs tools/lint_forbidden_copy.sh on every PR touching production source.
+# Blocks merge if any banned term (ADR-010 lending vocab, UX Spec §5.6 mythic
+# vocab, removed `dahej` enum) appears in scanned dirs.
+#
+# Scope of the lint is encoded in tools/lint_forbidden_copy.sh:
+#   apps/{customer_app,shopkeeper_app}/lib, packages/lib_core/lib,
+#   functions/src, apps/marketing_site/src.
+#
+# Engine: POSIX grep (no rg dependency). Runs in <5 seconds.
+# =============================================================================
+
+name: Forbidden-vocabulary lint
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'functions/**'
+      - 'tools/lint_forbidden_copy.sh'
+      - 'tools/test_lint_forbidden_copy.sh'
+      - '.github/workflows/forbidden-vocab-lint.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'functions/**'
+      - 'tools/lint_forbidden_copy.sh'
+
+jobs:
+  lint:
+    name: Scan for banned vocabulary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify lint script is executable
+        run: |
+          chmod +x tools/lint_forbidden_copy.sh
+          chmod +x tools/test_lint_forbidden_copy.sh
+
+      - name: Self-test the linter
+        # Verifies the lint script behaves correctly on planted fixtures.
+        # Fails fast if the script itself is broken (positive + negative cases).
+        run: bash tools/test_lint_forbidden_copy.sh
+
+      - name: Run lint against production source
+        run: bash tools/lint_forbidden_copy.sh

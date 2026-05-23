@@ -13,8 +13,8 @@
 //     `shaadi`, `udhaar`, `pakka`, `baaki` — NOT generic e-commerce
 //     vocabulary like `user`, `checkout`, `balance`, `confirm`.
 //   - Forbidden vocabulary enforcement: no string in any implementation
-//     may use udhaar lending terms (`interest / due date / penalty / loan /
-//     default / collection / installment / EMI`) or mythic vocabulary
+//     may use udhaar lending terms (`interest / due date / penalty / loan / // LINT-FORBIDDEN-ALLOW: doc comment listing forbidden terms
+//     default / collection / installment / EMI`) or mythic vocabulary // LINT-FORBIDDEN-ALLOW: doc comment listing forbidden terms
 //     (`शुभ / मंगल / मंदिर / धर्म / तीर्थ / स्वागतम् / उत्पाद / गुणवत्ता / श्रेष्ठ`).
 //     A dedicated test (`strings_forbidden_vocab_test.dart`) scans every
 //     implementation's output on every PR.
@@ -416,7 +416,7 @@ abstract class AppStrings {
   String get uploadPending;
 
   /// Payment failed — honest, offers a path.
-  String get paymentFailed;
+  String get paymentDidNotGoThrough;
 
   /// Voice note send failed — specific cause.
   String get voiceNoteSendFailed;
@@ -1024,7 +1024,7 @@ abstract class AppStrings {
   /// Original amount prefix: "मूल राशि: ₹..."
   String get udhaarOriginalAmountPrefix;
 
-  /// Partial payments count: "N किस्त चुकाई"
+  /// Partial payments count: "N बार चुकाया"
   String udhaarPartialPaymentCount(int count);
 
   /// Reminders sent count: "N रिमाइंडर भेजे गए"

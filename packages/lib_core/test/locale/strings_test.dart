@@ -115,7 +115,7 @@ Map<String, String> _renderAllStrings(AppStrings s) {
     // ---- §8 Errors + connectivity ----
     'noInternetShowingCached': s.noInternetShowingCached,
     'uploadPending': s.uploadPending,
-    'paymentFailed': s.paymentFailed,
+    'paymentDidNotGoThrough': s.paymentDidNotGoThrough,
     'voiceNoteSendFailed': s.voiceNoteSendFailed,
     'opsAppNotAuthorized': s.opsAppNotAuthorized,
 
@@ -345,7 +345,8 @@ void main() {
       'कर्ज़', // debt
       'डिफ़ॉल्ट', // default
       'वसूली', // collection
-      'क़िस्त', // installment
+      'क़िस्त', // installment (with nukta)
+      'किस्त', // installment (without nukta — same word, different Unicode)
       'क़िस्त बंदी', // installment plan
       'भुगतान विफल', // payment failed (too harsh)
     ];
