@@ -1,0 +1,46 @@
+version: 2
+
+updates:
+  # Cloud Functions
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+
+  # Marketing site
+  - package-ecosystem: npm
+    directory: /apps/marketing_site
+    schedule:
+      interval: weekly
+
+  # Tools (font subsetter, seeder, cost forecaster)
+  - package-ecosystem: npm
+    directory: /tools
+    schedule:
+      interval: weekly
+
+  # Flutter/Dart — each pubspec.yaml watched separately (Dependabot does not recurse)
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pub
+    directory: /apps/customer_app
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pub
+    directory: /apps/shopkeeper_app
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pub
+    directory: /packages/lib_core
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

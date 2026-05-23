@@ -106,6 +106,76 @@ jobs:
           fi
           echo "OK: no third-party font CDN references in dist/"
 
+      # A5: axe-core accessibility audit — fail on critical/serious violations only.
+      # color-contrast is skipped (requires a real browser with computed CSS).
+      # Audits every generated HTML page so privacy/terms/visit are also checked.
+      - name: Axe-core accessibility check
+        working-directory: apps/marketing_site
+        run: |
+          mapfile -t HTML_FILES < <(find dist -name '*.html' | sort)
+          if [ ${#HTML_FILES[@]} -eq 0 ]; then
+            echo "::error::No HTML files found in dist/ — Astro build must run first."
+            exit 1
+          fi
+          URLS=()
+          for f in "${HTML_FILES[@]}"; do
+            URLS+=("file://$PWD/$f")
+          done
+          echo "axe: auditing ${#HTML_FILES[@]} page(s): ${HTML_FILES[*]}"
+          npx --yes @axe-core/cli@4 \
+            --disable color-contrast \
+            --reporter json \
+            "${URLS[@]}" > axe-results.json 2>axe-stderr.log || true
+          # Show stderr (npm install notices) for debugging but keep it out of
+          # the JSON file so JSON.parse is not contaminated.
+          if [ -s axe-stderr.log ]; then cat axe-stderr.log; fi
+          node -e "
+            const r = JSON.parse(require('fs').readFileSync('axe-results.json','utf8'));
+            const arr = Array.isArray(r) ? r : [r];
+            const bad = arr.flatMap(x => (x.violations||[]).filter(v => v.impact==='critical'||v.impact==='serious'));
+            if (bad.length) { console.error(JSON.stringify(bad,null,2)); process.exit(1); }
+            console.log('axe OK — no critical/serious violations across ' + arr.length + ' page(s)');
+          "
+
+      # A6: Lighthouse CI — performance ≥85, accessibility ≥95,
+      # best-practices ≥90, SEO ≥90.
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ''
+          staticDistDir: apps/marketing_site/dist
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+          runs: 1
+          budgetPath: ''
+          urls: ''
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+
+      - name: Assert Lighthouse thresholds
+        shell: bash
+        run: |
+          # Assert thresholds on every lhr-*.json report (one per collected page).
+          # head -1 would silently miss failures on privacy/terms/visit pages.
+          REPORTS=$(find .lighthouseci -name 'lhr-*.json' 2>/dev/null)
+          if [ -z "$REPORTS" ]; then
+            echo "::error::No Lighthouse results found — lhci collect may have failed."
+            exit 1
+          fi
+          FAIL=0
+          while IFS= read -r SUMMARY; do
+            PERF=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.performance.score*100))")
+            A11Y=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.accessibility.score*100))")
+            BP=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories['best-practices'].score*100))")
+            SEO=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.seo.score*100))")
+            echo "Lighthouse [$SUMMARY] — perf:$PERF  a11y:$A11Y  bp:$BP  seo:$SEO"
+            [ "$PERF" -lt 85 ] && echo "::error::Performance $PERF < 85 [$SUMMARY]" && FAIL=1
+            [ "$A11Y" -lt 95 ] && echo "::error::Accessibility $A11Y < 95 [$SUMMARY]" && FAIL=1
+            [ "$BP"   -lt 90 ] && echo "::error::Best-practices $BP < 90 [$SUMMARY]" && FAIL=1
+            [ "$SEO"  -lt 90 ] && echo "::error::SEO $SEO < 90 [$SUMMARY]" && FAIL=1
+          done < <(echo "$REPORTS")
+          exit $FAIL
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
         with:

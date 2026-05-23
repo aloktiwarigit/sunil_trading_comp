@@ -47,3 +47,20 @@ jobs:
       - name: Unit tests
         working-directory: functions
         run: npm test --if-present
+
+      - name: Dependency audit
+        working-directory: functions
+        run: npm audit --audit-level=moderate
+
+      - name: SAST (Semgrep)
+        # Run semgrep directly so the path argument explicitly scopes the scan
+        # to functions/src/ — SEMGREP_INCLUDE is not a recognised env var and
+        # would leave the whole checkout in scope.
+        run: |
+          pip install semgrep --quiet
+          semgrep scan \
+            --config r/typescript.lang.security.audit \
+            --error \
+            functions/src/
+        env:
+          SEMGREP_TIMEOUT: "300"
