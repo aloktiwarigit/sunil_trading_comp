@@ -125,7 +125,10 @@ jobs:
           npx --yes @axe-core/cli@4 \
             --disable color-contrast \
             --reporter json \
-            "${URLS[@]}" > axe-results.json 2>&1 || true
+            "${URLS[@]}" > axe-results.json 2>axe-stderr.log || true
+          # Show stderr (npm install notices) for debugging but keep it out of
+          # the JSON file so JSON.parse is not contaminated.
+          if [ -s axe-stderr.log ]; then cat axe-stderr.log; fi
           node -e "
             const r = JSON.parse(require('fs').readFileSync('axe-results.json','utf8'));
             const arr = Array.isArray(r) ? r : [r];
