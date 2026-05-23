@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:lib_core/src/adapters/jpeg_exif_strip.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('stripJpegExif', () {
     // Minimal valid JPEG: SOI + APP0(JFIF) + SOS marker.
     // APP0: marker=0xFFE0, length=0x0010 (16 bytes total including length field).
-    Uint8List _minimalJpeg({bool withApp1 = false}) {
+    Uint8List makeMinimalJpeg({bool withApp1 = false}) {
       final soi = [0xFF, 0xD8];
       // APP0 segment (JFIF, harmless metadata — should be kept)
       final app0 = [
@@ -40,13 +40,13 @@ void main() {
     });
 
     test('preserves JPEG without APP1', () {
-      final jpeg = _minimalJpeg(withApp1: false);
+      final jpeg = makeMinimalJpeg(withApp1: false);
       final stripped = stripJpegExif(jpeg);
       expect(stripped, equals(jpeg));
     });
 
     test('removes APP1 (EXIF) segment', () {
-      final jpeg = _minimalJpeg(withApp1: true);
+      final jpeg = makeMinimalJpeg(withApp1: true);
       final stripped = stripJpegExif(jpeg);
       // Result must be smaller — APP1 was removed
       expect(stripped.length, lessThan(jpeg.length));
@@ -56,14 +56,14 @@ void main() {
     });
 
     test('preserves SOI marker', () {
-      final jpeg = _minimalJpeg(withApp1: true);
+      final jpeg = makeMinimalJpeg(withApp1: true);
       final stripped = stripJpegExif(jpeg);
       expect(stripped[0], equals(0xFF));
       expect(stripped[1], equals(0xD8));
     });
 
     test('preserves APP0 (JFIF) segment', () {
-      final jpeg = _minimalJpeg(withApp1: true);
+      final jpeg = makeMinimalJpeg(withApp1: true);
       final stripped = stripJpegExif(jpeg);
       final hasApp0 = _containsMarker(stripped, 0xE0);
       expect(hasApp0, isTrue);
