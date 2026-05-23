@@ -53,9 +53,14 @@ jobs:
         run: npm audit --audit-level=moderate
 
       - name: SAST (Semgrep)
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: r/typescript.lang.security.audit
+        # Run semgrep directly so the path argument explicitly scopes the scan
+        # to functions/src/ — SEMGREP_INCLUDE is not a recognised env var and
+        # would leave the whole checkout in scope.
+        run: |
+          pip install semgrep --quiet
+          semgrep scan \
+            --config r/typescript.lang.security.audit \
+            --error \
+            functions/src/
         env:
-          SEMGREP_TIMEOUT: 300
-          SEMGREP_INCLUDE: functions/src
+          SEMGREP_TIMEOUT: "300"
