@@ -106,6 +106,53 @@ jobs:
           fi
           echo "OK: no third-party font CDN references in dist/"
 
+      # A5: axe-core accessibility audit — fail on any critical/serious violations.
+      # color-contrast is skipped because it requires a real browser with computed
+      # CSS (not available in the static HTML pass).
+      - name: Axe-core accessibility check
+        working-directory: apps/marketing_site
+        run: |
+          npx --yes axe-core@4 \
+            --disable color-contrast \
+            --exit \
+            dist/index.html
+
+      # A6: Lighthouse CI — performance ≥85, accessibility ≥95,
+      # best-practices ≥90, SEO ≥90.
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ''
+          staticDistDir: apps/marketing_site/dist
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+          runs: 1
+          budgetPath: ''
+          urls: ''
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+
+      - name: Assert Lighthouse thresholds
+        shell: bash
+        run: |
+          # Parse the lhci summary emitted to .lighthouseci/ and assert thresholds.
+          SUMMARY=$(find .lighthouseci -name 'lhr-*.json' | head -1)
+          if [ -z "$SUMMARY" ]; then
+            echo "::error::No Lighthouse result found — lhci collect may have failed."
+            exit 1
+          fi
+          PERF=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.performance.score*100))")
+          A11Y=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.accessibility.score*100))")
+          BP=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories['best-practices'].score*100))")
+          SEO=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.seo.score*100))")
+          echo "Lighthouse scores — performance:$PERF  accessibility:$A11Y  best-practices:$BP  seo:$SEO"
+          FAIL=0
+          [ "$PERF" -lt 85 ] && echo "::error::Performance $PERF < 85" && FAIL=1
+          [ "$A11Y" -lt 95 ] && echo "::error::Accessibility $A11Y < 95" && FAIL=1
+          [ "$BP"   -lt 90 ] && echo "::error::Best-practices $BP < 90" && FAIL=1
+          [ "$SEO"  -lt 90 ] && echo "::error::SEO $SEO < 90" && FAIL=1
+          exit $FAIL
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
         with:

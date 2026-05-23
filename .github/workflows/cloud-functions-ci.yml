@@ -47,3 +47,15 @@ jobs:
       - name: Unit tests
         working-directory: functions
         run: npm test --if-present
+
+      - name: Dependency audit
+        working-directory: functions
+        run: npm audit --audit-level=moderate
+
+      - name: SAST (Semgrep)
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: r/typescript.lang.security.audit
+        env:
+          SEMGREP_TIMEOUT: 300
+          SEMGREP_INCLUDE: functions/src
