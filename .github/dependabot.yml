@@ -13,6 +13,12 @@ updates:
     schedule:
       interval: weekly
 
+  # Tools (font subsetter, seeder, cost forecaster)
+  - package-ecosystem: npm
+    directory: /tools
+    schedule:
+      interval: weekly
+
   # Flutter/Dart — each pubspec.yaml watched separately (Dependabot does not recurse)
   - package-ecosystem: pub
     directory: /
