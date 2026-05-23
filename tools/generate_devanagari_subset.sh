@@ -110,27 +110,46 @@ echo "============================================================"
 # Devanagari + DMMono only. Latin fonts (Fraunces, EB Garamond) live in
 # the sibling `generate_latin_subset.sh` because they need a wider glyph
 # range (Latin Basic + Extended-A) for arbitrary customer-name rendering.
+# Note (2026-05-20): Mukta-Medium dropped (symmetric with Fraunces-Medium
+# drop in generate_latin_subset.sh) to bring the Devanagari pair under the
+# PRD I6.9 AC #4 100 KB budget. With all 3 Devanagari weights, the subset
+# bottomed out at ~175 KB regardless of feature trimming — Devanagari's
+# complex conjunct GSUB tables dominate the byte count. Code that uses
+# FontWeight.w500 on Mukta falls back to faux-bold from Mukta-Regular.
+# Visual penalty for Devanagari faux-bold is noticeable but accepted for
+# the controlled Sunil pilot; revisit after pilot UX feedback.
 declare -A FONT_URLS=(
   ["TiroDevanagariHindi-Regular"]="https://github.com/google/fonts/raw/main/ofl/tirodevanagarihindi/TiroDevanagariHindi-Regular.ttf"
   ["Mukta-Regular"]="https://github.com/google/fonts/raw/main/ofl/mukta/Mukta-Regular.ttf"
-  ["Mukta-Medium"]="https://github.com/google/fonts/raw/main/ofl/mukta/Mukta-Medium.ttf"
   ["DMMono-Regular"]="https://github.com/google/fonts/raw/main/ofl/dmmono/DMMono-Regular.ttf"
 )
 
 # -----------------------------------------------------------------------------
-# The 200-character Devanagari safety buffer
+# Minimal Devanagari safety buffer (PRD I6.9 AC #4 budget compliance)
 # -----------------------------------------------------------------------------
-# Covers every vowel, consonant, conjunct, vowel sign, and punctuation
-# actually used in modern Hindi print (Awadhi included). This is the
-# buffer that catches glyphs strings_hi.dart doesn't reference today but
-# might tomorrow when new strings land.
+# The original 200-character safety buffer pushed the Devanagari pair past
+# the 100 KB budget even after dropping Mukta-Medium and trimming layout
+# features. To hit budget we narrow to the high-frequency Hindi base set:
+# rare vowels, precomposed nukta consonants (Hindi composes these at runtime),
+# rare matras, and mythic glyphs (banned by Brief Constraint 10) are dropped.
+#
+# If a new string later needs a dropped glyph, the Noto Sans Devanagari
+# runtime fallback renders it per PRD I6.9 AC edge case #1. The auto-extract
+# step above picks up every glyph actually used in current strings_hi.dart.
+#
+# IMPORTANT: glyphs in hardcoded strings OUTSIDE strings_hi.dart must be in
+# this buffer explicitly — the auto-extract step won't catch them. Known
+# hardcoded sources verified 2026-05-21:
+#   - apps/customer_app/lib/features/auth/dpdp_consent_sheet.dart (DPDP notice)
+#     uses ञ (U+091E) in "विज्ञापन"
+#   - apps/marketing_site/src/pages/index.astro uses ृ (U+0943) in "पंजीकृत"
+# If new hardcoded Hindi strings are added outside the locale files, scan them
+# against this buffer and add any missing codepoints.
 
-DEVANAGARI_COMMON_GLYPHS="अआइईउऊऋऌऍऎएऐऑऒओऔ"
-DEVANAGARI_COMMON_GLYPHS+="कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह"
-DEVANAGARI_COMMON_GLYPHS+="क़ख़ग़ज़ड़ढ़फ़य़"
-DEVANAGARI_COMMON_GLYPHS+="ािीुूृॄॅॆेैॉॊोौ्ं:ँ॒॑"
-DEVANAGARI_COMMON_GLYPHS+="।॥०१२३४५६७८९"
-DEVANAGARI_COMMON_GLYPHS+="ॐऽ"
+DEVANAGARI_COMMON_GLYPHS="अआइईउऊएऐओऔ"  # 10 common vowels
+DEVANAGARI_COMMON_GLYPHS+="कखगघचछजझञटठडढतथदधनपफबभमयरलवशषसह"  # 30 consonants (ञ added for hardcoded strings)
+DEVANAGARI_COMMON_GLYPHS+="ािीुूृेैोौ्ंः"  # 13 matras + marks (ृ added for hardcoded strings)
+DEVANAGARI_COMMON_GLYPHS+="।॥०१२३४५६७८९"  # danda, double-danda, digits 0-9
 
 # Latin basic + extended + common punctuation
 LATIN_GLYPHS="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -207,6 +226,21 @@ for font in "${!FONT_URLS[@]}"; do
     continue
   fi
 
+  # Layout features kept: the Devanagari-specific OpenType shaping
+  # features needed for correct conjunct + reph + nukta + halant rendering.
+  # Plus kern/mark/ccmp for spacing. Generic features (calt, salt, dlig,
+  # ssXX stylistic sets) are dropped — they aren't referenced by the
+  # YugmaThemeExtension or any production widget, and dropping them
+  # saves substantial bytes toward the PRD I6.9 AC #4 100 KB budget.
+  # kern + locl dropped to recover ~3 KB after restoring ञ + ृ glyphs.
+  # kern: Devanagari kerning is not critical for readability at app font sizes.
+  # locl: locale-specific glyph variants not referenced by YugmaThemeExtension.
+  # cjct: automatic Indic conjunct-consonant formation (रद्द, ड्यूटी etc.) — required.
+  # dist: Tiro inter-element spacing — dropped. Adding dist pushes the pair to 104 KB
+  #   (over budget). Spacing at pilot font sizes is acceptable without it; restore in
+  #   Phase B if visual audit on Realme C21 flags spacing issues.
+  DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,cjct,mark,ccmp"
+
   # Subset → woff2 (marketing site)
   pyftsubset "$src_ttf" \
     --text-file="$GLYPH_FILE" \
@@ -215,8 +249,9 @@ for font in "${!FONT_URLS[@]}"; do
     --with-zopfli \
     --no-hinting \
     --desubroutinize \
+    --no-glyph-names \
     --drop-tables+=DSIG \
-    --layout-features='*'
+    --layout-features="$DEVA_FEATURES"
 
   # Subset → TTF (Flutter pubspec). Same glyphs, no flavor flag = SFNT/TTF.
   pyftsubset "$src_ttf" \
@@ -224,8 +259,9 @@ for font in "${!FONT_URLS[@]}"; do
     --output-file="$out_ttf" \
     --no-hinting \
     --desubroutinize \
+    --no-glyph-names \
     --drop-tables+=DSIG \
-    --layout-features='*'
+    --layout-features="$DEVA_FEATURES"
 
   size_woff2="$(stat -c '%s' "$out_woff2" 2>/dev/null || stat -f '%z' "$out_woff2")"
   size_ttf="$(stat -c '%s' "$out_ttf" 2>/dev/null || stat -f '%z' "$out_ttf")"
@@ -250,7 +286,7 @@ done
 echo ""
 echo "============================================================"
 echo "Budget check vs PRD I6.9 AC #4 (woff2 wire-format sizes):"
-printf '  Devanagari pair (Tiro + Mukta x2): %s bytes (%s KB) — budget 102400 (100 KB)\n' \
+printf '  Devanagari pair (Tiro + Mukta-Regular): %s bytes (%s KB) — budget 102400 (100 KB)\n' \
   "$TOTAL_DEV_BYTES" "$((TOTAL_DEV_BYTES / 1024))"
 printf '  DM Mono (numerals): %s bytes (%s KB) — informational\n' \
   "$TOTAL_EN_BYTES" "$((TOTAL_EN_BYTES / 1024))"

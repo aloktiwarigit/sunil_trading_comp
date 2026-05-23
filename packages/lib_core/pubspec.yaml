@@ -98,13 +98,17 @@ flutter:
     - family: Mukta
       fonts:
         - asset: assets/fonts/subset/Mukta-Regular.ttf
-        - asset: assets/fonts/subset/Mukta-Medium.ttf
-          weight: 500
+        # Mukta-Medium intentionally not bundled — symmetric with the
+        # Fraunces-Medium drop, see tools/generate_devanagari_subset.sh.
+        # FontWeight.w500 on Mukta falls back to faux-bold synthesis from
+        # Regular per PRD I6.9 AC #4 budget compliance. Pilot trade-off.
     - family: Fraunces
       fonts:
         - asset: assets/fonts/subset/Fraunces-Regular.ttf
-        - asset: assets/fonts/subset/Fraunces-Medium.ttf
-          weight: 500
+        # Fraunces-Medium intentionally not bundled — see comment in
+        # tools/generate_latin_subset.sh. FontWeight.w500 with Fraunces
+        # falls back to faux-bold synthesis from Regular, accepted for
+        # this Hindi-first app per PRD I6.9 AC #4 budget compliance.
     - family: EB Garamond
       fonts:
         - asset: assets/fonts/subset/EBGaramond-Regular.ttf
@@ -124,9 +128,7 @@ flutter:
     - assets/fonts/full/EBGaramond-Regular.ttf
     - assets/fonts/subset/TiroDevanagariHindi-Regular.ttf
     - assets/fonts/subset/Mukta-Regular.ttf
-    - assets/fonts/subset/Mukta-Medium.ttf
     - assets/fonts/subset/Fraunces-Regular.ttf
-    - assets/fonts/subset/Fraunces-Medium.ttf
     - assets/fonts/subset/EBGaramond-Regular.ttf
     - assets/fonts/subset/DMMono-Regular.ttf
 
