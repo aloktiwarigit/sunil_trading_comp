@@ -112,7 +112,7 @@ jobs:
       - name: Axe-core accessibility check
         working-directory: apps/marketing_site
         run: |
-          npx --yes axe-core@4 \
+          npx --yes @axe-core/cli@4 \
             --disable color-contrast \
             --exit \
             dist/index.html
@@ -141,10 +141,10 @@ jobs:
             echo "::error::No Lighthouse result found — lhci collect may have failed."
             exit 1
           fi
-          PERF=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.performance.score*100))")
-          A11Y=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.accessibility.score*100))")
-          BP=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories['best-practices'].score*100))")
-          SEO=$(node -e "const r=require('$SUMMARY'); console.log(Math.round(r.categories.seo.score*100))")
+          PERF=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.performance.score*100))")
+          A11Y=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.accessibility.score*100))")
+          BP=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories['best-practices'].score*100))")
+          SEO=$(node -e "const r=JSON.parse(require('fs').readFileSync('$SUMMARY','utf8')); console.log(Math.round(r.categories.seo.score*100))")
           echo "Lighthouse scores — performance:$PERF  accessibility:$A11Y  best-practices:$BP  seo:$SEO"
           FAIL=0
           [ "$PERF" -lt 85 ] && echo "::error::Performance $PERF < 85" && FAIL=1
