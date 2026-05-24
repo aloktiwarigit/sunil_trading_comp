@@ -6,21 +6,28 @@
 //
 // This screen renders immediately from compile-time ShopThemeTokens defaults
 // (YugmaColors.primary, etc.) and transitions to the BharosaLanding once the
-// onboarding controller completes.
+// onboarding controller completes. If onboarding fails it shows an error state
+// with a retry button instead of spinning forever.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
+
+import 'onboarding_controller.dart';
 
 /// Boot splash with Devanagari branding. Shown for <2 seconds while
 /// anonymous auth + ShopThemeTokens load in parallel.
-class SplashScreen extends StatefulWidget {
+///
+/// Watches [onboardingControllerProvider] so it can surface an error state
+/// with a retry button when onboarding fails, instead of spinning forever.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
@@ -50,6 +57,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final onboarding = ref.watch(onboardingControllerProvider);
+    final hasError = onboarding.hasError;
+
     // Use compile-time defaults — ShopThemeTokens may not be loaded yet.
     // These are the same sheesham/brass/cream values from tokens.dart.
     return Scaffold(
@@ -79,8 +89,6 @@ class _SplashScreenState extends State<SplashScreen>
                     border: Border.all(color: YugmaColors.accent, width: 3),
                   ),
                   // WS1.6: generic Yugma Dukaan initial — 'यु' from युगम.
-                  // Shown before shop theme loads; replaced by shop-specific
-                  // branding once OnboardingController completes.
                   child: const Center(
                     child: Text(
                       'यु',
@@ -105,15 +113,41 @@ class _SplashScreenState extends State<SplashScreen>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
-                // Devanagari-styled progress indicator (brass accent, not blue)
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: YugmaColors.accent,
+                if (hasError) ...[
+                  // Error state: message + retry instead of eternal spinner.
+                  const Text(
+                    'कुछ गड़बड़ हो गई',
+                    style: TextStyle(
+                      fontFamily: YugmaFonts.devaBody,
+                      fontSize: 14,
+                      color: YugmaColors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(onboardingControllerProvider),
+                    child: const Text(
+                      'फिर कोशिश करें',
+                      style: TextStyle(
+                        fontFamily: YugmaFonts.devaBody,
+                        fontSize: 14,
+                        color: YugmaColors.accent,
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  // Loading state: Devanagari-styled progress indicator.
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: YugmaColors.accent,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
