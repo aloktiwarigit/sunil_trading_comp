@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
 
 import '../features/auth/auth_controller.dart';
+import '../features/auth/ops_boot_splash.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/dashboard/analytics_dashboard_screen.dart';
 import '../features/dashboard/home_dashboard.dart';
@@ -98,7 +99,7 @@ final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
     routes: <RouteBase>[
       GoRoute(
         path: '/',
-        builder: (context, state) => const _OpsBootSplash(),
+        builder: (context, state) => const OpsBootSplash(),
       ),
       GoRoute(
         path: '/sign-in',
@@ -229,45 +230,3 @@ final shopkeeperRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-/// Boot splash — shown while the auth state is being resolved.
-class _OpsBootSplash extends StatelessWidget {
-  const _OpsBootSplash();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: YugmaColors.background,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              const AppStringsHi().shopDisplayName,
-              style: TextStyle(
-                fontFamily: YugmaFonts.devaDisplay,
-                fontSize: YugmaTypeScale.display,
-                height: YugmaLineHeights.tight,
-                color: YugmaColors.primary,
-              ),
-            ),
-            const SizedBox(height: YugmaSpacing.s2),
-            Text(
-              'Ops',
-              style: TextStyle(
-                fontFamily: YugmaFonts.enDisplay,
-                fontSize: YugmaTypeScale.h3,
-                fontStyle: FontStyle.italic,
-                color: YugmaColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: YugmaSpacing.s8),
-            CircularProgressIndicator(
-              color: YugmaColors.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

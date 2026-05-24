@@ -149,7 +149,9 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
 
     // Force-refresh claims so a freshly provisioned operator (claims set
     // server-side moments ago by signupNewOperator) sees them on this turn.
-    var claims = await authProvider.getTokenClaims(forceRefresh: true);
+    var claims = await authProvider
+        .getTokenClaims(forceRefresh: true)
+        .timeout(const Duration(seconds: 10));
     var claimedShopId = claims['shopId'] as String?;
 
     if (claimedShopId == null || claimedShopId.isEmpty) {
@@ -183,7 +185,9 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
       // Force-refresh again so the freshly-issued custom claims land on
       // the local token. Without the refresh, the next getIdToken() call
       // would still return the pre-provisioning token.
-      claims = await authProvider.getTokenClaims(forceRefresh: true);
+      claims = await authProvider
+          .getTokenClaims(forceRefresh: true)
+          .timeout(const Duration(seconds: 10));
       claimedShopId = claims['shopId'] as String?;
       if (claimedShopId == null || claimedShopId.isEmpty) {
         // The callable claimed success but the refresh did not pick up
@@ -284,8 +288,9 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
         final didRecover = await _attemptSelfProvisioning(user);
         if (didRecover) {
           // Force-refresh and rebind to the post-recovery claims.
-          final recoveredClaims =
-              await authProvider.getTokenClaims(forceRefresh: true);
+          final recoveredClaims = await authProvider
+              .getTokenClaims(forceRefresh: true)
+              .timeout(const Duration(seconds: 10));
           final recoveredShopId = (recoveredClaims['shopId'] as String?) ?? '';
           final recoveredRoleStr = (recoveredClaims['role'] as String?) ?? '';
           if (recoveredShopId.isEmpty) {

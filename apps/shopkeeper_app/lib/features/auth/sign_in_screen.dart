@@ -64,11 +64,11 @@ class OpsSignInScreen extends ConsumerWidget {
               const Spacer(flex: 1),
 
               // Unauthorized message (AC #4)
-              if (authState.value?.status == OpsAuthStatus.unauthorized)
+              if (authState.valueOrNull?.status == OpsAuthStatus.unauthorized)
                 _UnauthorizedBanner(strings: strings),
 
               // Permission revoked message
-              if (authState.value?.status == OpsAuthStatus.permissionRevoked)
+              if (authState.valueOrNull?.status == OpsAuthStatus.permissionRevoked)
                 _PermissionRevokedBanner(strings: strings),
 
               const SizedBox(height: YugmaSpacing.s8),
@@ -86,8 +86,8 @@ class OpsSignInScreen extends ConsumerWidget {
 
               // Sign-out escape hatch — visible when stuck in unauthorized or
               // permissionRevoked so the operator can switch Google accounts.
-              if (authState.value?.status == OpsAuthStatus.unauthorized ||
-                  authState.value?.status == OpsAuthStatus.permissionRevoked)
+              if (authState.valueOrNull?.status == OpsAuthStatus.unauthorized ||
+                  authState.valueOrNull?.status == OpsAuthStatus.permissionRevoked)
                 Padding(
                   padding: const EdgeInsets.only(top: YugmaSpacing.s3),
                   child: TextButton(
@@ -108,12 +108,12 @@ class OpsSignInScreen extends ConsumerWidget {
                 ),
 
               // Error display
-              if (authState.hasError)
+              if (authState.hasError) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: YugmaSpacing.s4),
                   child: Text(
-                    strings.noInternetShowingCached,
-                    style: TextStyle(
+                    strings.opsBootAuthError,
+                    style: const TextStyle(
                       fontFamily: YugmaFonts.devaBody,
                       fontSize: YugmaTypeScale.bodySmall,
                       color: YugmaColors.error,
@@ -121,6 +121,18 @@ class OpsSignInScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                 ),
+                TextButton(
+                  onPressed: () => ref.invalidate(opsAuthControllerProvider),
+                  child: Text(
+                    'फिर कोशिश कीजिए',
+                    style: const TextStyle(
+                      fontFamily: YugmaFonts.devaBody,
+                      fontSize: YugmaTypeScale.bodySmall,
+                      color: YugmaColors.accent,
+                    ),
+                  ),
+                ),
+              ],
 
               const Spacer(flex: 3),
             ],

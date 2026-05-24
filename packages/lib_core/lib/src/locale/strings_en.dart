@@ -37,10 +37,10 @@ class AppStringsEn extends AppStrings {
   // ---- §1 Landing + greeting ----
 
   @override
-  String get shopDisplayName => 'Sunil Trading Company';
+  String get shopDisplayName => 'Aarav Living Furniture';
 
   @override
-  String get greetingVoiceNoteLabel => "Sunil-bhaiya's welcome message";
+  String get greetingVoiceNoteLabel => 'Store welcome message';
 
   // ---- §1b Bharosa landing ----
 
@@ -49,11 +49,11 @@ class AppStringsEn extends AppStrings {
       '$years years · since $establishedYear';
 
   @override
-  String get greetingCardTitle => 'Hello, welcome';
+  String get greetingCardTitle => 'Welcome to Aarav Living';
 
   @override
   String greetingVoiceNoteSublabel(String ownerName, int seconds) =>
-      "$ownerName's welcome message · $seconds sec";
+      '$ownerName welcome message · $seconds sec';
 
   @override
   String get muteToggleOn => 'Turn sound on';
@@ -62,8 +62,7 @@ class AppStringsEn extends AppStrings {
   String get muteToggleMute => 'Mute';
 
   @override
-  String shortlistPreviewHeadline(String ownerName) =>
-      "$ownerName's picks · for today";
+  String shortlistPreviewHeadline(String ownerName) => 'Room sets & packages';
 
   @override
   String get shortlistBadgeCurated => 'Curated';
@@ -77,7 +76,7 @@ class AppStringsEn extends AppStrings {
   // ---- §1c Browse widgets ----
 
   @override
-  String get skuTopPickBadge => "Sunil-bhaiya's pick";
+  String get skuTopPickBadge => 'Designer pick';
 
   @override
   String get skuNegotiableLabel => 'Negotiable';
@@ -125,7 +124,7 @@ class AppStringsEn extends AppStrings {
   String get skuAddToList => 'Add to my list';
 
   @override
-  String get skuTalkToBhaiya => 'Talk to Sunil-bhaiya';
+  String get skuTalkToBhaiya => 'Talk to shop';
 
   @override
   String get asliRoopToggle => 'Show the real form';
@@ -133,7 +132,7 @@ class AppStringsEn extends AppStrings {
   // ---- §4 Chat ----
 
   @override
-  String get chatThreadTitle => "Sunil-bhaiya's room";
+  String get chatThreadTitle => 'Chat with the shop';
 
   @override
   String get chatInputPlaceholder => 'Type your message here…';
@@ -142,7 +141,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String chatThreadTitleWithOrder(String suffix) =>
-      "Sunil-bhaiya's room — your order #$suffix";
+      'Shop chat — your order #$suffix';
 
   @override
   String get myListTitle => 'My list';
@@ -154,7 +153,7 @@ class AppStringsEn extends AppStrings {
   String get chatSenderYou => 'You';
 
   @override
-  String get chatSenderBhaiya => 'Sunil-bhaiya';
+  String get chatSenderBhaiya => 'Shop team';
 
   @override
   String get chatSendButton => 'Send';
@@ -189,8 +188,7 @@ class AppStringsEn extends AppStrings {
   // ---- §4d C3.3 Negotiation flow ----
 
   @override
-  String proposalBubbleLabel(String skuName) =>
-      "Sunil-bhaiya's offer — $skuName";
+  String proposalBubbleLabel(String skuName) => "Shop's offer — $skuName";
 
   @override
   String proposalPriceLine(int amount) => '₹${formatInr(amount)}';
@@ -208,14 +206,14 @@ class AppStringsEn extends AppStrings {
   @override
   String get proposalOriginalPriceLabel => 'Original price';
 
-  // ---- §5 Commit + OTP + payment ----
+  // ---- §5 Commit + contact phone + payment ----
 
   @override
   String get commitButtonPakka => 'Confirm the order';
 
   @override
-  String get otpPromptBhaiyaNeedsIt =>
-      'Sunil-bhaiya will contact you for delivery — we need your phone number';
+  String get contactPhonePromptBhaiyaNeedsIt =>
+      'The shop team will contact you for delivery — we need your phone number';
 
   @override
   String get phoneInputLabel => 'Enter your phone number';
@@ -271,8 +269,7 @@ class AppStringsEn extends AppStrings {
   String get codOption => 'Cash on delivery';
 
   @override
-  String get codConfirmNote =>
-      'Sunil-bhaiya will collect payment when he delivers';
+  String get codConfirmNote => 'The shop team will collect payment at delivery';
 
   @override
   String get codConfirmButton => 'Confirm COD';
@@ -297,7 +294,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get awaitingVerificationMessage =>
-      'Sunil-bhaiya will check the bank — please wait';
+      'The shop team will verify the bank transfer — please wait';
 
   // ---- §5c S4.6 Active projects list ----
 
@@ -325,18 +322,18 @@ class AppStringsEn extends AppStrings {
   // ---- §6 Udhaar khaata ----
 
   @override
-  String get udhaarProposal => 'Sunil-bhaiya has proposed a khaata';
+  String get udhaarProposal => 'The shop has proposed a khaata';
 
   @override
   String udhaarBalance(int amount) =>
-      'Remaining with Sunil-bhaiya: ₹${formatInr(amount)}';
+      'Remaining with the shop: ₹${formatInr(amount)}';
 
   @override
-  String get deliveryConfirmed => 'Sunil-bhaiya has delivered the order';
+  String get deliveryConfirmed => 'The shop has delivered the order';
 
   @override
   String udhaarReminderPush(int amount) =>
-      'Your account: ₹${formatInr(amount)} remaining with Sunil-bhaiya';
+      'Your khaata: ₹${formatInr(amount)} remaining with the shop';
 
   // ---- §7 Empty states ----
 
@@ -350,7 +347,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get emptyShortlistNotYetCurated =>
-      "Sunil-bhaiya hasn't picked anything for this yet";
+      "The shop hasn't picked anything for this yet";
 
   @override
   String get emptyDecisionCircle =>
@@ -383,7 +380,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get awayBannerAtShaadi =>
-      'Sunil-bhaiya is at a wedding this evening, back by 6 PM';
+      'The shop team is at a furniture delivery this evening, back by 6 PM';
 
   // ---- §10 Decision Circle persona toggle ----
 
@@ -417,7 +414,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String shopDeactivatingBanner(int retentionDays) =>
-      "Sunil-bhaiya's shop is closing — your money will come back, "
+      'This shop is closing — your money will come back, '
       'your data is safe for $retentionDays days';
 
   @override
@@ -500,6 +497,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get opsPermissionRevoked =>
       'You are no longer authorized. Contact Yugma Labs.';
+
+  @override
+  String get opsBootAuthError => 'Sign-in failed — please try again';
 
   // ---- §18 S4.3 Inventory SKU creation ----
 
