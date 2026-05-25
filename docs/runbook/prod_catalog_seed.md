@@ -123,8 +123,9 @@ The workflow:
   `FIREBASE_PRODUCTION_SA_KEY` from repo secrets.
 - Sets `YUGMA_ALLOW_PROD_COMMIT=1` and runs the script with `--commit`.
 - Verifies `/shops/{shopId}` and `/shops/{shopId}/operators/{ownerUid}` already
-  exist from the provisioning flow, then writes the sanitized shop doc and
-  catalog docs to `/shops/{shopId}/...`.
+  exist from the provisioning flow and that `shopLifecycle == 'active'`, then
+  writes sanitized shop identity fields and catalog docs to `/shops/{shopId}/...`.
+  Destination lifecycle and live operational fields remain destination-owned.
 - Writes a synchronous audit row to `/system/catalog_seed_log/runs/{seedId}`
   with `{seedId, shopId, srcEnv, destEnv, docsSeeded, docsSkipped,
   perCollection, seededByUid: 'system_catalog_seeder', seededAt}`.

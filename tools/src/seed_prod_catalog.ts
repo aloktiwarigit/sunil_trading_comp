@@ -25,7 +25,8 @@
 //      /system/{docId}/{subcollection=**} (firestore.rules SEC006).
 //   4. Catalog doc IDs are preserved; createdAt/updatedAt-class timestamps are
 //      reset to FieldValue.serverTimestamp() so timing reflects when prod
-//      received the row. Shop document lifecycle dates are preserved.
+//      received the row. Shop document lifecycle and live operational state are
+//      destination-owned in commit mode.
 //
 // Auth:
 //   - GOOGLE_APPLICATION_CREDENTIALS_SRC  : path to source-project SA JSON
@@ -358,10 +359,6 @@ const SHOP_DOC_COPY_FIELDS = new Set([
   'brandNameDevanagari',
   'market',
   'activeFromDay',
-  'shopLifecycle',
-  'shopLifecycleChangedAt',
-  'shopLifecycleReason',
-  'dpdpRetentionUntil',
 ]);
 
 function sanitizeShopDocument(
@@ -445,6 +442,7 @@ async function readShopDocument(
 interface DestinationShopState {
   ownerUid: string;
   createdAt: unknown;
+  commit: boolean;
 }
 
 async function readDestinationShopState(
@@ -470,6 +468,12 @@ async function readDestinationShopState(
           'Provision the prod shop before running commit mode.',
       );
     }
+    if (destData.shopLifecycle !== 'active') {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} has shopLifecycle ` +
+          `'${String(destData.shopLifecycle)}'. Commit mode only seeds active shops.`,
+      );
+    }
     const operatorSnap = await destRef.collection('operators').doc(ownerUid).get();
     if (!operatorSnap.exists) {
       throw new Error(
@@ -480,12 +484,14 @@ async function readDestinationShopState(
     return {
       ownerUid,
       createdAt: destData.createdAt,
+      commit,
     };
   }
 
   return {
     ownerUid: typeof ownerUid === 'string' ? ownerUid : '',
     createdAt: destData.createdAt,
+    commit,
   };
 }
 
@@ -496,11 +502,19 @@ async function writeShopDocument(
   destState: DestinationShopState,
 ): Promise<{ seeded: number; skipped: number }> {
   const destRef = destDb.doc(destBasePath);
-  await destRef.set({
+  const payload: Record<string, unknown> = {
     ...data,
     ownerUid: destState.ownerUid,
     createdAt: destState.createdAt ?? FieldValue.serverTimestamp(),
-  });
+  };
+  if (destState.commit) {
+    // Keep destination-owned lifecycle/operational fields, but remove the
+    // provisioner email from the publicly readable shop document.
+    payload.ownerEmail = FieldValue.delete();
+    await destRef.set(payload, { merge: true });
+  } else {
+    await destRef.set(payload);
+  }
   console.log('[shop] seeded=1 skipped=0');
   return { seeded: 1, skipped: 0 };
 }
