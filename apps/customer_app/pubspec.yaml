@@ -1,6 +1,6 @@
 name: customer_app
 description: Demo customer app for a premium Indian furniture shop.
-version: 0.2.0+2
+version: 0.2.1+3
 publish_to: none
 
 environment:

@@ -152,6 +152,13 @@ Future<void> _addSkuToDraft(
 String _skuDisplayName(InventorySku sku, AppStrings strings) =>
     strings.localeCode == 'en' ? sku.name : sku.nameDevanagari;
 
+String? _dockDestinationForPath(String path) {
+  if (path == '/draft') return 'list';
+  if (path == '/orders' || path.startsWith('/orders/')) return 'orders';
+  if (path == '/udhaar') return 'account';
+  return null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final onboarding = ref.watch(onboardingControllerProvider);
 
@@ -358,6 +365,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ShopkeeperPresenceDock(
                       strings: data.strings,
                       presenceStatus: presence.status,
+                      activeDestination:
+                          _dockDestinationForPath(state.uri.path),
                       onMyListTap: () => context.go('/draft'),
                       onOrdersTap: () => context.go('/orders'),
                       onUdhaarTap: () => context.go('/udhaar'),
