@@ -204,6 +204,10 @@ class _DockNavButton extends StatelessWidget {
     final background = active
         ? theme.shopPrimary.withValues(alpha: 0.12)
         : theme.shopPrimary.withValues(alpha: 0.06);
+    void handleTap() {
+      HapticFeedback.lightImpact();
+      onTap();
+    }
 
     return Padding(
       padding: const EdgeInsets.only(left: YugmaSpacing.s1),
@@ -211,16 +215,14 @@ class _DockNavButton extends StatelessWidget {
         button: true,
         label: label,
         selected: active,
+        onTap: handleTap,
         child: ExcludeSemantics(
           child: Material(
             color: background,
             borderRadius: BorderRadius.circular(8),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                onTap();
-              },
+              onTap: handleTap,
               child: SizedBox(
                 width: width,
                 height: height,
