@@ -16,7 +16,12 @@
 //   node dist/provision_aarav_prod.js
 // =============================================================================
 
-import { cert, initializeApp as initializeAdminApp, getApps } from 'firebase-admin/app';
+import {
+  applicationDefault,
+  cert,
+  initializeApp as initializeAdminApp,
+  getApps,
+} from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 
@@ -28,12 +33,17 @@ const PROJECT_ID = 'yugma-dukaan-prod';
 
 async function main(): Promise<void> {
   const credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (!credPath) {
-    throw new Error('GOOGLE_APPLICATION_CREDENTIALS is required (path to prod SA JSON)');
-  }
 
   if (getApps().length === 0) {
-    initializeAdminApp({ credential: cert(credPath), projectId: PROJECT_ID });
+    if (credPath) {
+      // GitHub Actions: explicit SA JSON file
+      initializeAdminApp({ credential: cert(credPath), projectId: PROJECT_ID });
+      console.log('[provision-aarav] Using SA credentials from', credPath);
+    } else {
+      // Local: Application Default Credentials (firebase login / gcloud auth)
+      initializeAdminApp({ credential: applicationDefault(), projectId: PROJECT_ID });
+      console.log('[provision-aarav] Using Application Default Credentials (local run)');
+    }
   }
 
   const db = getFirestore();
