@@ -23,9 +23,9 @@
 //   3. On --commit, a synchronous audit row is written to
 //      /system/catalog_seed_log/runs/{seedId}. Read rules already cover
 //      /system/{docId}/{subcollection=**} (firestore.rules SEC006).
-//   4. Doc IDs are preserved; createdAt/updatedAt-class timestamps are
-//      reset to FieldValue.serverTimestamp() on the destination so timing
-//      reflects when prod actually received the row.
+//   4. Catalog doc IDs are preserved; createdAt/updatedAt-class timestamps are
+//      reset to FieldValue.serverTimestamp() so timing reflects when prod
+//      received the row. Shop document lifecycle dates are preserved.
 //
 // Auth:
 //   - GOOGLE_APPLICATION_CREDENTIALS_SRC  : path to source-project SA JSON
@@ -381,12 +381,10 @@ function sanitizeShopDocument(
   return out;
 }
 
-async function copyShopDocument(
+async function readShopDocument(
   srcDb: Firestore,
-  destDb: Firestore,
   shopId: string,
-  destBasePath: string,
-): Promise<{ seeded: number; skipped: number }> {
+): Promise<Record<string, unknown>> {
   const srcSnap = await srcDb.collection('shops').doc(shopId).get();
   if (!srcSnap.exists) {
     throw new Error(
@@ -408,8 +406,15 @@ async function copyShopDocument(
     );
   }
 
-  const normalized = normalizeTimestamps(stripVoiceNoteRefs(sanitized));
-  await destDb.doc(destBasePath).set(normalized, { merge: true });
+  return stripVoiceNoteRefs(sanitized);
+}
+
+async function writeShopDocument(
+  destDb: Firestore,
+  destBasePath: string,
+  data: Record<string, unknown>,
+): Promise<{ seeded: number; skipped: number }> {
+  await destDb.doc(destBasePath).set(data, { merge: true });
   console.log('[shop] seeded=1 skipped=0');
   return { seeded: 1, skipped: 0 };
 }
@@ -530,15 +535,7 @@ async function main(): Promise<void> {
     perCollection: {},
   };
 
-  const shopResult = await copyShopDocument(
-    srcDb,
-    destDb,
-    args.shopId,
-    destBasePath,
-  );
-  summary.perCollection.shop = shopResult;
-  summary.totalSeeded += shopResult.seeded;
-  summary.totalSkipped += shopResult.skipped;
+  const shopDocument = await readShopDocument(srcDb, args.shopId);
 
   let catalogSeeded = 0;
   for (const coll of CATALOG_COLLECTIONS) {
@@ -549,6 +546,23 @@ async function main(): Promise<void> {
     catalogSeeded += result.seeded;
   }
 
+  // Guard: refuse to write the shop doc or audit row if no catalog was seeded.
+  // A zero-doc result most likely means the source shop ID is wrong or the
+  // source catalog is empty — fail loudly before the commit step so the
+  // workflow surface is red, not a silent green no-op.
+  if (catalogSeeded === 0) {
+    throw new Error(
+      `[seed-prod-catalog] ABORT: 0 catalog docs seeded from source shop '${args.shopId}' ` +
+        `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
+        `incorrect. Run in dry-run mode first to verify the source data exists.`,
+    );
+  }
+
+  const shopResult = await writeShopDocument(destDb, destBasePath, shopDocument);
+  summary.perCollection.shop = shopResult;
+  summary.totalSeeded += shopResult.seeded;
+  summary.totalSkipped += shopResult.skipped;
+
   console.log('');
   console.log('[seed-prod-catalog] Summary:');
   for (const [coll, counts] of Object.entries(summary.perCollection)) {
@@ -556,18 +570,6 @@ async function main(): Promise<void> {
   }
   console.log(`  TOTAL: seeded=${summary.totalSeeded} skipped=${summary.totalSkipped}`);
   console.log('');
-
-  // Guard: refuse to write an audit row if nothing was actually seeded.
-  // A zero-doc result most likely means the source shop ID is wrong or the
-  // source catalog is empty — fail loudly before the commit step so the
-  // workflow surface is red, not a silent green no-op.
-  if (args.commit && catalogSeeded === 0) {
-    throw new Error(
-      `[seed-prod-catalog] ABORT: 0 catalog docs seeded from source shop '${args.shopId}' ` +
-        `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
-        `incorrect. Run in dry-run mode first to verify the source data exists.`,
-    );
-  }
 
   if (args.commit) {
     const seedId = `${Date.now()}_${args.shopId}`;
