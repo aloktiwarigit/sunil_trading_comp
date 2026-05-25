@@ -212,7 +212,7 @@ async function seedShop(shop: SyntheticShop): Promise<void> {
   batch.set(shopRef.collection('curatedShortlists').doc('shaadi'), {
     shopId: shop.shopId,
     occasion: 'shaadi',
-    title: 'Sunil-bhaiya ki pasand for शादी',
+    title: 'Showroom picks for शादी',
     skuIds: ['sku-1'],
     isFinite: true,
     maxSize: 6,

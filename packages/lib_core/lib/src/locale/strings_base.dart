@@ -251,7 +251,7 @@ abstract class AppStrings {
   String get proposalAcceptedBadge;
 
   /// System message when customer accepts a proposal.
-  /// Example hi: `₹{amount} पर {skuName} पक्का ह���आ`
+  /// Example hi: `₹{amount} पर {skuName} पक्का हुआ`
   String proposalAcceptedSystemMessage(int amount, String skuName);
 
   /// Original price strikethrough label on proposal bubble.

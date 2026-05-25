@@ -22,8 +22,8 @@ import '../auth/auth_controller.dart';
 
 // A5 / DPDP: privacy + terms URLs hosted on the marketing site.
 const String _kPrivacyUrl =
-    'https://sunil-trading-company.yugmalabs.ai/privacy';
-const String _kTermsUrl = 'https://sunil-trading-company.yugmalabs.ai/terms';
+    'https://aarav-living-furniture.yugmalabs.ai/privacy';
+const String _kTermsUrl = 'https://aarav-living-furniture.yugmalabs.ai/terms';
 
 /// S4.12 — Settings screen (bhaiya only).
 class SettingsScreen extends ConsumerStatefulWidget {

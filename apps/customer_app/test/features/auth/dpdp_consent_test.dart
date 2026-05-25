@@ -1,12 +1,11 @@
 // =============================================================================
-// DPDP consent gate — pump-the-commit-screen test (Phase A5).
+// DPDP consent gate Ã¢â‚¬â€ pump-the-commit-screen test (Phase A5).
 //
 // Per the A5 brief, this exercises the consent gate end-to-end:
 //   1. Bottom sheet appears when commit is tapped without prior consent
-//   2. Tapping "OTP Confirm करें" writes a consent doc + advances the flow
-//      to the OTP entry stage (i.e., requestPhoneVerification path is now
-//      reachable)
-//   3. Tapping "सिर्फ़ देखें" suppresses any OTP request — flow stays idle
+//   2. Tapping "Ã Â¤Â¸Ã Â¤Â¹Ã Â¤Â®Ã Â¤Â¤ Ã Â¤Â¹Ã Â¥â€šÃ Â¤â€š, Ã Â¤â€ Ã Â¤â€”Ã Â¥â€¡ Ã Â¤Â¬Ã Â¤Â¢Ã Â¤Â¼Ã Â¥â€¡Ã Â¤â€š" writes a consent doc + advances the
+//      flow to the contact-phone stage
+//   3. Tapping "Ã Â¤Â¸Ã Â¤Â¿Ã Â¤Â°Ã Â¥ÂÃ Â¤Â«Ã Â¤Â¼ Ã Â¤Â¦Ã Â¥â€¡Ã Â¤â€“Ã Â¥â€¡Ã Â¤â€š" suppresses phone collection Ã¢â‚¬â€ flow stays idle
 //
 // Implementation note: the A5 brief asked for `integration_test/` and a
 // Firebase emulator. Customer_app has no integration_test driver wired up
@@ -35,9 +34,12 @@ import 'package:customer_app/features/project/commit_screen.dart';
 import 'package:customer_app/features/project/draft_controller.dart';
 import 'package:customer_app/main.dart';
 
-const _shopId = 'sunil-trading-company';
+const _shopId = 'aarav-living-furniture';
 const _customerUid = 'cust-test-uid';
 const _projectId = 'project-test-id';
+const _dpdpAcceptCta = 'सहमत हूं, आगे बढ़ें';
+const _dpdpViewOnlyCta = 'सिर्फ़ देखें';
+const _dpdpPhoneRequiredSnack = 'फ़ोन नंबर चाहिए ख़रीदारी के लिए';
 
 void main() {
   // Bind the Flutter test instance binding so MediaQuery has a useful size.
@@ -107,7 +109,7 @@ void main() {
               shopIdProvider: const ShopIdProvider(_shopId),
             ),
           ),
-          // Stub the draft controller — the production version reads
+          // Stub the draft controller Ã¢â‚¬â€ the production version reads
           // FirebaseFirestore.instance directly which is unconfigured in
           // tests. We just need a non-empty draft so the order-summary
           // commit button renders.
@@ -118,7 +120,7 @@ void main() {
             useMaterial3: true,
             extensions: [
               YugmaThemeExtension.fromTokens(
-                ShopThemeTokens.sunilTradingCompanyDefault(),
+                ShopThemeTokens.demoShopDefault(),
               ),
             ],
           ),
@@ -134,11 +136,11 @@ void main() {
   }
 
   testWidgets(
-      'commit tap shows DPDP sheet when no prior consent — accept records doc',
+      'commit tap shows DPDP sheet when no prior consent Ã¢â‚¬â€ accept records doc',
       (tester) async {
     await pumpCommitScreen(tester);
 
-    // Order summary visible — the oxblood commit button reads "ऑर्डर पक्का कीजिए".
+    // Order summary visible Ã¢â‚¬â€ the oxblood commit button reads "Ã Â¤â€˜Ã Â¤Â°Ã Â¥ÂÃ Â¤Â¡Ã Â¤Â° Ã Â¤ÂªÃ Â¤â€¢Ã Â¥ÂÃ Â¤â€¢Ã Â¤Â¾ Ã Â¤â€¢Ã Â¥â‚¬Ã Â¤Å“Ã Â¤Â¿Ã Â¤Â".
     // The same string is also the AppBar title, so we look for the button widget directly.
     expect(
       find.widgetWithText(ElevatedButton, strings.commitButtonPakka),
@@ -150,10 +152,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Sheet primary CTA is visible.
-    expect(find.text('OTP Confirm करें'), findsOneWidget);
-    expect(find.text('सिर्फ़ देखें'), findsOneWidget);
+    expect(find.text(_dpdpAcceptCta), findsOneWidget);
+    expect(find.text(_dpdpViewOnlyCta), findsOneWidget);
 
-    await tester.tap(find.text('OTP Confirm करें'));
+    await tester.tap(find.text(_dpdpAcceptCta));
     await tester.pumpAndSettle();
 
     // Consent log doc was written under the customer.
@@ -171,26 +173,25 @@ void main() {
     expect(stored['noticeHash'], isA<String>());
     expect((stored['noticeHash'] as String).length, 64); // sha256 hex
 
-    // After accept, the controller advances to enteringPhone — the bhaiya
-    // framing copy from CommitController is now on screen.
-    expect(find.text(strings.otpPromptBhaiyaNeedsIt), findsOneWidget);
+    // After accept, the controller advances to contact-phone entry.
+    expect(find.text(strings.contactPhonePromptBhaiyaNeedsIt), findsOneWidget);
   });
 
   testWidgets(
-      'commit tap shows DPDP sheet when no prior consent — decline blocks OTP',
+      'commit tap shows DPDP sheet when no prior consent Ã¢â‚¬â€ decline blocks phone capture',
       (tester) async {
     await pumpCommitScreen(tester);
 
     await tester
         .tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
     await tester.pumpAndSettle();
-    expect(find.text('सिर्फ़ देखें'), findsOneWidget);
+    expect(find.text(_dpdpViewOnlyCta), findsOneWidget);
 
-    await tester.tap(find.text('सिर्फ़ देखें'));
+    await tester.tap(find.text(_dpdpViewOnlyCta));
     await tester.pumpAndSettle();
 
     // Snackbar surfaced.
-    expect(find.text('OTP ज़रूरी है ख़रीदारी के लिए'), findsOneWidget);
+    expect(find.text(_dpdpPhoneRequiredSnack), findsOneWidget);
 
     // No consent doc written.
     final consentDocs = await firestore
@@ -202,9 +203,9 @@ void main() {
         .get();
     expect(consentDocs.docs, isEmpty);
 
-    // No OTP request was made — phone-prompt copy is NOT visible; the
+    // No phone collection was started Ã¢â‚¬â€ phone-prompt copy is NOT visible; the
     // order-summary commit button is still showing.
-    expect(find.text(strings.otpPromptBhaiyaNeedsIt), findsNothing);
+    expect(find.text(strings.contactPhonePromptBhaiyaNeedsIt), findsNothing);
     expect(find.text(strings.commitButtonPakka), findsWidgets);
 
     // Anonymous tier preserved.
@@ -223,7 +224,7 @@ void main() {
         .doc(_customerUid)
         .collection('consentLog')
         .add({
-      'version': 'v0.1',
+      'version': kDpdpConsentNoticeVersion,
       'noticeHash': 'a' * 64,
       'locale': 'hi',
       'consentedAt': Timestamp.fromDate(DateTime(2026, 4, 30)),
@@ -234,9 +235,9 @@ void main() {
         .tap(find.widgetWithText(ElevatedButton, strings.commitButtonPakka));
     await tester.pumpAndSettle();
 
-    // Sheet did NOT appear — flow advanced straight to phone-entry copy.
-    expect(find.text('OTP Confirm करें'), findsNothing);
-    expect(find.text(strings.otpPromptBhaiyaNeedsIt), findsOneWidget);
+    // Sheet did NOT appear Ã¢â‚¬â€ flow advanced straight to phone-entry copy.
+    expect(find.text(_dpdpAcceptCta), findsNothing);
+    expect(find.text(strings.contactPhonePromptBhaiyaNeedsIt), findsOneWidget);
 
     // No NEW consent doc was written (still 1 from the seed).
     final consentDocs = await firestore
@@ -335,7 +336,7 @@ class _StubDraftController extends AsyncNotifier<DraftState>
 }
 
 /// Minimal AuthProvider stub for the consent gate. Only `currentUser` and
-/// `authStateChanges` are exercised by the screen under test; the OTP
+/// `authStateChanges` are exercised by the screen under test; the phone
 /// methods record the fact they were called so the decline-path test can
 /// assert non-invocation.
 class _StubAuthProvider implements AuthProvider {

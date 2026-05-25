@@ -3,7 +3,7 @@
 //
 // Per C3.4:
 //   AC #1: Prominent oxblood "ऑर्डर पक्का कीजिए" button from draft view
-//   AC #2: OTP ceremony with bhaiya framing (otpPromptBhaiyaNeedsIt)
+//   AC #2: contact phone capture with bhaiya framing
 //   AC #5: Post-commit confirmation with line items, total, payment CTA
 //   AC #8: Standing Rule 11 — uses ProjectCustomerCommitPatch via controller
 //
@@ -27,7 +27,7 @@ import 'package:customer_app/main.dart';
 
 /// The commit flow screen.
 ///
-/// Shows order summary → OTP flow (if needed) → confirmation.
+/// Shows order summary → phone capture (if needed) → confirmation.
 class CommitScreen extends ConsumerStatefulWidget {
   const CommitScreen({
     super.key,
@@ -44,9 +44,7 @@ class CommitScreen extends ConsumerStatefulWidget {
 
 class _CommitScreenState extends ConsumerState<CommitScreen> {
   final _phoneController = TextEditingController();
-  final _otpController = TextEditingController();
   final _phoneFormKey = GlobalKey<FormState>();
-  final _otpFormKey = GlobalKey<FormState>();
 
   // A5 DPDP consent gate guards (per Codex 2026-05-06 review):
   //   _isCommitting blocks double-tap during the async consent check.
@@ -58,7 +56,6 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
   @override
   void dispose() {
     _phoneController.dispose();
-    _otpController.dispose();
     super.dispose();
   }
 
@@ -87,6 +84,27 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
       final memo = ref.read(consentSessionMemoProvider);
 
       if (!memo.contains(memoKey)) {
+        if (isLocalDraftProjectId(widget.projectId)) {
+          final accepted = await showDpdpConsentSheet(context, ref);
+          if (!mounted) return;
+
+          if (!accepted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('फ़ोन नंबर चाहिए ख़रीदारी के लिए'),
+                duration: Duration(seconds: 3),
+              ),
+            );
+            return;
+          }
+
+          memo.add(memoKey);
+          await ref
+              .read(commitControllerProvider(widget.projectId).notifier)
+              .startCommit();
+          return;
+        }
+
         final repo = ref.read(consentRepoProvider);
         final already = await repo.hasConsented(shopId, uid);
         if (!mounted) return;
@@ -98,18 +116,16 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
           if (!accepted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('OTP ज़रूरी है ख़रीदारी के लिए'),
+                content: Text('फ़ोन नंबर चाहिए ख़रीदारी के लिए'),
                 duration: Duration(seconds: 3),
               ),
             );
             return;
           }
           // DPDP §6 requires consent evidence BEFORE personal-data collection.
-          // The OTP phone number is that collection moment — write and persist
+          // The contact phone number is that collection moment — write and persist
           // consent here, under the current UID (may be anonymous). If the
           // write fails, abort: fail-safe, not fail-open.
-          // UID migration on credential-already-in-use is handled by
-          // PhoneUpgradeCoordinator as part of the account merge.
           try {
             await repo.recordConsent(
               shopId: shopId,
@@ -135,10 +151,6 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
         memo.add(memoKey);
       }
 
-      // Consent migration on the credential-already-in-use collision path is
-      // handled inside verifyOtpAndCommit() in commit_controller.dart, where
-      // PhoneUpgradeResult.orphanedAnonymousUid is available. startCommit()
-      // returns before OTP entry, so UID cannot have changed here.
       await ref
           .read(commitControllerProvider(widget.projectId).notifier)
           .startCommit();
@@ -175,7 +187,6 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
             CommitFlowStage.idle =>
               _buildOrderSummary(context, theme, draftAsync),
             CommitFlowStage.enteringPhone => _buildPhoneInput(context, theme),
-            CommitFlowStage.awaitingOtp => _buildOtpInput(context, theme),
             CommitFlowStage.committing => _buildCommitting(context, theme),
             CommitFlowStage.committed =>
               _buildConfirmation(context, theme, flowState),
@@ -333,9 +344,9 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: YugmaSpacing.s8),
-          // Bhaiya framing — the critical R12 copy
+          // Shop callback framing — the critical R12 copy
           Text(
-            widget.strings.otpPromptBhaiyaNeedsIt,
+            widget.strings.contactPhonePromptBhaiyaNeedsIt,
             style: theme.bodyDeva.copyWith(
               fontSize: theme.isElderTier ? 20.0 : 16.0,
               height: 1.5,
@@ -385,42 +396,33 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
             ),
           ),
           const SizedBox(height: YugmaSpacing.s6),
-          // Send OTP button (with cooldown guard)
+          // Continue button.
           Builder(builder: (context) {
-            // Watch provider state so countdown ticks trigger rebuilds.
-            ref.watch(commitControllerProvider(widget.projectId));
             final controller =
                 ref.read(commitControllerProvider(widget.projectId).notifier);
-            final cooldown = controller.otpCooldownSeconds;
-            final isCoolingDown = cooldown > 0;
 
             return SizedBox(
               height: theme.tapTargetMin,
               child: ElevatedButton(
-                onPressed: isCoolingDown
-                    ? null
-                    : () {
-                        if (!(_phoneFormKey.currentState?.validate() ?? false))
-                          return;
-                        var raw = _phoneController.text.trim();
-                        if (raw.isEmpty) return;
-                        // Strip non-digits and normalize to E.164 (India).
-                        raw = raw.replaceAll(RegExp(r'[^0-9]'), '');
-                        // Handle if user entered with country code.
-                        if (raw.startsWith('91') && raw.length > 10) {
-                          raw = raw.substring(2);
-                        }
-                        if (raw.length != 10)
-                          return; // Indian mobile = 10 digits
-                        final phoneE164 = '+91$raw';
-                        controller.sendOtp(phoneE164);
-                      },
+                onPressed: () {
+                  if (!(_phoneFormKey.currentState?.validate() ?? false)) {
+                    return;
+                  }
+                  var raw = _phoneController.text.trim();
+                  if (raw.isEmpty) return;
+                  // Strip non-digits and normalize to E.164 (India).
+                  raw = raw.replaceAll(RegExp(r'[^0-9]'), '');
+                  // Handle if user entered with country code.
+                  if (raw.startsWith('91') && raw.length > 10) {
+                    raw = raw.substring(2);
+                  }
+                  if (raw.length != 10) return; // Indian mobile = 10 digits
+                  final phoneE164 = '+91$raw';
+                  unawaited(controller.submitPhoneAndCommit(phoneE164));
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.shopPrimary,
                   foregroundColor: theme.shopTextOnPrimary,
-                  disabledBackgroundColor: theme.shopPrimary.withOpacity(0.4),
-                  disabledForegroundColor:
-                      theme.shopTextOnPrimary.withOpacity(0.6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(YugmaRadius.md),
                   ),
@@ -430,127 +432,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: Text(
-                  isCoolingDown
-                      ? widget.strings.otpResendCountdown(cooldown)
-                      : widget.strings.otpSendButton,
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Stage: awaitingOtp — OTP code entry
-  // ---------------------------------------------------------------------------
-
-  Widget _buildOtpInput(
-    BuildContext context,
-    YugmaThemeExtension theme,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(YugmaSpacing.s6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: YugmaSpacing.s8),
-          Text(
-            widget.strings.otpCodeLabel,
-            style: theme.bodyDeva.copyWith(
-              fontSize: theme.isElderTier ? 20.0 : 16.0,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: YugmaSpacing.s8),
-          // OTP code field
-          Form(
-            key: _otpFormKey,
-            child: TextFormField(
-              controller: _otpController,
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              style: theme.monoNumeral.copyWith(
-                fontSize: theme.isElderTier ? 28.0 : 24.0,
-                letterSpacing: 8,
-              ),
-              maxLength: 6,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (value) {
-                final digits = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                if (digits.isEmpty) return widget.strings.validationRequired;
-                if (digits.length != 6)
-                  return widget.strings.validationRequired;
-                return null;
-              },
-              decoration: InputDecoration(
-                counterText: '',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(YugmaRadius.md),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(YugmaRadius.md),
-                  borderSide: BorderSide(color: theme.shopPrimary, width: 2),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: YugmaSpacing.s6),
-          // Verify button
-          SizedBox(
-            height: theme.tapTargetMin,
-            child: ElevatedButton(
-              onPressed: () {
-                if (!(_otpFormKey.currentState?.validate() ?? false)) return;
-                final code = _otpController.text.trim();
-                if (code.length < 6) return;
-                ref
-                    .read(commitControllerProvider(widget.projectId).notifier)
-                    .verifyOtpAndCommit(code);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.shopCommit,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(YugmaRadius.md),
-                ),
-                textStyle: TextStyle(
-                  fontFamily: theme.fontFamilyDevanagariBody,
-                  fontSize: theme.isElderTier ? 18.0 : 15.0,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: Text(widget.strings.otpVerifyButton),
-            ),
-          ),
-          const SizedBox(height: YugmaSpacing.s4),
-          // Resend OTP with cooldown
-          Builder(builder: (context) {
-            // Watch provider state so countdown ticks trigger rebuilds.
-            final watchedState =
-                ref.watch(commitControllerProvider(widget.projectId));
-            final controller =
-                ref.read(commitControllerProvider(widget.projectId).notifier);
-            final cooldown = controller.otpCooldownSeconds;
-            final isCoolingDown = cooldown > 0;
-            final flowState = watchedState.valueOrNull;
-
-            return TextButton(
-              onPressed: isCoolingDown || flowState?.phoneE164 == null
-                  ? null
-                  : () => controller.sendOtp(flowState!.phoneE164!),
-              child: Text(
-                isCoolingDown
-                    ? widget.strings.otpResendCountdown(cooldown)
-                    : widget.strings.otpSendButton,
-                style: theme.bodyDeva.copyWith(
-                  color: isCoolingDown
-                      ? theme.shopTextSecondary
-                      : theme.shopPrimary,
-                  fontSize: theme.isElderTier ? 16.0 : 14.0,
-                ),
+                child: Text(widget.strings.commitButtonPakka),
               ),
             );
           }),
@@ -718,13 +600,6 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
     YugmaThemeExtension theme,
     CommitFlowState flowState,
   ) {
-    // Map error key to localized string.
-    final errorText = switch (flowState.errorMessage) {
-      'otpInvalidCode' => widget.strings.otpInvalidCode,
-      'otpCodeExpired' => widget.strings.otpCodeExpired,
-      _ => widget.strings.commitFailed,
-    };
-
     return Padding(
       padding: const EdgeInsets.all(YugmaSpacing.s6),
       child: Column(
@@ -739,7 +614,7 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
           ),
           const SizedBox(height: YugmaSpacing.s4),
           Text(
-            errorText,
+            widget.strings.commitFailed,
             style: theme.bodyDeva.copyWith(
               fontSize: theme.isElderTier ? 18.0 : 15.0,
             ),

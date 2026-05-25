@@ -2,7 +2,7 @@
 // CustomerApp — MaterialApp.router root widget.
 //
 // B1.1 AC #4: "ShopThemeTokens loaded; the entire app's theme is reskinned
-// to Sunil Trading Company's colors."
+// to the active furniture shop's colors."
 //
 // The theme integration flows:
 //   1. Boot with compile-time YugmaColors defaults (splash screen)
@@ -44,7 +44,7 @@ class CustomerApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
-      title: 'Sunil Trading Company',
+      title: 'Aarav Living Furniture',
       debugShowCheckedModeBanner: false,
       theme: themeData ?? _buildDefaultTheme(),
       // P2.3 AC #2: 300ms animated transition when elder tier toggles.
@@ -76,7 +76,7 @@ class CustomerApp extends ConsumerWidget {
   /// not crash (code review blocker #1).
   ThemeData _buildDefaultTheme() {
     final defaultExt = YugmaThemeExtension.fromTokens(
-      ShopThemeTokens.sunilTradingCompanyDefault(),
+      ShopThemeTokens.demoFurnitureDefault(),
     );
     return ThemeData(
       useMaterial3: true,

@@ -16,11 +16,11 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: Center(child: Text('सुनील ट्रेडिंग कंपनी')),
+          body: Center(child: Text('आरव लिविंग फर्नीचर')),
         ),
       ),
     );
 
-    expect(find.text('सुनील ट्रेडिंग कंपनी'), findsOneWidget);
+    expect(find.text('आरव लिविंग फर्नीचर'), findsOneWidget);
   });
 }

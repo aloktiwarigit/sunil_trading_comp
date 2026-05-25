@@ -946,7 +946,7 @@ describe('Cross-tenant integrity (rules.test)', () => {
     });
 
     test('shop_0 customer can read their own chatThread doc without shopId claim (anonymous path)', async () => {
-      // Simulates an anonymous customer (pre-OTP) who has no shopId token
+      // Simulates an anonymous customer who has no shopId token
       // claim but whose UID matches the customerUid stored on the thread.
       const uid = 'cust-shop_0-uid';
       const db = testEnv
@@ -1336,30 +1336,45 @@ describe('Cross-tenant integrity (rules.test)', () => {
       );
     });
 
-    test('Phase 5B r2/r4 (Codex r1 #1, narrowed by r4) — Google-signed user without shopId claim cannot create project (operator pre-claim window)', async () => {
-      // Regression test for the null-claim bypass. The original r1 form
-      // `callerShopId() == null` allowed any missing-claim caller through;
-      // r2 narrowed to isAnonymous() only; r4 widened to also include
-      // isPhoneVerified() (returning customer flow — see the Phase 5B r5
-      // test below). What MUST remain rejected after r4 is the
-      // Google-signed caller without a shopId claim — that's the
-      // operator pre-claim window, where setCustomUserClaims has not yet
-      // been issued or the token has not refreshed. Letting this caller
-      // through would re-open the cross-tenant pollution path on
-      // /projects, /chatThreads, /decision_circles.
+    test('Phase 5B — Google-signed customer WITHOUT shopId claim can create draft', async () => {
+      // Customer UIDs do not receive shopId custom claims. A Google/Gmail
+      // customer still has to bind project ownership to their own UID, but
+      // should not be blocked just because the token has no operator claim.
       const ctx = testEnv.authenticatedContext('google-no-claim', {
         firebase: { sign_in_provider: 'google.com' },
-        // Intentionally NO shopId claim — simulates a Google-signed
-        // operator before provisionNewShop / signupNewOperator finishes
-        // issuing their claim, or a random Google user trying to write.
+        // Intentionally NO shopId claim — customer accounts do not get one.
       });
       const db = ctx.firestore();
-      await assertFails(
+      await assertSucceeds(
         db.doc('shops/shop_1/projects/p-noclaim').set({
           projectId: 'p-noclaim',
           shopId: 'shop_1',
           customerUid: 'google-no-claim',
           customerId: 'google-no-claim',
+          state: 'draft',
+          totalAmount: 0,
+          amountReceivedByShop: 0,
+          lineItemsCount: 0,
+          lineItems: [],
+          unreadCountForCustomer: 0,
+          unreadCountForShopkeeper: 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+      );
+    });
+
+    test('Phase 5B — email-signed customer WITHOUT shopId claim can create draft', async () => {
+      const ctx = testEnv.authenticatedContext('email-no-claim', {
+        firebase: { sign_in_provider: 'password' },
+      });
+      const db = ctx.firestore();
+      await assertSucceeds(
+        db.doc('shops/shop_1/projects/p-email-noclaim').set({
+          projectId: 'p-email-noclaim',
+          shopId: 'shop_1',
+          customerUid: 'email-no-claim',
+          customerId: 'email-no-claim',
           state: 'draft',
           totalAmount: 0,
           amountReceivedByShop: 0,
@@ -1404,17 +1419,9 @@ describe('Cross-tenant integrity (rules.test)', () => {
       );
     });
 
-    test('Phase 5B r4 (Codex r3 #1) — anonymous user cannot commit own draft (Five Truths #2 OTP-at-commit gate)', async () => {
-      // Regression test for the OTP-at-commit gate. Phase 5B r1 enabled
-      // anonymous /projects create; without the isPhoneVerified() gate
-      // on the commit transition, the same anonymous caller could move
-      // draft -> committed via REST and bypass the OTP step that
-      // applyCustomerCommitPatch enforces client-side. Five Truths #2:
-      // "Anon -> Phone OTP at commit -> silent forever".
-      //
-      // Seed a draft project owned by anon uid 'alice', then have anon
-      // 'alice' try to commit it. Rule must reject because the caller is
-      // not phone-verified.
+    test('Phase 5B — customer commit requires captured contact phone', async () => {
+      // Checkout no longer requires SMS OTP, but a committed project must
+      // still carry a contact phone so the shopkeeper can coordinate delivery.
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await ctx
           .firestore()
@@ -1448,20 +1455,52 @@ describe('Cross-tenant integrity (rules.test)', () => {
       );
     });
 
+    test('Phase 5B — Google-signed customer WITHOUT shopId claim can commit with contact phone', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .doc('shops/shop_1/projects/p-google-commit')
+          .set({
+            projectId: 'p-google-commit',
+            shopId: 'shop_1',
+            customerUid: 'google-customer',
+            customerId: 'google-customer',
+            state: 'draft',
+            totalAmount: 0,
+            amountReceivedByShop: 0,
+            lineItemsCount: 0,
+            lineItems: [],
+            unreadCountForCustomer: 0,
+            unreadCountForShopkeeper: 0,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+      });
+      const ctx = testEnv.authenticatedContext('google-customer', {
+        firebase: { sign_in_provider: 'google.com' },
+      });
+      const db = ctx.firestore();
+      await assertSucceeds(
+        db.doc('shops/shop_1/projects/p-google-commit').update({
+          state: 'committed',
+          totalAmount: 15000,
+          customerPhone: '+919876543210',
+          customerDisplayName: 'Gmail Customer',
+          committedAt: new Date(),
+          updatedAt: new Date(),
+        }),
+      );
+    });
+
     test('Phase 5B r5 (Codex r4 #1) — phone-verified customer WITHOUT shopId claim can create draft (returning customer flow)', async () => {
-      // Regression test for the r4 customerShopMatchesOrUnset widening.
-      // Customer UIDs (anonymous or phone-verified) never receive a shopId
-      // custom claim — only operators do (provisionNewShop / signupNewOperator).
-      // The Phase 5B r2 form gated null-claim solely on isAnonymous(),
-      // breaking the returning-customer flow: post-OTP the sign_in_provider
-      // changes from 'anonymous' to 'phone' but the shopId claim never
-      // arrives, so create operations would 401. r4 widens the gate to
-      // (isAnonymous() OR isPhoneVerified()) without a claim.
+      // Customer UIDs never receive a shopId custom claim — only operators
+      // do (provisionNewShop / signupNewOperator). Returning customers with
+      // phone auth must still be able to create new drafts.
       const ctx = testEnv.authenticatedContext('returning-customer', {
         firebase: { sign_in_provider: 'phone' },
         // Intentionally NO shopId claim — auth flow does not issue one
         // for customer UIDs. This is the production state for any
-        // customer who signed in via OTP after browsing anonymously.
+        // customer who signed in with phone after browsing anonymously.
       });
       const db = ctx.firestore();
       await assertSucceeds(

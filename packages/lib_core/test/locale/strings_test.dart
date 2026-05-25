@@ -94,9 +94,9 @@ Map<String, String> _renderAllStrings(AppStrings s) {
         s.proposalAcceptedSystemMessage(15000, 'Test'),
     'proposalOriginalPriceLabel': s.proposalOriginalPriceLabel,
 
-    // ---- §5 Commit + OTP + payment ----
+    // ---- §5 Commit + contact phone + payment ----
     'commitButtonPakka': s.commitButtonPakka,
-    'otpPromptBhaiyaNeedsIt': s.otpPromptBhaiyaNeedsIt,
+    'contactPhonePromptBhaiyaNeedsIt': s.contactPhonePromptBhaiyaNeedsIt,
     'upiPayButton': s.upiPayButton,
     'paymentSuccessPakka': s.paymentSuccessPakka,
 

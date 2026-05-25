@@ -1,5 +1,5 @@
 // =============================================================================
-// DraftController logic tests — C3.1 draft state management.
+// DraftController logic tests â€” C3.1 draft state management.
 //
 // Tests the DraftState data class and pure logic. The Firestore-dependent
 // methods (addSku, removeLineItem, etc.) are integration-tested in the
@@ -16,10 +16,18 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lib_core/lib_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:customer_app/features/project/draft_controller.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    cacheLocalDemoOrder(null);
+  });
+
   group('DraftState', () {
     test('isEmpty is true when no project and no line items', () {
       const state = DraftState(project: null, lineItems: []);
@@ -58,7 +66,7 @@ void main() {
 
       final updated = original.copyWith(lineItems: []);
       expect(updated.lineItems, isEmpty);
-      // Project is still present — just no line items.
+      // Project is still present â€” just no line items.
       expect(updated.project, isNotNull);
     });
   });
@@ -102,24 +110,62 @@ void main() {
       expect(total, 60000);
     });
   });
+
+  group('Local demo persistence', () {
+    test('loads persisted local demo order after memory cache reset', () async {
+      final project = _testProject(
+        projectId: 'local-demo-test-order',
+      ).copyWith(
+        state: ProjectState.committed,
+        paymentMethod: 'cod',
+        totalAmount: 17500,
+        lineItems: [_testLineItem()],
+      );
+
+      await persistLocalDemoOrder(project);
+      cacheLocalDemoOrder(null);
+
+      final loaded = await loadPersistedLocalDemoOrder(
+        ShopIdProvider.flagshipShopId,
+      );
+
+      expect(loaded?.projectId, project.projectId);
+      expect(loaded?.state, ProjectState.committed);
+      expect(loaded?.paymentMethod, 'cod');
+      expect(loaded?.lineItems.single.skuId, 'sku-1');
+    });
+
+    test('clears persisted local demo order', () async {
+      final project = _testProject(projectId: 'local-demo-test-order');
+
+      await persistLocalDemoOrder(project);
+      await clearPersistedLocalDemoOrder(ShopIdProvider.flagshipShopId);
+
+      final loaded = await loadPersistedLocalDemoOrder(
+        ShopIdProvider.flagshipShopId,
+      );
+      expect(loaded, isNull);
+      expect(localDemoOrderSnapshot, isNull);
+    });
+  });
   // ===========================================================================
-  // C3.2 — Edit line items in draft
+  // C3.2 â€” Edit line items in draft
   // ===========================================================================
 
-  group('C3.2 — denormalized field computation', () {
+  group('C3.2 â€” denormalized field computation', () {
     test('AC #3: totalAmount recomputed from line items', () {
       final items = [
         LineItem(
           lineItemId: 'li-1',
           skuId: 'sku-1',
-          skuName: 'गोदरेज स्टील अलमारी',
+          skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
           quantity: 2,
           unitPriceInr: 17500,
         ),
         LineItem(
           lineItemId: 'li-2',
           skuId: 'sku-2',
-          skuName: 'ड्रेसिंग टेबल',
+          skuName: 'à¤¡à¥à¤°à¥‡à¤¸à¤¿à¤‚à¤— à¤Ÿà¥‡à¤¬à¤²',
           quantity: 1,
           unitPriceInr: 8000,
         ),
@@ -145,7 +191,7 @@ void main() {
       final original = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 1,
         unitPriceInr: 17500,
       );
@@ -163,7 +209,7 @@ void main() {
     });
   });
 
-  group('C3.2 — last-item removal (AC #5)', () {
+  group('C3.2 â€” last-item removal (AC #5)', () {
     test('removing the last item results in empty state', () {
       final state = DraftState(
         project: _testProject(),
@@ -196,7 +242,7 @@ void main() {
     });
   });
 
-  group('C3.2 — undo removal', () {
+  group('C3.2 â€” undo removal', () {
     test('re-inserting a removed item restores line items', () {
       final removed = _testLineItem(lineItemId: 'li-1');
       final state = DraftState(
@@ -220,15 +266,15 @@ void main() {
   });
 
   // ===========================================================================
-  // C3.3 — Negotiation flow (finalPrice on LineItem)
+  // C3.3 â€” Negotiation flow (finalPrice on LineItem)
   // ===========================================================================
 
-  group('C3.3 — finalPrice negotiation arithmetic', () {
+  group('C3.3 â€” finalPrice negotiation arithmetic', () {
     test('effectivePrice returns unitPriceInr when finalPrice is null', () {
       final item = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 1,
         unitPriceInr: 17500,
       );
@@ -240,7 +286,7 @@ void main() {
       final item = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 1,
         unitPriceInr: 17500,
         finalPrice: 15000,
@@ -253,7 +299,7 @@ void main() {
       final item = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 3,
         unitPriceInr: 17500,
         finalPrice: 15000,
@@ -266,7 +312,7 @@ void main() {
         LineItem(
           lineItemId: 'li-1',
           skuId: 'sku-1',
-          skuName: 'अलमारी A',
+          skuName: 'à¤…à¤²à¤®à¤¾à¤°à¥€ A',
           quantity: 2,
           unitPriceInr: 17500,
           finalPrice: 15000, // negotiated down
@@ -274,10 +320,10 @@ void main() {
         LineItem(
           lineItemId: 'li-2',
           skuId: 'sku-2',
-          skuName: 'ड्रेसिंग टेबल',
+          skuName: 'à¤¡à¥à¤°à¥‡à¤¸à¤¿à¤‚à¤— à¤Ÿà¥‡à¤¬à¤²',
           quantity: 1,
           unitPriceInr: 8000,
-          // no negotiation — original price
+          // no negotiation â€” original price
         ),
       ];
 
@@ -291,7 +337,7 @@ void main() {
       final afterFirst = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 1,
         unitPriceInr: 17500,
         finalPrice: 16000,
@@ -302,7 +348,7 @@ void main() {
       final afterSecond = LineItem(
         lineItemId: 'li-1',
         skuId: 'sku-1',
-        skuName: 'गोदरेज स्टील अलमारी',
+        skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
         quantity: 1,
         unitPriceInr: 17500,
         finalPrice: 15000,
@@ -311,7 +357,7 @@ void main() {
     });
   });
 
-  group('C3.2 — Edge #3: quantity > 10 guard', () {
+  group('C3.2 â€” Edge #3: quantity > 10 guard', () {
     test('quantity 10 does not trigger guard', () {
       expect(10 > 10, isFalse);
     });
@@ -333,7 +379,7 @@ void main() {
 Project _testProject({String projectId = 'project-1'}) {
   return Project(
     projectId: projectId,
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     customerId: 'customer-1',
     customerUid: 'customer-uid-1',
     state: ProjectState.draft,
@@ -345,7 +391,7 @@ LineItem _testLineItem({String lineItemId = 'li-1'}) {
   return LineItem(
     lineItemId: lineItemId,
     skuId: 'sku-1',
-    skuName: 'गोदरेज स्टील अलमारी',
+    skuName: 'à¤—à¥‹à¤¦à¤°à¥‡à¤œ à¤¸à¥à¤Ÿà¥€à¤² à¤…à¤²à¤®à¤¾à¤°à¥€',
     quantity: 1,
     unitPriceInr: 17500,
   );

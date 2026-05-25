@@ -1,5 +1,5 @@
 // =============================================================================
-// InventoryListScreen — S4.3 inventory list with + FAB.
+// InventoryListScreen â€” S4.3 inventory list with + FAB.
 //
 // Simple list of the shop's inventory SKUs with a FloatingActionButton to
 // navigate to the SKU creation form. Real-time listener via Firestore
@@ -7,7 +7,7 @@
 //
 // The list is scoped to the shop via ShopIdProvider and streams all active
 // SKUs. For v1 this is the full catalog (typical Ayodhya almirah shop has
-// 20-60 SKUs — well within memory).
+// 20-60 SKUs â€” well within memory).
 //
 // Binding rules:
 //   - ALL strings via AppStrings
@@ -56,10 +56,10 @@ Object? _normalizeTimestamp(Object? value) {
 YugmaThemeExtension _inventoryTheme(BuildContext context) =>
     Theme.of(context).extension<YugmaThemeExtension>() ??
     YugmaThemeExtension.fromTokens(
-      ShopThemeTokens.sunilTradingCompanyDefault(),
+      ShopThemeTokens.demoShopDefault(),
     );
 
-/// The inventory list screen — shows all active SKUs with a + FAB.
+/// The inventory list screen â€” shows all active SKUs with a + FAB.
 class InventoryListScreen extends ConsumerStatefulWidget {
   const InventoryListScreen({super.key});
 
@@ -423,7 +423,7 @@ class _SkuThumbnail extends StatelessWidget {
   }
 }
 
-/// Single SKU list tile — shows name, category, price, stock status.
+/// Single SKU list tile â€” shows name, category, price, stock status.
 class _SkuListTile extends StatelessWidget {
   const _SkuListTile({required this.sku});
 
@@ -541,7 +541,7 @@ class _SkuListTile extends StatelessWidget {
     );
   }
 
-  // SU002 fix: Hindi category and material labels for Sunil-bhaiya.
+  // SU002 fix: Hindi category and material labels for the shop.
   static String _categoryLabel(SkuCategory c) {
     switch (c) {
       case SkuCategory.steelAlmirah:
@@ -554,6 +554,16 @@ class _SkuListTile extends StatelessWidget {
         return 'ड्रेसिंग टेबल';
       case SkuCategory.sideCabinet:
         return 'साइड कैबिनेट';
+      case SkuCategory.bed:
+        return 'बेड';
+      case SkuCategory.sofa:
+        return 'सोफा';
+      case SkuCategory.storage:
+        return 'स्टोरेज';
+      case SkuCategory.shoeRack:
+        return 'जूता रैक';
+      case SkuCategory.roomSet:
+        return 'रूम सेट';
     }
   }
 

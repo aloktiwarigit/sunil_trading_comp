@@ -196,14 +196,16 @@ final routerProvider = Provider<GoRouter>((ref) {
 
           return Consumer(
             builder: (ctx, innerRef, _) {
+              final shopId = data.shop.shopId;
               final previews = innerRef
                       .watch(curatedShortlistsPreviewProvider)
                       .valueOrNull ??
-                  const [];
+                  demoShortlistPreviewsForShop(shopId);
 
               // Featured products for carousel + grid.
               final featuredProducts =
-                  innerRef.watch(allActiveSkusProvider).valueOrNull ?? const [];
+                  innerRef.watch(allActiveSkusProvider).valueOrNull ??
+                      demoLandingSkusForShop(shopId);
               final presence =
                   innerRef.watch(customerPresenceProvider).valueOrNull ??
                       CustomerPresenceState.available;
@@ -506,6 +508,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 child: OrderDetailScreen(
                   projectId: projectId,
                   strings: data.strings,
+                  initialProject:
+                      state.extra is Project ? state.extra as Project : null,
                 ),
               );
             },

@@ -34,7 +34,7 @@ class FeatureFlags {
   /// Default: true. Flipped off if cultural rejection > 30%.
   static const String otpAtCommitEnabled = 'otp_at_commit_enabled';
 
-  /// In-app chat (Sunil-bhaiya Ka Kamra). Feature-flagged per R13.
+  /// In-app customer-shop chat. Feature-flagged per R13.
   /// Default: true. Flipped off if WhatsApp competition wins.
   static const String inAppChatEnabled = 'in_app_chat_enabled';
 

@@ -8,7 +8,7 @@
 //   AC #6: history preserved in the chat thread (messages are immutable)
 //
 // The bubble shows:
-//   - "Bhaiya's offer — {skuName}" label
+//   - "Shop's offer — {skuName}" label
 //   - Original price (strikethrough) + proposed price (prominent)
 //   - "Accept" button (customer side only; disabled if already accepted)
 //   - "Accepted" badge when the proposal has been acted on
@@ -82,7 +82,7 @@ class PriceProposalBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Label: "Bhaiya's offer — {skuName}"
+          // Label: "Shop's offer — {skuName}"
           Text(
             strings.proposalBubbleLabel(skuName),
             style: theme.captionDeva.copyWith(

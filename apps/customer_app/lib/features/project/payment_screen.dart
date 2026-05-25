@@ -27,6 +27,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
 
+import 'package:customer_app/features/project/draft_controller.dart';
 import 'package:customer_app/features/project/payment_controller.dart';
 
 /// The payment flow screen (C3.5).
@@ -44,12 +45,13 @@ class PaymentScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.yugmaTheme;
     final paymentAsync = ref.watch(paymentControllerProvider(projectId));
+    final flowState = paymentAsync.valueOrNull;
 
     return Scaffold(
       backgroundColor: theme.shopBackground,
       appBar: AppBar(
         title: Text(
-          strings.upiPayButton,
+          _paymentTitle(flowState, strings),
           style: theme.h2Deva,
         ),
         backgroundColor: theme.shopBackground,
@@ -80,6 +82,14 @@ class PaymentScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  String _paymentTitle(PaymentFlowState? flowState, AppStrings strings) {
+    return switch (flowState?.project?.paymentMethod) {
+      'cod' => strings.codOption,
+      'bank_transfer' => strings.bankTransferOption,
+      _ => strings.upiPayButton,
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -358,7 +368,12 @@ class PaymentScreen extends ConsumerWidget {
               height: theme.tapTargetMin,
               child: ElevatedButton(
                 onPressed: () {
-                  context.go('/orders/$projectId');
+                  context.go(
+                    '/orders/$projectId',
+                    extra: isLocalDraftProjectId(projectId)
+                        ? flowState.project
+                        : null,
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.shopCommit,

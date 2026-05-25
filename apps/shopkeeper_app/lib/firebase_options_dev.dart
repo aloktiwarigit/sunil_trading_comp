@@ -48,7 +48,7 @@ class DevFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyD9ISAvBP2PVJVSu9ggtDLeYw78gao7L_8',
-    appId: '1:934939527575:android:4d1d0fcee98640ae98dcd2',
+    appId: '1:934939527575:android:39da33c481a9e01b98dcd2',
     messagingSenderId: '934939527575',
     projectId: 'yugma-dukaan-dev',
     storageBucket: 'yugma-dukaan-dev.firebasestorage.app',

@@ -98,6 +98,7 @@ marketing-site-*.png
 # -------- Build / runtime scratch --------
 # Firebase emulator + tooling temp dirs (created by `firebase emulators:exec`
 # and child commands when Windows isolates HOME).
+.tmp/
 .tmp-*/
 tools/.tmp-*/
 
@@ -114,6 +115,7 @@ apps/shopkeeper_app/assets/
 # -------- Troubleshooting screenshots --------
 # Per project lead: snap_*.png are local troubleshooting captures, not
 # meaningful as commits. Pattern matches at any depth.
+snapshots/
 snap_*.png
 
 # -------- Test/review run logs --------

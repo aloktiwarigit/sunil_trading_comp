@@ -1,6 +1,6 @@
-# shopkeeper_app
+﻿# shopkeeper_app
 
-Yugma Dukaan Ops — the shopkeeper-facing Flutter app for Sunil Trading Company.
+Yugma Dukaan Ops â€” the shopkeeper-facing Flutter app for Aarav Living Furniture.
 
 ## Local development
 
@@ -41,3 +41,4 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+

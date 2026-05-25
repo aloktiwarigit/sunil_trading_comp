@@ -30,13 +30,13 @@ import 'package:shopkeeper_app/features/auth/sign_in_screen.dart';
 // Stub notifiers
 // ---------------------------------------------------------------------------
 
-/// Stays in AsyncLoading forever — simulates slow Firebase init / network hang.
+/// Stays in AsyncLoading forever â€” simulates slow Firebase init / network hang.
 class _LoadingOpsAuthController extends OpsAuthController {
   @override
   Future<OpsAuthState> build() => Completer<OpsAuthState>().future;
 }
 
-/// Always fails — simulates Firebase unavailable or token-refresh timeout.
+/// Always fails â€” simulates Firebase unavailable or token-refresh timeout.
 class _ErrorOpsAuthController extends OpsAuthController {
   int buildCount = 0;
 
@@ -54,7 +54,7 @@ class _ErrorOpsAuthController extends OpsAuthController {
 ThemeData _testTheme() => ThemeData(
       extensions: <ThemeExtension<dynamic>>[
         YugmaThemeExtension.fromTokens(
-          ShopThemeTokens.sunilTradingCompanyDefault(),
+          ShopThemeTokens.demoShopDefault(),
         ),
       ],
     );
@@ -95,8 +95,7 @@ void main() {
         _wrap(
           const OpsBootSplash(),
           overrides: [
-            opsAuthControllerProvider
-                .overrideWith(_ErrorOpsAuthController.new),
+            opsAuthControllerProvider.overrideWith(_ErrorOpsAuthController.new),
           ],
         ),
       );

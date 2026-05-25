@@ -4,7 +4,7 @@
 //
 // Per C3.1:
 //   AC #1: From SKU detail, tapping "add to list" creates a Project draft
-//   AC #2: Project doc at shops/sunil-trading-company/projects/{projectId}
+//   AC #2: Project doc at shops/{shopId}/projects/{projectId}
 //          with state="draft"
 //   AC #3: Line items added from selected SKU
 //   AC #4: Customer can add more items by browsing and tapping "add to list"
@@ -17,14 +17,29 @@
 // =============================================================================
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:customer_app/firebase_env.dart';
 import 'package:customer_app/main.dart';
+
+const _localDraftProjectPrefix = 'local-demo-';
+const _localDemoProjectPrefsPrefix = 'customer_app.local_demo_project.v1.';
+
+bool isLocalDraftProjectId(String projectId) =>
+    projectId.startsWith(_localDraftProjectPrefix);
+
+bool isLocalDemoPersistenceEnabled(String shopId) =>
+    firebaseEnv == 'dev' && shopId == ShopIdProvider.flagshipShopId;
+
+String _localDemoProjectPrefsKey(String shopId) =>
+    '$_localDemoProjectPrefsPrefix$shopId';
 
 /// State for the active draft project.
 class DraftState {
@@ -64,9 +79,82 @@ final draftControllerProvider =
   DraftController.new,
 );
 
+Project? _localDemoOrderSnapshot;
+
+Project? get localDemoOrderSnapshot => _localDemoOrderSnapshot;
+
+void cacheLocalDemoOrder(Project? project) {
+  _localDemoOrderSnapshot = project;
+}
+
+Future<Project?> loadPersistedLocalDemoOrder(String shopId) async {
+  if (!isLocalDemoPersistenceEnabled(shopId)) return null;
+
+  final cached = _localDemoOrderSnapshot;
+  if (cached != null && cached.shopId == shopId) return cached;
+
+  final prefs = await SharedPreferences.getInstance();
+  final raw = prefs.getString(_localDemoProjectPrefsKey(shopId));
+  if (raw == null || raw.isEmpty) return null;
+
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) {
+      throw const FormatException('Local demo project is not a JSON object');
+    }
+    final project = Project.fromJson(Map<String, dynamic>.from(decoded));
+    if (project.shopId != shopId || !isLocalDraftProjectId(project.projectId)) {
+      await prefs.remove(_localDemoProjectPrefsKey(shopId));
+      return null;
+    }
+    _localDemoOrderSnapshot = project;
+    return project;
+  } on Object catch (e, st) {
+    debugPrint('[LOCAL_DEMO] failed to load persisted project: $e');
+    debugPrint('[LOCAL_DEMO] stack: $st');
+    await prefs.remove(_localDemoProjectPrefsKey(shopId));
+    return null;
+  }
+}
+
+Future<void> persistLocalDemoOrder(Project project) async {
+  _localDemoOrderSnapshot = project;
+  if (!isLocalDemoPersistenceEnabled(project.shopId)) return;
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(
+    _localDemoProjectPrefsKey(project.shopId),
+    jsonEncode(project.toJson()),
+  );
+}
+
+Future<void> clearPersistedLocalDemoOrder(String shopId) async {
+  final cached = _localDemoOrderSnapshot;
+  if (cached == null || cached.shopId == shopId) {
+    _localDemoOrderSnapshot = null;
+  }
+  if (!isLocalDemoPersistenceEnabled(shopId)) return;
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(_localDemoProjectPrefsKey(shopId));
+}
+
+final localDemoOrderProvider =
+    StateProvider<Project?>((ref) => _localDemoOrderSnapshot);
+
 class DraftController extends AsyncNotifier<DraftState> {
   @override
   Future<DraftState> build() async {
+    final shopId = ref.read(shopIdProviderProvider).shopId;
+    final localProject = await loadPersistedLocalDemoOrder(shopId);
+    if (localProject != null && localProject.state == ProjectState.draft) {
+      ref.read(localDemoOrderProvider.notifier).state = localProject;
+      return DraftState(
+        project: localProject,
+        lineItems: localProject.lineItems,
+      );
+    }
+
     // On build, check if there's an existing draft for this customer.
     final authProvider = ref.read(authProviderInstanceProvider);
     final user = authProvider.currentUser;
@@ -74,7 +162,6 @@ class DraftController extends AsyncNotifier<DraftState> {
       return const DraftState(project: null, lineItems: []);
     }
 
-    final shopId = ref.read(shopIdProviderProvider).shopId;
     final firestore = FirebaseFirestore.instance;
 
     // Query for the customer's active pre-commit project.
@@ -99,6 +186,16 @@ class DraftController extends AsyncNotifier<DraftState> {
     } catch (e, st) {
       debugPrint('[DRAFT] query FAILED: $e');
       debugPrint('[DRAFT] stack: $st');
+      if (isLocalDemoPersistenceEnabled(shopId)) {
+        final persisted = await loadPersistedLocalDemoOrder(shopId);
+        if (persisted != null && persisted.state == ProjectState.draft) {
+          return DraftState(
+            project: persisted,
+            lineItems: persisted.lineItems,
+          );
+        }
+        return const DraftState(project: null, lineItems: []);
+      }
       rethrow;
     }
 
@@ -257,6 +354,14 @@ class DraftController extends AsyncNotifier<DraftState> {
     final current = state.valueOrNull;
     if (current == null || current.project == null) return;
 
+    if (isLocalDraftProjectId(current.project!.projectId)) {
+      final shopId = ref.read(shopIdProviderProvider).shopId;
+      await clearPersistedLocalDemoOrder(shopId);
+      ref.read(localDemoOrderProvider.notifier).state = null;
+      state = const AsyncData(DraftState(project: null, lineItems: []));
+      return;
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
       firestore: FirebaseFirestore.instance,
@@ -288,18 +393,33 @@ class DraftController extends AsyncNotifier<DraftState> {
   Future<void> _createDraftProject(List<LineItem> items) async {
     final authProvider = ref.read(authProviderInstanceProvider);
     final user = authProvider.currentUser;
-    if (user == null) return;
-
     final shopId = ref.read(shopIdProviderProvider).shopId;
+    if (user == null) {
+      if (isLocalDemoPersistenceEnabled(shopId)) {
+        _setLocalDraftProject(items, customerUid: 'local-customer');
+      }
+      return;
+    }
+
     final repo = ProjectRepo(
       firestore: FirebaseFirestore.instance,
       shopIdProvider: ShopIdProvider(shopId),
     );
 
-    final projectId = await repo.createDraft(
-      customerUid: user.uid,
-      items: items,
-    );
+    late final String projectId;
+    try {
+      projectId = await repo.createDraft(
+        customerUid: user.uid,
+        items: items,
+      );
+    } on FirebaseException catch (e) {
+      if (isLocalDemoPersistenceEnabled(shopId)) {
+        debugPrint('[DRAFT] createDraft failed; using local demo draft: $e');
+        _setLocalDraftProject(items, customerUid: user.uid);
+        return;
+      }
+      rethrow;
+    }
 
     // P2.1 AC #1: auto-create DecisionCircle when feature flag is enabled.
     final dcEnabled = FirebaseRemoteConfig.instance
@@ -331,6 +451,7 @@ class DraftController extends AsyncNotifier<DraftState> {
       customerId: user.uid,
       customerUid: user.uid,
       state: ProjectState.draft,
+      totalAmount: _total(items),
       lineItems: items,
       createdAt: DateTime.now(),
     );
@@ -341,6 +462,26 @@ class DraftController extends AsyncNotifier<DraftState> {
     String projectId,
     List<LineItem> items,
   ) async {
+    if (isLocalDraftProjectId(projectId)) {
+      final current = state.valueOrNull;
+      final project = current?.project;
+      if (current != null && project != null) {
+        final updatedProject = project.copyWith(
+          lineItems: items,
+          totalAmount: _total(items),
+          updatedAt: DateTime.now(),
+        );
+        cacheLocalDemoOrder(updatedProject);
+        ref.read(localDemoOrderProvider.notifier).state = updatedProject;
+        unawaited(persistLocalDemoOrder(updatedProject));
+        state = AsyncData(DraftState(
+          project: updatedProject,
+          lineItems: items,
+        ));
+      }
+      return;
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final repo = ProjectRepo(
       firestore: FirebaseFirestore.instance,
@@ -357,12 +498,46 @@ class DraftController extends AsyncNotifier<DraftState> {
   /// C3.2 AC #5: delete the Project document when the last line item is
   /// removed. Transaction-backed state check ensures only drafts are deleted.
   Future<void> _deleteProject(String projectId) async {
+    if (isLocalDraftProjectId(projectId)) {
+      final shopId = ref.read(shopIdProviderProvider).shopId;
+      await clearPersistedLocalDemoOrder(shopId);
+      ref.read(localDemoOrderProvider.notifier).state = null;
+      return;
+    }
+
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final repo = ProjectRepo(
       firestore: FirebaseFirestore.instance,
       shopIdProvider: ShopIdProvider(shopId),
     );
     await repo.deleteDraft(projectId);
+  }
+
+  void _setLocalDraftProject(
+    List<LineItem> items, {
+    required String customerUid,
+  }) {
+    final shopId = ref.read(shopIdProviderProvider).shopId;
+    final now = DateTime.now();
+    final project = Project(
+      projectId: '$_localDraftProjectPrefix${now.microsecondsSinceEpoch}',
+      shopId: shopId,
+      customerId: customerUid,
+      customerUid: customerUid,
+      state: ProjectState.draft,
+      totalAmount: _total(items),
+      lineItems: items,
+      createdAt: now,
+      updatedAt: now,
+    );
+    cacheLocalDemoOrder(project);
+    ref.read(localDemoOrderProvider.notifier).state = project;
+    unawaited(persistLocalDemoOrder(project));
+    state = AsyncData(DraftState(project: project, lineItems: items));
+  }
+
+  static int _total(List<LineItem> items) {
+    return items.fold<int>(0, (sum, item) => sum + item.lineTotalInr);
   }
 
   /// Generate a Firestore-friendly unique ID.

@@ -103,6 +103,10 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
       );
     }
 
+    if (isLocalDraftProjectId(_projectId)) {
+      return _localChatState(shopId, user);
+    }
+
     // Ensure ChatThread exists (create if missing).
     final threadRef = firestore
         .collection('shops')
@@ -110,7 +114,14 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         .collection('chatThreads')
         .doc(_projectId);
 
-    final threadSnap = await threadRef.get();
+    late final DocumentSnapshot<Map<String, dynamic>> threadSnap;
+    try {
+      threadSnap = await threadRef.get();
+    } on FirebaseException catch (e) {
+      _log.warning('chat thread read failed; using local demo chat: $e');
+      return _localChatState(shopId, user);
+    }
+
     ChatThread? thread;
 
     if (threadSnap.exists) {
@@ -128,7 +139,12 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         'unreadCountForCustomer': 0,
         'unreadCountForShopkeeper': 0,
       };
-      await threadRef.set(threadData);
+      try {
+        await threadRef.set(threadData);
+      } on FirebaseException catch (e) {
+        _log.warning('chat thread create failed; using local demo chat: $e');
+        return _localChatState(shopId, user);
+      }
       thread = ChatThread(
         threadId: _projectId,
         shopId: shopId,
@@ -145,10 +161,15 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
       firestore: firestore,
       shopIdProvider: ShopIdProvider(shopId),
     );
-    await chatThreadRepo.applyParticipantPatch(
-      _projectId,
-      const ChatThreadParticipantPatch(unreadCountForCustomer: 0),
-    );
+    try {
+      await chatThreadRepo.applyParticipantPatch(
+        _projectId,
+        const ChatThreadParticipantPatch(unreadCountForCustomer: 0),
+      );
+    } on FirebaseException catch (e) {
+      _log.warning('chat unread reset failed; using local demo chat: $e');
+      return _localChatState(shopId, user);
+    }
 
     // Start listening to messages in real-time.
     _startMessageListener(firestore, shopId);
@@ -175,6 +196,27 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final firestore = FirebaseFirestore.instance;
+
+    if (isLocalDraftProjectId(_projectId)) {
+      final now = DateTime.now();
+      final localMessage = Message(
+        messageId: 'local-message-${now.microsecondsSinceEpoch}',
+        shopId: shopId,
+        threadId: _projectId,
+        projectId: _projectId,
+        authorUid: user.uid,
+        authorRole: MessageAuthorRole.customer,
+        type: MessageType.text,
+        sentAt: now,
+        textBody: text,
+        readByUids: [user.uid],
+      );
+      state = AsyncData(current.copyWith(
+        messages: [...current.messages, localMessage],
+        pendingMessageIds: const {},
+      ));
+      return;
+    }
 
     final messageId = firestore.collection('_').doc().id;
     final now = DateTime.now();
@@ -409,6 +451,24 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
+
+  ChatState _localChatState(String shopId, AppUser user) {
+    final now = DateTime.now();
+    return ChatState(
+      messages: const [],
+      pendingMessageIds: const {},
+      thread: ChatThread(
+        threadId: _projectId,
+        shopId: shopId,
+        projectId: _projectId,
+        customerUid: user.uid,
+        customerDisplayName: user.displayName ?? '',
+        participantUids: [user.uid],
+        createdAt: now,
+      ),
+      hasOlderMessages: false,
+    );
+  }
 
   Future<List<Message>> _fetchMessages(
     FirebaseFirestore firestore,

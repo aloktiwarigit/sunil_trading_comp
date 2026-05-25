@@ -9,6 +9,7 @@
 // For Sprint 2, this repo exposes only the system-owned writes that the
 // upgrade flow needs:
 //   - createAnonymous(uid) — first-time anonymous customer doc creation
+//   - recordContactPhone(uid, phoneE164) — unverified delivery contact phone
 //   - markPhoneVerified(uid, phoneE164) — upgrade stamp per PRD I6.2 AC #3
 //   - markForCleanup(uid) — orphan marker for PRD I6.2 AC #4 collision path
 // =============================================================================
@@ -117,6 +118,22 @@ class CustomerRepo {
       SetOptions(merge: true),
     );
     _log.info('markPhoneVerified uid=$uid phone=$phoneE164');
+  }
+
+  /// Store a delivery/contact phone number without marking it verified.
+  ///
+  /// Used when a customer is already authenticated by another provider
+  /// (for example Google/email) and only needs to share a callback number for
+  /// the shopkeeper. This must not set `isPhoneVerified` or `phoneVerifiedAt`.
+  Future<void> recordContactPhone(String uid, String phoneE164) async {
+    await _collection().doc(uid).set(
+      <String, Object?>{
+        'phoneNumber': phoneE164,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+    _log.info('recordContactPhone uid=$uid phone=$phoneE164');
   }
 
   /// Mark an anonymous customer document as orphaned after a phone-upgrade

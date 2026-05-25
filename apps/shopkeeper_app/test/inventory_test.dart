@@ -1,8 +1,8 @@
 // =============================================================================
-// S4.3 Inventory SKU creation — unit + widget tests.
+// S4.3 Inventory SKU creation Ã¢â‚¬â€ unit + widget tests.
 //
 // Tests cover:
-//   - AppStrings §18 keys: non-empty, symmetry between hi/en
+//   - AppStrings Ã‚Â§18 keys: non-empty, symmetry between hi/en
 //   - CreateSkuController state machine
 //   - CreateSkuScreen form validation
 //   - InventoryListScreen empty state rendering
@@ -29,17 +29,17 @@ import 'package:shopkeeper_app/features/dashboard/home_dashboard.dart';
 ThemeData _testTheme() => ThemeData(
       extensions: <ThemeExtension<dynamic>>[
         YugmaThemeExtension.fromTokens(
-          ShopThemeTokens.sunilTradingCompanyDefault(),
+          ShopThemeTokens.demoShopDefault(),
         ),
       ],
     );
 
 void main() {
   // =========================================================================
-  // AppStrings §18 — inventory strings
+  // AppStrings Ã‚Â§18 Ã¢â‚¬â€ inventory strings
   // =========================================================================
 
-  group('AppStrings §18 — inventory strings (Hindi)', () {
+  group('AppStrings Ã‚Â§18 Ã¢â‚¬â€ inventory strings (Hindi)', () {
     const hi = AppStringsHi();
 
     test('all inventory getters are non-empty', () {
@@ -75,7 +75,7 @@ void main() {
     });
   });
 
-  group('AppStrings §18 — inventory strings (English)', () {
+  group('AppStrings Ã‚Â§18 Ã¢â‚¬â€ inventory strings (English)', () {
     const en = AppStringsEn();
 
     test('all inventory getters are non-empty', () {
@@ -107,7 +107,7 @@ void main() {
     });
   });
 
-  group('AppStrings §18 — forbidden vocabulary check', () {
+  group('AppStrings Ã‚Â§18 Ã¢â‚¬â€ forbidden vocabulary check', () {
     const hi = AppStringsHi();
     const en = AppStringsEn();
 
@@ -171,11 +171,11 @@ void main() {
         'recovery',
         'installment',
         'EMI',
-        'ब्याज',
-        'ऋण',
-        'जुर्माना',
-        'देय तिथि',
-        'क़िस्त',
+        'Ã Â¤Â¬Ã Â¥ÂÃ Â¤Â¯Ã Â¤Â¾Ã Â¤Å“',
+        'Ã Â¤â€¹Ã Â¤Â£',
+        'Ã Â¤Å“Ã Â¥ÂÃ Â¤Â°Ã Â¥ÂÃ Â¤Â®Ã Â¤Â¾Ã Â¤Â¨Ã Â¤Â¾',
+        'Ã Â¤Â¦Ã Â¥â€¡Ã Â¤Â¯ Ã Â¤Â¤Ã Â¤Â¿Ã Â¤Â¥Ã Â¤Â¿',
+        'Ã Â¤â€¢Ã Â¤Â¼Ã Â¤Â¿Ã Â¤Â¸Ã Â¥ÂÃ Â¤Â¤',
       ];
       for (final s in [...hiStrings, ...enStrings]) {
         for (final word in forbidden) {
@@ -190,15 +190,15 @@ void main() {
 
     test('no forbidden mythic vocabulary in inventory strings', () {
       const forbidden = [
-        'शुभ',
-        'मंगल',
-        'मंदिर',
-        'धर्म',
-        'तीर्थ',
-        'स्वागतम्',
-        'उत्पाद',
-        'गुणवत्ता',
-        'श्रेष्ठ',
+        'Ã Â¤Â¶Ã Â¥ÂÃ Â¤Â­',
+        'Ã Â¤Â®Ã Â¤â€šÃ Â¤â€”Ã Â¤Â²',
+        'Ã Â¤Â®Ã Â¤â€šÃ Â¤Â¦Ã Â¤Â¿Ã Â¤Â°',
+        'Ã Â¤Â§Ã Â¤Â°Ã Â¥ÂÃ Â¤Â®',
+        'Ã Â¤Â¤Ã Â¥â‚¬Ã Â¤Â°Ã Â¥ÂÃ Â¤Â¥',
+        'Ã Â¤Â¸Ã Â¥ÂÃ Â¤ÂµÃ Â¤Â¾Ã Â¤â€”Ã Â¤Â¤Ã Â¤Â®Ã Â¥Â',
+        'Ã Â¤â€°Ã Â¤Â¤Ã Â¥ÂÃ Â¤ÂªÃ Â¤Â¾Ã Â¤Â¦',
+        'Ã Â¤â€”Ã Â¥ÂÃ Â¤Â£Ã Â¤ÂµÃ Â¤Â¤Ã Â¥ÂÃ Â¤Â¤Ã Â¤Â¾',
+        'Ã Â¤Â¶Ã Â¥ÂÃ Â¤Â°Ã Â¥â€¡Ã Â¤Â·Ã Â¥ÂÃ Â¤Â ',
       ];
       for (final s in hiStrings) {
         for (final word in forbidden) {
@@ -212,7 +212,7 @@ void main() {
     });
 
     test('no forbidden operator naming in inventory strings', () {
-      // Binding rule 3: bhaiya/beta/munshi — NEVER shopkeeper/son
+      // Binding rule 3: bhaiya/beta/munshi Ã¢â‚¬â€ NEVER shopkeeper/son
       for (final s in [...hiStrings, ...enStrings]) {
         expect(
           s.toLowerCase().contains('shopkeeper'),
@@ -258,9 +258,9 @@ void main() {
   // InventorySku model domain checks
   // =========================================================================
 
-  group('InventorySku model — domain checks', () {
-    test('SkuCategory has all 5 expected values', () {
-      expect(SkuCategory.values.length, 5);
+  group('InventorySku model Ã¢â‚¬â€ domain checks', () {
+    test('SkuCategory has all expected furniture values', () {
+      expect(SkuCategory.values.length, 10);
       expect(
         SkuCategory.values.map((c) => c.name),
         containsAll([
@@ -269,6 +269,11 @@ void main() {
           'modular',
           'dressing',
           'sideCabinet',
+          'bed',
+          'sofa',
+          'storage',
+          'shoeRack',
+          'roomSet',
         ]),
       );
     });
@@ -298,7 +303,7 @@ void main() {
         skuId: 'test',
         shopId: 'shop',
         name: 'Test',
-        nameDevanagari: 'टेस्ट',
+        nameDevanagari: 'Ã Â¤Å¸Ã Â¥â€¡Ã Â¤Â¸Ã Â¥ÂÃ Â¤Å¸',
         category: SkuCategory.steelAlmirah,
         material: SkuMaterial.steel,
         dimensions: const SkuDimensions(
@@ -329,7 +334,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
           ],
           child: const MaterialApp(home: CreateSkuScreen()),
@@ -359,7 +364,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
           ],
           child: const MaterialApp(home: CreateSkuScreen()),
@@ -384,7 +389,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
           ],
           child: const MaterialApp(home: CreateSkuScreen()),
@@ -413,7 +418,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
           ],
           child: const MaterialApp(home: CreateSkuScreen()),
@@ -433,7 +438,7 @@ void main() {
       // Stock count should be visible (inStock is true by default)
       expect(find.text(strings.skuStockCountLabel), findsOneWidget);
 
-      // Toggle off — scroll up to find the Switch
+      // Toggle off Ã¢â‚¬â€ scroll up to find the Switch
       await tester.scrollUntilVisible(
         find.byType(Switch),
         -200,
@@ -457,7 +462,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
             // Override stream to avoid Firestore dependency.
             inventoryListProvider.overrideWith(
@@ -480,7 +485,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
             inventoryListProvider.overrideWith(
               (ref) => Stream.value(<InventorySku>[]),
@@ -500,7 +505,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
             inventoryListProvider.overrideWith(
               (ref) => Stream.value(<InventorySku>[]),
@@ -522,7 +527,7 @@ void main() {
       final testSkus = [
         InventorySku(
           skuId: 'sku-1',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           name: 'Steel Almirah 6x3',
           nameDevanagari: 'स्टील अलमारी 6x3',
           category: SkuCategory.steelAlmirah,
@@ -539,7 +544,7 @@ void main() {
         ),
         InventorySku(
           skuId: 'sku-2',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           name: 'Sheesham Wardrobe',
           nameDevanagari: 'शीशम अलमारी',
           category: SkuCategory.woodenWardrobe,
@@ -560,7 +565,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
             inventoryListProvider.overrideWith(
               (ref) => Stream.value(testSkus),
@@ -574,8 +579,6 @@ void main() {
       // First SKU
       expect(find.text('स्टील अलमारी 6x3'), findsOneWidget);
       expect(find.text('₹22,000'), findsOneWidget);
-      // Hindi-ified per inventory_list_screen.dart:319 (sku.inStock ?
-      // 'स्टॉक में' : 'खत्म'). Test was authored when label was English.
       expect(find.text('स्टॉक में'), findsOneWidget);
 
       // Second SKU
@@ -588,7 +591,7 @@ void main() {
       final testSkus = [
         InventorySku(
           skuId: 'sku-big',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           name: 'Premium Teak',
           nameDevanagari: 'प्रीमियम टीक',
           category: SkuCategory.woodenWardrobe,
@@ -608,7 +611,7 @@ void main() {
         ProviderScope(
           overrides: [
             shopIdProviderProvider.overrideWithValue(
-              const ShopIdProvider('sunil-trading-company'),
+              const ShopIdProvider('aarav-living-furniture'),
             ),
             inventoryListProvider.overrideWith(
               (ref) => Stream.value(testSkus),
@@ -625,16 +628,16 @@ void main() {
   });
 
   // =========================================================================
-  // HomeDashboard — inventory section
+  // HomeDashboard Ã¢â‚¬â€ inventory section
   // =========================================================================
 
-  group('HomeDashboard — inventory section', () {
+  group('HomeDashboard Ã¢â‚¬â€ inventory section', () {
     testWidgets(
       'renders inventory section with domain label',
       (tester) async {
         final testOperator = Operator(
           uid: 'test-uid',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           role: OperatorRole.bhaiya,
           displayName: 'Test Bhaiya',
           email: 'test@test.com',
@@ -685,7 +688,7 @@ void main() {
       (tester) async {
         final testOperator = Operator(
           uid: 'test-uid',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           role: OperatorRole.bhaiya,
           displayName: 'Test Bhaiya',
           email: 'test@test.com',
@@ -724,7 +727,7 @@ void main() {
         // not "Coming soon".
 
         // The old English "Inventory" placeholder should be gone
-        // (it was replaced by the Hindi "सामान" section)
+        // (it was replaced by the Hindi "Ã Â¤Â¸Ã Â¤Â¾Ã Â¤Â®Ã Â¤Â¾Ã Â¤Â¨" section)
         // We verify other placeholders still exist
         expect(find.text('Orders'), findsOneWidget);
         expect(find.text('Chat'), findsOneWidget);
@@ -739,7 +742,7 @@ void main() {
   // =========================================================================
 
   group('String symmetry check', () {
-    test('hi and en both implement all §18 getters', () {
+    test('hi and en both implement all Ã‚Â§18 getters', () {
       // If either class is missing an implementation, the Dart analyzer
       // would catch it at compile time. This test provides runtime verification.
       const hi = AppStringsHi();

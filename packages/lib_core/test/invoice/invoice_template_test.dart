@@ -1,9 +1,9 @@
 // =============================================================================
-// InvoiceTemplate — B1.13 unit tests.
+// InvoiceTemplate â€” B1.13 unit tests.
 //
 // Tests assert:
 //   1. PDF bytes are generated without crash
-//   2. fileName follows the convention: रसीद_{shortId}_{date}.pdf
+//   2. fileName follows the convention: à¤°à¤¸à¥€à¤¦_{shortId}_{date}.pdf
 //   3. _formatInr produces Indian lakh separators
 //   4. InvoicePayload carries all required data
 //   5. Cancelled project includes watermark
@@ -55,14 +55,16 @@ void main() {
         LineItem(
           lineItemId: 'li-1',
           skuId: 'sku-1',
-          skuName: 'तीन दरवाज़े वाली अलमारी',
+          skuName:
+              'à¤¤à¥€à¤¨ à¤¦à¤°à¤µà¤¾à¤œà¤¼à¥‡ à¤µà¤¾à¤²à¥€ à¤…à¤²à¤®à¤¾à¤°à¥€',
           quantity: 1,
           unitPriceInr: 25000,
         ),
         LineItem(
           lineItemId: 'li-2',
           skuId: 'sku-2',
-          skuName: 'दो दरवाज़े वाली अलमारी',
+          skuName:
+              'à¤¦à¥‹ à¤¦à¤°à¤µà¤¾à¤œà¤¼à¥‡ à¤µà¤¾à¤²à¥€ à¤…à¤²à¤®à¤¾à¤°à¥€',
           quantity: 1,
           unitPriceInr: 20000,
         ),
@@ -86,8 +88,8 @@ void main() {
         paymentMethod: paymentMethod,
         udhaarLedgerId: udhaarLedgerId,
       ),
-      shopTokens: ShopThemeTokens.sunilTradingCompanyDefault(),
-      customerDisplayName: 'सुनीता जी',
+      shopTokens: ShopThemeTokens.demoShopDefault(),
+      customerDisplayName: 'à¤¸à¥à¤¨à¥€à¤¤à¤¾ à¤œà¥€',
       udhaarRunningBalance: udhaarBalance,
     );
   }
@@ -142,12 +144,12 @@ void main() {
   });
 
   group('InvoiceTemplate.fileName', () {
-    test('follows convention: रसीद_{shortId}_{date}.pdf (AC #8)', () {
+    test('follows convention: à¤°à¤¸à¥€à¤¦_{shortId}_{date}.pdf (AC #8)', () {
       final name = InvoiceTemplate.fileName(
         'ULID01ABCDEFGH',
         DateTime(2026, 4, 11),
       );
-      expect(name, equals('रसीद_CDEFGH_2026-04-11.pdf'));
+      expect(name, equals('à¤°à¤¸à¥€à¤¦_CDEFGH_2026-04-11.pdf'));
     });
 
     test('short projectId used as-is', () {
@@ -155,7 +157,7 @@ void main() {
         'ABC',
         DateTime(2026, 1, 5),
       );
-      expect(name, equals('रसीद_ABC_2026-01-05.pdf'));
+      expect(name, equals('à¤°à¤¸à¥€à¤¦_ABC_2026-01-05.pdf'));
     });
 
     test('pads single-digit month and day', () {
@@ -172,7 +174,7 @@ void main() {
       final p = _payload();
       expect(p.project.projectId, isNotEmpty);
       expect(p.shopTokens.shopId, equals('sunil-trading-company'));
-      expect(p.customerDisplayName, equals('सुनीता जी'));
+      expect(p.customerDisplayName, equals('à¤¸à¥à¤¨à¥€à¤¤à¤¾ à¤œà¥€'));
     });
 
     test('udhaar balance is optional', () {

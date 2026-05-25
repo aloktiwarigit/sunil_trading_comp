@@ -3,7 +3,7 @@
 //
 // AC #1: message doc has readByUids array (already in Message model)
 // AC #2: marked read on view by adding session UID
-// AC #3: shows "à¤¦à¥‡à¤–à¤¾ à¤—à¤¯à¤¾" with persona labels
+// AC #3: shows "देखा गया" with persona labels
 // AC #4: shopkeeper sees same status
 // AC #5: works without Decision Circle (per-device fallback)
 // =============================================================================
@@ -70,7 +70,7 @@ final readTrackingProvider = Provider<ReadTrackingController>((ref) {
   );
 });
 
-/// P2.7 AC #3: helper to build "à¤¦à¥‡à¤–à¤¾ à¤—à¤¯à¤¾" label from readByUids.
+/// P2.7 AC #3: helper to build "देखा गया" label from readByUids.
 /// Maps UIDs to persona labels if Decision Circle data is available.
 String readStatusLabel(List<String> readByUids, String currentUid) {
   const strings = AppStringsHi();

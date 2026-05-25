@@ -1,5 +1,5 @@
 // =============================================================================
-// ShopkeeperApp — MaterialApp.router root widget.
+// ShopkeeperApp â€” MaterialApp.router root widget.
 //
 // Sprint 3 scope: wired with YugmaThemeExtension from ShopThemeTokens.
 // Real ops screens (inventory, orders, chat, udhaar, settings, absence/
@@ -14,7 +14,7 @@ import 'package:lib_core/lib_core.dart';
 import 'routes/router.dart';
 
 /// Watches /shops/{shopId}/theme/current and maps to ShopThemeTokens.
-/// Falls back to sunilTradingCompanyDefault() on any error or absence.
+/// Falls back to demoShopDefault() on any error or absence.
 final shopThemeProvider = FutureProvider<ShopThemeTokens>((ref) async {
   final shopId = ref.read(shopIdProviderProvider).shopId;
   try {
@@ -35,7 +35,7 @@ final shopThemeProvider = FutureProvider<ShopThemeTokens>((ref) async {
   } catch (_) {
     // fall through to default
   }
-  return ShopThemeTokens.sunilTradingCompanyDefault();
+  return ShopThemeTokens.demoShopDefault();
 });
 
 /// Normalizes a Firestore Timestamp or DateTime to ISO8601 for Freezed.
@@ -54,7 +54,7 @@ class ShopkeeperApp extends ConsumerWidget {
     final tokens = ref.watch(shopThemeProvider).valueOrNull;
 
     return MaterialApp.router(
-      title: 'Sunil Trading Company — Ops',
+      title: 'Aarav Living Furniture - Ops',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(tokens),
       routerConfig: router,
@@ -62,8 +62,7 @@ class ShopkeeperApp extends ConsumerWidget {
   }
 
   ThemeData _buildTheme(ShopThemeTokens? tokens) {
-    final resolvedTokens =
-        tokens ?? ShopThemeTokens.sunilTradingCompanyDefault();
+    final resolvedTokens = tokens ?? ShopThemeTokens.demoShopDefault();
     final yugmaExt = YugmaThemeExtension.fromTokens(resolvedTokens);
 
     return ThemeData(

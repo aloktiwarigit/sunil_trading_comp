@@ -36,7 +36,7 @@ enum ShopLifecycle {
 /// Shop document — top-level tenant root.
 ///
 /// Scoped by `shopId` which is a human-readable slug (e.g.
-/// `sunil-trading-company`), NOT a UUID, per ADR-003.
+/// `aarav-living-furniture`), NOT a UUID, per ADR-003.
 @freezed
 class Shop with _$Shop {
   const factory Shop({

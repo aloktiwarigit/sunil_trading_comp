@@ -15,6 +15,7 @@ import 'package:lib_core/lib_core.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:customer_app/features/project/draft_controller.dart';
 import '../../main.dart' show authProviderInstanceProvider;
 import '../onboarding/onboarding_controller.dart';
 import 'invoice_fonts.dart';
@@ -32,6 +33,21 @@ Object? _normalizeTimestamp(Object? value) {
 /// CR F5: guard by customerUid — defence-in-depth against cross-customer reads.
 final customerProjectDetailProvider =
     StreamProvider.autoDispose.family<Project?, String>((ref, projectId) {
+  final normalizedProjectId = Uri.decodeComponent(projectId);
+  if (isLocalDraftProjectId(normalizedProjectId) ||
+      normalizedProjectId.startsWith('local-demo-')) {
+    final localOrder =
+        ref.watch(localDemoOrderProvider) ?? localDemoOrderSnapshot;
+    if (localOrder != null && localOrder.projectId == normalizedProjectId) {
+      return Stream.value(localOrder);
+    }
+    final shopId = ref.read(shopIdProviderProvider).shopId;
+    return Stream.fromFuture(loadPersistedLocalDemoOrder(shopId)).map(
+      (persisted) =>
+          persisted?.projectId == normalizedProjectId ? persisted : null,
+    );
+  }
+
   final firestore = FirebaseFirestore.instance;
   final shopId = ref.read(shopIdProviderProvider).shopId;
   final currentUid = ref.read(authProviderInstanceProvider).currentUser?.uid;
@@ -62,6 +78,13 @@ final customerProjectDetailProvider =
   });
 });
 
+bool canDownloadReceipt(Project project) {
+  return project.state == ProjectState.closed ||
+      project.state == ProjectState.delivering ||
+      (project.state == ProjectState.committed &&
+          project.paymentMethod == 'cod');
+}
+
 /// A single entry in the state timeline.
 class _TimelineEntry {
   const _TimelineEntry({
@@ -83,14 +106,35 @@ class OrderDetailScreen extends ConsumerWidget {
     super.key,
     required this.projectId,
     required this.strings,
+    this.initialProject,
   });
 
   final String projectId;
   final AppStrings strings;
+  final Project? initialProject;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.yugmaTheme;
+    final initial = initialProject;
+    if (initial != null && initial.projectId == projectId) {
+      return Scaffold(
+        backgroundColor: theme.shopBackground,
+        appBar: AppBar(
+          backgroundColor: theme.shopPrimary,
+          foregroundColor: theme.shopTextOnPrimary,
+          title: Text(
+            strings.ordersTitle,
+            style: theme.h2Deva.copyWith(
+              fontSize: YugmaTypeScale.h3,
+              color: theme.shopTextOnPrimary,
+            ),
+          ),
+        ),
+        body: _buildDetail(context, ref, initial),
+      );
+    }
+
     final projectAsync = ref.watch(customerProjectDetailProvider(projectId));
 
     return Scaffold(
@@ -188,9 +232,8 @@ class OrderDetailScreen extends ConsumerWidget {
           const SizedBox(height: YugmaSpacing.s2),
           _buildTimeline(context, project),
 
-          // B-6: Download receipt button — visible only for closed/delivering.
-          if (project.state == ProjectState.closed ||
-              project.state == ProjectState.delivering) ...[
+          // B-6: Download receipt button, including COD committed receipts.
+          if (canDownloadReceipt(project)) ...[
             const SizedBox(height: YugmaSpacing.s3),
             SizedBox(
               width: double.infinity,

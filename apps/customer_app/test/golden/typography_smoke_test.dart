@@ -38,9 +38,9 @@ void main() {
     // representative Latin name with diacritics to exercise the extended
     // range we subset for Fraunces / EB Garamond.
     const samples = <String, String>{
-      'Tiro Devanagari Hindi': 'सुनील ट्रेडिंग कंपनी',
-      'Mukta': 'अयोध्या में आपका स्वागत है',
-      'Fraunces': 'Sunil Trading Company',
+      'Tiro Devanagari Hindi': 'आरव लिविंग फर्नीचर',
+      'Mukta': 'जयपुर में आपका स्वागत है',
+      'Fraunces': 'Aarav Living Furniture',
       'EB Garamond': 'Müller, Søren — naya ghar',
       'DM Mono': '₹ 12,499',
     };

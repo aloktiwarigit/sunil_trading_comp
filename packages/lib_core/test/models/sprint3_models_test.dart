@@ -147,6 +147,11 @@ void main() {
         SkuCategory.modular: 'modular',
         SkuCategory.dressing: 'dressing',
         SkuCategory.sideCabinet: 'side_cabinet',
+        SkuCategory.bed: 'bed',
+        SkuCategory.sofa: 'sofa',
+        SkuCategory.storage: 'storage',
+        SkuCategory.shoeRack: 'shoe_rack',
+        SkuCategory.roomSet: 'room_set',
       };
 
       for (final entry in map.entries) {
@@ -218,7 +223,7 @@ void main() {
         occasion: ShortlistOccasion.shaadi,
         titleDevanagari: 'शादी के लिए',
         titleEnglish: 'For a wedding',
-        description: 'Sunil-bhaiya ki sabse pasand wali shaadi almirahs',
+        description: 'Demo wedding furniture shortlist',
         skuIdsInOrder: const <String>['sku_a', 'sku_b', 'sku_c', 'sku_d'],
         createdAt: DateTime.parse('2026-04-11T00:00:00Z'),
       );

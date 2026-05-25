@@ -3,7 +3,7 @@
 //
 // Schema per SAD §5 CuratedShortlist entity + PRD B1.4 + UX Spec v1.1 §4.3.
 //
-// "Sunil-bhaiya ki pasand" — the shopkeeper hand-picks a FINITE set of
+// Curated picks — the shopkeeper hand-picks a FINITE set of
 // SKUs (max 6 per occasion per UX Spec §4.3 pushback) for each of six
 // occasion categories. The customer browses these instead of an infinite
 // product grid. The finiteness IS the feature.
@@ -91,7 +91,7 @@ class CuratedShortlist with _$CuratedShortlist {
   const CuratedShortlist._();
 
   /// True iff this shortlist has been curated with at least one SKU.
-  /// Empty shortlists render the "अभी तक सुनील भैया ने इसमें कुछ नहीं चुना"
+  /// Empty shortlists render the localized not-yet-curated message.
   /// empty state per UX Spec §5.5 #27.
   bool get isCurated => skuIdsInOrder.isNotEmpty;
 

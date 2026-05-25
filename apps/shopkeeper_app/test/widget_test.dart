@@ -1,5 +1,5 @@
 // =============================================================================
-// shopkeeper_app tests — Sprint 3 S4.1 + S4.13 verification.
+// shopkeeper_app tests Ã¢â‚¬â€ Sprint 3 S4.1 + S4.13 verification.
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -19,7 +19,7 @@ import 'package:shopkeeper_app/routes/router.dart';
 ThemeData _testTheme() => ThemeData(
       extensions: <ThemeExtension<dynamic>>[
         YugmaThemeExtension.fromTokens(
-          ShopThemeTokens.sunilTradingCompanyDefault(),
+          ShopThemeTokens.demoShopDefault(),
         ),
       ],
     );
@@ -40,7 +40,7 @@ void main() {
     test('authorized state holds operator', () {
       final op = Operator(
         uid: 'test-uid',
-        shopId: 'sunil-trading-company',
+        shopId: 'aarav-living-furniture',
         role: OperatorRole.bhaiya,
         displayName: 'Test Bhaiya',
         email: 'test@example.com',
@@ -108,15 +108,15 @@ void main() {
     });
 
     test('taskForDay returns rotation entry for days > 30', () {
-      // Day 31 → weeklyRotation[0]
+      // Day 31 Ã¢â€ â€™ weeklyRotation[0]
       final day31 = TodaysTaskSeed.taskForDay(31);
       expect(day31.titleHi, TodaysTaskSeed.weeklyRotation[0].titleHi);
 
-      // Day 37 → weeklyRotation[6]
+      // Day 37 Ã¢â€ â€™ weeklyRotation[6]
       final day37 = TodaysTaskSeed.taskForDay(37);
       expect(day37.titleHi, TodaysTaskSeed.weeklyRotation[6].titleHi);
 
-      // Day 38 → cycles back to weeklyRotation[0]
+      // Day 38 Ã¢â€ â€™ cycles back to weeklyRotation[0]
       final day38 = TodaysTaskSeed.taskForDay(38);
       expect(day38.titleHi, TodaysTaskSeed.weeklyRotation[0].titleHi);
     });
@@ -139,11 +139,11 @@ void main() {
         'recovery',
         'installment',
         'EMI',
-        'ब्याज',
-        'ऋण',
-        'जुर्माना',
-        'देय तिथि',
-        'क़िस्त',
+        'Ã Â¤Â¬Ã Â¥ÂÃ Â¤Â¯Ã Â¤Â¾Ã Â¤Å“',
+        'Ã Â¤â€¹Ã Â¤Â£',
+        'Ã Â¤Å“Ã Â¥ÂÃ Â¤Â°Ã Â¥ÂÃ Â¤Â®Ã Â¤Â¾Ã Â¤Â¨Ã Â¤Â¾',
+        'Ã Â¤Â¦Ã Â¥â€¡Ã Â¤Â¯ Ã Â¤Â¤Ã Â¤Â¿Ã Â¤Â¥Ã Â¤Â¿',
+        'Ã Â¤â€¢Ã Â¤Â¼Ã Â¤Â¿Ã Â¤Â¸Ã Â¥ÂÃ Â¤Â¤',
       ];
       for (final task in [
         ...TodaysTaskSeed.rampSequence,
@@ -166,15 +166,15 @@ void main() {
 
     test('no forbidden mythic vocabulary in any task', () {
       const forbidden = [
-        'शुभ',
-        'मंगल',
-        'मंदिर',
-        'धर्म',
-        'तीर्थ',
-        'स्वागतम्',
-        'उत्पाद',
-        'गुणवत्ता',
-        'श्रेष्ठ',
+        'Ã Â¤Â¶Ã Â¥ÂÃ Â¤Â­',
+        'Ã Â¤Â®Ã Â¤â€šÃ Â¤â€”Ã Â¤Â²',
+        'Ã Â¤Â®Ã Â¤â€šÃ Â¤Â¦Ã Â¤Â¿Ã Â¤Â°',
+        'Ã Â¤Â§Ã Â¤Â°Ã Â¥ÂÃ Â¤Â®',
+        'Ã Â¤Â¤Ã Â¥â‚¬Ã Â¤Â°Ã Â¥ÂÃ Â¤Â¥',
+        'Ã Â¤Â¸Ã Â¥ÂÃ Â¤ÂµÃ Â¤Â¾Ã Â¤â€”Ã Â¤Â¤Ã Â¤Â®Ã Â¥Â',
+        'Ã Â¤â€°Ã Â¤Â¤Ã Â¥ÂÃ Â¤ÂªÃ Â¤Â¾Ã Â¤Â¦',
+        'Ã Â¤â€”Ã Â¥ÂÃ Â¤Â£Ã Â¤ÂµÃ Â¤Â¤Ã Â¥ÂÃ Â¤Â¤Ã Â¤Â¾',
+        'Ã Â¤Â¶Ã Â¥ÂÃ Â¤Â°Ã Â¥â€¡Ã Â¤Â·Ã Â¥ÂÃ Â¤Â ',
       ];
       for (final task in [
         ...TodaysTaskSeed.rampSequence,
@@ -191,7 +191,7 @@ void main() {
     });
   });
 
-  group('AppStrings — Sprint 3 ops strings', () {
+  group('AppStrings Ã¢â‚¬â€ Sprint 3 ops strings', () {
     test('Hindi ops strings are non-empty', () {
       const hi = AppStringsHi();
       expect(hi.signInWithGoogle, isNotEmpty);
@@ -248,9 +248,9 @@ void main() {
         'loan',
         'penalty',
         'due date',
-        'ब्याज',
-        'ऋण',
-        'जुर्माना',
+        'Ã Â¤Â¬Ã Â¥ÂÃ Â¤Â¯Ã Â¤Â¾Ã Â¤Å“',
+        'Ã Â¤â€¹Ã Â¤Â£',
+        'Ã Â¤Å“Ã Â¥ÂÃ Â¤Â°Ã Â¥ÂÃ Â¤Â®Ã Â¤Â¾Ã Â¤Â¨Ã Â¤Â¾',
       ];
       const hi = AppStringsHi();
       const en = AppStringsEn();
@@ -489,7 +489,7 @@ void main() {
     });
 
     testWidgets('day 30 shows celebration banner', (tester) async {
-      // Join date 29 days ago → day 30.
+      // Join date 29 days ago Ã¢â€ â€™ day 30.
       final joinedAt = DateTime.now().subtract(const Duration(days: 29));
 
       await tester.pumpWidget(
@@ -515,7 +515,7 @@ void main() {
       (tester) async {
         final testOperator = Operator(
           uid: 'test-uid',
-          shopId: 'sunil-trading-company',
+          shopId: 'aarav-living-furniture',
           role: OperatorRole.bhaiya,
           displayName: 'Test Bhaiya',
           email: 'test@test.com',
@@ -555,7 +555,7 @@ void main() {
         // Operator name + role
         expect(find.text('Test Bhaiya (bhaiya)'), findsOneWidget);
 
-        // Inventory section (S4.3 — now live, uses Hindi label)
+        // Inventory section (S4.3 Ã¢â‚¬â€ now live, uses Hindi label)
         expect(find.text(const AppStringsHi().inventoryTitle), findsOneWidget);
         // Remaining placeholder sections
         expect(find.text('Orders'), findsOneWidget);

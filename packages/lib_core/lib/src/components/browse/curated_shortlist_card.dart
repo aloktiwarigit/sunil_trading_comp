@@ -6,7 +6,7 @@
 // come from AppStrings — no hardcoded Devanagari in the render path.
 //
 // Layout: horizontal row with thumbnail (left) + text body (right).
-// Thumbnail shows optional Golden Hour photo with "Sunil-bhaiya ki pasand"
+// Thumbnail shows optional Golden Hour photo with the curated-pick badge.
 // badge. Body shows Devanagari name, English name, material + dimensions,
 // price with optional "negotiable" indicator.
 //
@@ -45,14 +45,14 @@ class CuratedShortlistCard extends StatelessWidget {
   /// Localized label for "negotiable" — from AppStrings.skuNegotiableLabel.
   final String negotiableLabel;
 
-  /// Localized label for "Sunil-bhaiya ki pasand" badge — from
+  /// Localized label for the curated-pick badge — from
   /// AppStrings.skuTopPickBadge.
   final String topPickBadgeLabel;
 
   /// Thumbnail image URL. Null shows a placeholder icon.
   final String? thumbnailUrl;
 
-  /// Whether to show the "Sunil-bhaiya ki pasand" badge.
+  /// Whether to show the curated-pick badge.
   final bool isShopkeepersTopPick;
 
   /// 1-line Hindi description.

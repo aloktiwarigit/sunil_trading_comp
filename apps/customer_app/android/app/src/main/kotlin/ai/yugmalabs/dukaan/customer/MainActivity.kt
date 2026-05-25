@@ -1,4 +1,4 @@
-package com.yugmalabs.shopkeeper_app
+package ai.yugmalabs.dukaan.customer
 
 import io.flutter.embedding.android.FlutterActivity
 

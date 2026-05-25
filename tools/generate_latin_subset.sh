@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # =============================================================================
 # generate_latin_subset.sh
 # -----------------------------------------------------------------------------
@@ -13,11 +13,11 @@
 #     can throw at it (diacritics, eastern European names, etc.).
 #
 # Per PRD I6.9 AC #4 budget the Latin trio (Fraunces R + Fraunces M +
-# EB Garamond R) must fit ≤ 60 KB combined as woff2. With ≤ 30 KB per
+# EB Garamond R) must fit â‰¤ 60 KB combined as woff2. With â‰¤ 30 KB per
 # file we have a comfortable margin.
 #
 # Per Brief Constraint 4 these are the ONLY permitted English fonts.
-# All sourced from Google Fonts under Open Font License — zero cost.
+# All sourced from Google Fonts under Open Font License â€” zero cost.
 #
 # Outputs (woff2 + ttf, both formats, same glyph subset):
 #   - assets/fonts/subset/Fraunces-Regular.woff2     + .ttf
@@ -42,7 +42,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Mirror destinations — see generate_devanagari_subset.sh header.
+# Mirror destinations â€” see generate_devanagari_subset.sh header.
 OUT_DIR_TTF="$PROJECT_ROOT/packages/lib_core/assets/fonts/subset"
 OUT_DIR_WOFF2="$PROJECT_ROOT/assets/fonts/subset"
 OUT_DIR="$OUT_DIR_WOFF2"
@@ -73,9 +73,9 @@ echo "Python: $PYBIN ($($PYBIN --version))"
 echo "============================================================"
 
 # -----------------------------------------------------------------------------
-# Source URLs — Google Fonts upstream variable TTF
+# Source URLs â€” Google Fonts upstream variable TTF
 # -----------------------------------------------------------------------------
-# Fraunces and EB Garamond are shipped as variable fonts only — no static/
+# Fraunces and EB Garamond are shipped as variable fonts only â€” no static/
 # folder exists in the upstream repo. We pin the axis values per output
 # (wght=400 for Regular, wght=500 for Medium) via pyftsubset --variations
 # below. Other Fraunces axes (SOFT, WONK, opsz) are pinned to defaults.
@@ -84,7 +84,7 @@ echo "============================================================"
 # floor of ~38 KB per weight after aggressive subsetting, and shipping both
 # weights pushed the trio to 87 KB (43 % over budget). Code that uses
 # FontWeight.w500 with the Fraunces family now falls back to synthesized
-# faux-bold from Fraunces-Regular — acceptable visual quality for the
+# faux-bold from Fraunces-Regular â€” acceptable visual quality for the
 # Latin script (Latin tolerates faux-bold well), and Fraunces is only used
 # on occasional English sub-headings in this Hindi-first app. To restore
 # real Medium, the budget itself would need to relax to ~90 KB.
@@ -102,33 +102,33 @@ declare -A FONT_VARIATIONS=(
 )
 
 # -----------------------------------------------------------------------------
-# Glyph range — narrow Latin coverage for Sunil's Tier-2/3 Ayodhya market
+# Glyph range â€” narrow Latin coverage for the demo furniture market
 # -----------------------------------------------------------------------------
 # The customer base is Hindi-first North Indian families. English names are
-# typed in basic ASCII (Ravi, Priya, Suresh). European diacritics (Müller,
-# Søren, Łucja) are not in scope; if they ever are, the system fallback
+# typed in basic ASCII (Ravi, Priya, Suresh). European diacritics (MÃ¼ller,
+# SÃ¸ren, Åucja) are not in scope; if they ever are, the system fallback
 # font (Noto Sans) will handle them per PRD I6.9 AC edge case #1.
 #
 # Cutting from the original wide range (Latin-1 Supplement + Extended-A +
 # full currency block) to this narrow set drops each subset from ~80 KB
-# to ~15-20 KB — required to meet the 60 KB combined budget on PRD I6.9
+# to ~15-20 KB â€” required to meet the 60 KB combined budget on PRD I6.9
 # AC #4 (was failing at ~222 KB).
 #
-#   U+0020 – U+007E  Basic Latin (printable ASCII — covers all Indian
+#   U+0020 â€“ U+007E  Basic Latin (printable ASCII â€” covers all Indian
 #                    English names and standard punctuation)
-#   U+00B7           · middle-dot (separator used in strings_hi/en.dart
-#                    e.g. "X साल · 2003 से", "N items · #orderId")
-#   U+2013           – en-dash (used in date ranges)
-#   U+2014           — em-dash (used in section breaks)
-#   U+2018, U+2019   ‘ ’ curly single quotes (typographic)
-#   U+201C, U+201D   “ ” curly double quotes (typographic)
-#   U+2026           … ellipsis
-#   U+20B9           ₹ rupee — required for prices
+#   U+00B7           Â· middle-dot (separator used in strings_hi/en.dart
+#                    e.g. "X à¤¸à¤¾à¤² Â· 2003 à¤¸à¥‡", "N items Â· #orderId")
+#   U+2013           â€“ en-dash (used in date ranges)
+#   U+2014           â€” em-dash (used in section breaks)
+#   U+2018, U+2019   â€˜ â€™ curly single quotes (typographic)
+#   U+201C, U+201D   â€œ â€ curly double quotes (typographic)
+#   U+2026           â€¦ ellipsis
+#   U+20B9           â‚¹ rupee â€” required for prices
 
 UNICODES="U+0020-007E,U+00B7,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+20B9"
 
 # -----------------------------------------------------------------------------
-# Subset each font → woff2 + ttf
+# Subset each font â†’ woff2 + ttf
 # -----------------------------------------------------------------------------
 
 TOTAL_BYTES=0
@@ -146,7 +146,7 @@ for font in "${!FONT_URLS[@]}"; do
   echo ""
   echo "--- $font ---"
 
-  # Cache by URL — Fraunces R and Fraunces M share the same upstream file.
+  # Cache by URL â€” Fraunces R and Fraunces M share the same upstream file.
   cache_key="$(echo "$url" | sha1sum | awk '{print $1}')"
   if [[ -n "${SRC_CACHE[$cache_key]:-}" ]]; then
     cp "${SRC_CACHE[$cache_key]}" "$src_var"
@@ -154,13 +154,13 @@ for font in "${!FONT_URLS[@]}"; do
   else
     echo "Downloading $url"
     if ! curl -sSL -o "$src_var" "$url"; then
-      echo "FAILED to download $font — skipping"
+      echo "FAILED to download $font â€” skipping"
       continue
     fi
     SRC_CACHE[$cache_key]="$src_var"
   fi
 
-  # Step 1 — instance variable font to a static at the chosen axis values.
+  # Step 1 â€” instance variable font to a static at the chosen axis values.
   # Convert FONT_VARIATIONS comma-separated `wght=400,opsz=12` to space-
   # separated args for varLib.instancer.
   variations="${FONT_VARIATIONS[$font]}"
@@ -174,10 +174,10 @@ for font in "${!FONT_URLS[@]}"; do
   # discretionary ligatures, swash variants, stylistic alternates,
   # contextual alternates, etc. None are referenced by YugmaThemeExtension
   # or any production widget. Standard ligatures (fi, fl) are nice-to-have
-  # but not required for legibility — dropped to hit the 60 KB budget.
+  # but not required for legibility â€” dropped to hit the 60 KB budget.
   LAYOUT_FEATURES="kern"
 
-  # Step 2a — subset → woff2 (marketing-site @font-face).
+  # Step 2a â€” subset â†’ woff2 (marketing-site @font-face).
   pyftsubset "$src_static" \
     --unicodes="$UNICODES" \
     --output-file="$out_woff2" \
@@ -189,7 +189,7 @@ for font in "${!FONT_URLS[@]}"; do
     --drop-tables+=DSIG \
     --layout-features="$LAYOUT_FEATURES"
 
-  # Step 2b — subset → ttf (Flutter pubspec).
+  # Step 2b â€” subset â†’ ttf (Flutter pubspec).
   pyftsubset "$src_static" \
     --unicodes="$UNICODES" \
     --output-file="$out_ttf" \
@@ -218,7 +218,7 @@ done
 echo ""
 echo "============================================================"
 echo "Budget check vs PRD I6.9 AC #4 (Latin trio woff2):"
-printf '  Fraunces + EB Garamond combined: %s bytes (%s KB) — budget 61440 (60 KB)\n' \
+printf '  Fraunces + EB Garamond combined: %s bytes (%s KB) â€” budget 61440 (60 KB)\n' \
   "$TOTAL_BYTES" "$((TOTAL_BYTES / 1024))"
 if [[ $TOTAL_BYTES -gt 61440 ]]; then
   echo "  WARNING: Latin trio exceeds 60 KB budget"
@@ -227,5 +227,6 @@ echo "============================================================"
 
 echo ""
 echo "Latin subset files written to: $OUT_DIR"
-echo "  *.woff2 — for marketing-site @font-face self-hosting"
-echo "  *.ttf   — for Flutter pubspec.yaml fonts: block"
+echo "  *.woff2 â€” for marketing-site @font-face self-hosting"
+echo "  *.ttf   â€” for Flutter pubspec.yaml fonts: block"
+

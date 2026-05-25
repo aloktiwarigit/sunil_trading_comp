@@ -40,7 +40,7 @@ class AppStringsEn extends AppStrings {
   String get shopDisplayName => 'Aarav Living Furniture';
 
   @override
-  String get greetingVoiceNoteLabel => 'Store welcome message';
+  String get greetingVoiceNoteLabel => 'Showroom welcome';
 
   // ---- §1b Bharosa landing ----
 
@@ -49,11 +49,11 @@ class AppStringsEn extends AppStrings {
       '$years years · since $establishedYear';
 
   @override
-  String get greetingCardTitle => 'Welcome to Aarav Living';
+  String get greetingCardTitle => 'Welcome to the showroom';
 
   @override
   String greetingVoiceNoteSublabel(String ownerName, int seconds) =>
-      '$ownerName welcome message · $seconds sec';
+      '$ownerName welcome - $seconds sec';
 
   @override
   String get muteToggleOn => 'Turn sound on';
@@ -62,13 +62,13 @@ class AppStringsEn extends AppStrings {
   String get muteToggleMute => 'Mute';
 
   @override
-  String shortlistPreviewHeadline(String ownerName) => 'Room sets & packages';
+  String shortlistPreviewHeadline(String ownerName) => 'Curated room edits';
 
   @override
   String get shortlistBadgeCurated => 'Curated';
 
   @override
-  String get presenceStatusAvailable => '● At the shop';
+  String get presenceStatusAvailable => 'Showroom team available';
 
   @override
   String get metaBarMapLabel => 'Map';
@@ -76,7 +76,7 @@ class AppStringsEn extends AppStrings {
   // ---- §1c Browse widgets ----
 
   @override
-  String get skuTopPickBadge => 'Designer pick';
+  String get skuTopPickBadge => 'Showroom edit';
 
   @override
   String get skuNegotiableLabel => 'Negotiable';
@@ -116,15 +116,15 @@ class AppStringsEn extends AppStrings {
   String get shortlistTitleBudget => 'Budget picks';
 
   @override
-  String get shortlistTitleLadies => 'For ladies';
+  String get shortlistTitleLadies => 'Vanity & bedroom accents';
 
   // ---- §3 SKU detail ----
 
   @override
-  String get skuAddToList => 'Add to my list';
+  String get skuAddToList => 'Shortlist this';
 
   @override
-  String get skuTalkToBhaiya => 'Talk to shop';
+  String get skuTalkToBhaiya => 'Ask the showroom';
 
   @override
   String get asliRoopToggle => 'Show the real form';

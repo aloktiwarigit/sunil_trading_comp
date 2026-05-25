@@ -36,7 +36,7 @@ Widget _wrapWithTheme(
   bool isElderTier = false,
 }) {
   final ext = YugmaThemeExtension.fromTokens(
-    ShopThemeTokens.sunilTradingCompanyDefault(),
+    ShopThemeTokens.demoShopDefault(),
     isElderTier: isElderTier,
   );
   return MaterialApp(
@@ -48,8 +48,8 @@ Widget _wrapWithTheme(
 /// Build a test InventorySku.
 InventorySku _testSku({
   String skuId = 'sku-1',
-  String nameDevanagari = 'गोदरेज स्टील अलमारी',
-  String name = 'Godrej Steel Almirah',
+  String nameDevanagari = 'डेमो स्टील अलमारी',
+  String name = 'Demo Steel Almirah',
   String description = 'दो दरवाजे, ब्रास लॉक',
   int basePrice = 17500,
   int negotiableDownTo = 15000,
@@ -59,7 +59,7 @@ InventorySku _testSku({
 }) {
   return InventorySku(
     skuId: skuId,
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     name: name,
     nameDevanagari: nameDevanagari,
     description: description,
@@ -84,7 +84,7 @@ CuratedShortlist _testShortlist({
 }) {
   return CuratedShortlist(
     shortlistId: 'shortlist-1',
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     occasion: occasion,
     titleDevanagari: 'शादी के लिए',
     titleEnglish: 'For a wedding',
@@ -205,14 +205,14 @@ void main() {
         _wrapWithTheme(
           Scaffold(
             body: CuratedShortlistCard(
-              nameDevanagari: 'गोदरेज स्टील अलमारी',
-              nameEnglish: 'Godrej Steel Almirah',
+              nameDevanagari: 'डेमो स्टील अलमारी',
+              nameEnglish: 'Demo Steel Almirah',
               materialLabel: 'Steel',
               dimensionsLabel: '152 \u00D7 92 \u00D7 51 cm',
               priceInr: 17500,
               negotiable: true,
               negotiableLabel: 'Negotiable',
-              topPickBadgeLabel: "Sunil-bhaiya's pick",
+              topPickBadgeLabel: 'Designer pick',
               thumbnailUrl: null,
               isShopkeepersTopPick: true,
               description: 'दो दरवाजे, ब्रास लॉक',
@@ -222,11 +222,11 @@ void main() {
         ),
       );
 
-      expect(find.text('गोदरेज स्टील अलमारी'), findsOneWidget);
-      expect(find.text('Godrej Steel Almirah'), findsOneWidget);
+      expect(find.text('डेमो स्टील अलमारी'), findsOneWidget);
+      expect(find.text('Demo Steel Almirah'), findsOneWidget);
       expect(find.text('\u20B917,500'), findsOneWidget);
       expect(find.text('Negotiable'), findsOneWidget);
-      expect(find.text("Sunil-bhaiya's pick"), findsOneWidget);
+      expect(find.text('Designer pick'), findsOneWidget);
       expect(find.text('दो दरवाजे, ब्रास लॉक'), findsOneWidget);
     });
 
@@ -317,7 +317,7 @@ void main() {
         ),
       );
 
-      expect(find.text("Sunil-bhaiya hasn't picked anything for this yet"),
+      expect(find.text("The shop hasn't picked anything for this yet"),
           findsOneWidget);
       expect(find.byType(CuratedShortlistCard), findsNothing);
     });
@@ -442,8 +442,8 @@ void main() {
         ),
       );
 
-      expect(find.text('गोदरेज स्टील अलमारी'), findsOneWidget);
-      expect(find.text('Godrej Steel Almirah'), findsOneWidget);
+      expect(find.text('डेमो स्टील अलमारी'), findsOneWidget);
+      expect(find.text('Demo Steel Almirah'), findsOneWidget);
       expect(find.text('दो दरवाजे, ब्रास लॉक'), findsOneWidget);
       expect(find.text('\u20B917,500'), findsOneWidget);
     });
@@ -550,14 +550,14 @@ void main() {
   group('AppStrings new keys', () {
     test('Hindi strings have correct values', () {
       const hi = AppStringsHi();
-      expect(hi.skuTopPickBadge, equals('सुनील भैया की पसंद'));
+      expect(hi.skuTopPickBadge, equals('डिज़ाइनर पसंद'));
       expect(hi.skuNegotiableLabel, equals('मोल भाव'));
       expect(hi.goldenHourToggleBeautiful, equals('सुंदर रूप'));
     });
 
     test('English strings have correct values', () {
       const en = AppStringsEn();
-      expect(en.skuTopPickBadge, equals("Sunil-bhaiya's pick"));
+      expect(en.skuTopPickBadge, equals('Showroom edit'));
       expect(en.skuNegotiableLabel, equals('Negotiable'));
       expect(en.goldenHourToggleBeautiful, equals('Beautiful view'));
     });

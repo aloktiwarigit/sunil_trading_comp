@@ -1,8 +1,6 @@
 // Shopkeeper Presence Dock — replaces bottom-tab navigation.
 //
-// Per design rationale: bottom-tab nav demotes the shopkeeper to "just
-// another item in the catalog." The dock makes Sunil-bhaiya structurally
-// inescapable on every screen — Brief §3 + §4.3.
+// Bottom customer dock with shop/team presence and quick navigation.
 //
 // Maps to PRD B1.2 AC #5. Persists on EVERY customer-facing screen.
 // Contains: face frame (44dp), name, presence status, voice-note play.
@@ -15,7 +13,7 @@ import '../../theme/tokens.dart';
 import '../../theme/yugma_theme_extension.dart';
 import 'shopkeeper_face_frame.dart';
 
-/// Top-anchored presence dock with shopkeeper avatar, name, status,
+/// Top-anchored presence dock with showroom avatar, brand, status,
 /// and quick voice-note play button.
 class ShopkeeperPresenceDock extends StatelessWidget {
   /// Called when the voice note quick-play button is tapped.
@@ -51,11 +49,19 @@ class ShopkeeperPresenceDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.yugmaTheme;
     final statusColor = _statusColor(theme);
+    final isEnglish = strings.localeCode == 'en';
+    final brandName = isEnglish ? theme.brandNameEnglish : theme.brandName;
+    final displayFont = isEnglish
+        ? theme.fontFamilyEnglishDisplay
+        : theme.fontFamilyDevanagariDisplay;
+    final bodyFont = isEnglish
+        ? theme.fontFamilyEnglishBody
+        : theme.fontFamilyDevanagariBody;
 
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: YugmaSpacing.s4,
-        vertical: YugmaSpacing.s3,
+        vertical: YugmaSpacing.s2,
       ),
       decoration: BoxDecoration(
         color: theme.shopSurface,
@@ -72,16 +78,16 @@ class ShopkeeperPresenceDock extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Mini face frame with status dot
+          // Mini showroom frame with status dot
           Stack(
             children: [
-              const ShopkeeperFaceFrame(size: 44),
+              const ShopkeeperFaceFrame(size: 38),
               Positioned(
                 bottom: 0,
                 right: 0,
                 child: Container(
-                  width: 12,
-                  height: 12,
+                  width: 11,
+                  height: 11,
                   decoration: BoxDecoration(
                     color: statusColor,
                     shape: BoxShape.circle,
@@ -94,29 +100,33 @@ class ShopkeeperPresenceDock extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: YugmaSpacing.s3),
-          // Name + status
+          const SizedBox(width: YugmaSpacing.s2),
+          // Brand + showroom status
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  theme.ownerName,
+                  brandName,
                   style: TextStyle(
-                    fontFamily: theme.fontFamilyDevanagariDisplay,
-                    fontSize: theme.isElderTier ? 19 : 17,
+                    fontFamily: displayFont,
+                    fontSize: theme.isElderTier ? 17 : 15,
                     color: theme.shopPrimary,
                     height: YugmaLineHeights.tight,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   _statusLabel,
                   style: TextStyle(
-                    fontFamily: theme.fontFamilyDevanagariBody,
-                    fontSize: theme.isElderTier ? 13 : 12,
+                    fontFamily: bodyFont,
+                    fontSize: theme.isElderTier ? 12 : 11,
                     color: theme.shopTextMuted,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

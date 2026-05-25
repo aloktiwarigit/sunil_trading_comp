@@ -138,7 +138,7 @@ class OpsAuthController extends AsyncNotifier<OpsAuthState> {
   ///      pre-auth UI placeholders; using it to *authorize* a signed-in
   ///      operator against the flagship shop's data is a cross-tenant leak
   ///      (any Google-signed user whose claim has not been issued yet
-  ///      would resolve against `sunil-trading-company`).
+  ///      would resolve against `aarav-living-furniture`).
   ///   3. We build OperatorRepo with the **claimed** shopId so reads land
   ///      in the operator's actual tenant, not the flagship.
   ///   4. Observability tags are only updated AFTER a real shopId is

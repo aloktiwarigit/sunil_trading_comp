@@ -117,7 +117,7 @@ class YugmaThemeExtension extends ThemeExtension<YugmaThemeExtension> {
 
   // ─── Identity ───
 
-  /// Shop ID slug (e.g., "sunil-trading-company").
+  /// Shop ID slug (e.g., "aarav-living-furniture").
   final String shopId;
 
   /// Devanagari brand name.
@@ -126,7 +126,7 @@ class YugmaThemeExtension extends ThemeExtension<YugmaThemeExtension> {
   /// English brand name.
   final String brandNameEnglish;
 
-  /// Owner's informal name (e.g., "सुनील भैया").
+  /// Owner or team display name.
   final String ownerName;
 
   /// Devanagari tagline for hero / landing.
@@ -207,10 +207,10 @@ class YugmaThemeExtension extends ThemeExtension<YugmaThemeExtension> {
 
   // ─── Identity metadata ───
 
-  /// City (e.g., "Ayodhya").
+  /// City (e.g., "Jaipur").
   final String city;
 
-  /// Market area (e.g., "Harringtonganj").
+  /// Market area (e.g., "Vaishali Nagar").
   final String marketArea;
 
   /// Year of establishment.

@@ -641,7 +641,7 @@ class AppStringsHi extends AppStrings {
   @override
   String get memoryRelationshipLabel => 'रिश्तेदारी';
   @override
-  String get memoryOccasionsLabel => 'कब खरीदते ��ैं';
+  String get memoryOccasionsLabel => 'कब खरीदते हैं';
   @override
   String get memoryPriceRangeLabel => 'बजट';
   @override

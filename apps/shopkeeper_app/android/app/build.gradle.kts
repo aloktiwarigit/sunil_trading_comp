@@ -91,7 +91,7 @@ if (googleServicesSource.exists()) {
 }
 
 android {
-    namespace = "com.yugmalabs.shopkeeper_app"
+    namespace = "ai.yugmalabs.dukaan.ops"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "28.2.13676358"
 
@@ -105,7 +105,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.yugmalabs.shopkeeper_app"
+        applicationId = "ai.yugmalabs.dukaan.ops"
         minSdk = 23 // Firebase Auth 23.x requires API 23+
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
