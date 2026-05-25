@@ -352,6 +352,35 @@ interface SeedSummary {
   perCollection: Record<string, { seeded: number; skipped: number }>;
 }
 
+const SHOP_DOC_COPY_FIELDS = new Set([
+  'shopId',
+  'brandName',
+  'brandNameDevanagari',
+  'ownerUid',
+  'market',
+  'createdAt',
+  'activeFromDay',
+  'shopLifecycle',
+  'shopLifecycleChangedAt',
+  'shopLifecycleReason',
+  'dpdpRetentionUntil',
+]);
+
+function sanitizeShopDocument(
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (!SHOP_DOC_COPY_FIELDS.has(k)) continue;
+    if (k === 'ownerUid' && typeof v === 'string' && !isSystemValue(v)) {
+      out[k] = '';
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 async function copyShopDocument(
   srcDb: Firestore,
   destDb: Firestore,
@@ -371,14 +400,15 @@ async function copyShopDocument(
     throw new Error(`[shop] ABORT: source shop doc /shops/${shopId} is empty.`);
   }
 
-  const decision = shouldSkipDoc(data);
+  const sanitized = sanitizeShopDocument(data);
+  const decision = shouldSkipDoc(sanitized);
   if (decision.skip) {
     throw new Error(
       `[shop] ABORT: source shop doc failed PII check - ${decision.reason}`,
     );
   }
 
-  const normalized = normalizeTimestamps(stripVoiceNoteRefs(data));
+  const normalized = normalizeTimestamps(stripVoiceNoteRefs(sanitized));
   await destDb.doc(destBasePath).set(normalized, { merge: true });
   console.log('[shop] seeded=1 skipped=0');
   return { seeded: 1, skipped: 0 };
@@ -510,11 +540,13 @@ async function main(): Promise<void> {
   summary.totalSeeded += shopResult.seeded;
   summary.totalSkipped += shopResult.skipped;
 
+  let catalogSeeded = 0;
   for (const coll of CATALOG_COLLECTIONS) {
     const result = await copyCollection(srcDb, destDb, args.shopId, coll, destBasePath);
     summary.perCollection[coll] = result;
     summary.totalSeeded += result.seeded;
     summary.totalSkipped += result.skipped;
+    catalogSeeded += result.seeded;
   }
 
   console.log('');
@@ -529,9 +561,9 @@ async function main(): Promise<void> {
   // A zero-doc result most likely means the source shop ID is wrong or the
   // source catalog is empty — fail loudly before the commit step so the
   // workflow surface is red, not a silent green no-op.
-  if (args.commit && summary.totalSeeded === 0) {
+  if (args.commit && catalogSeeded === 0) {
     throw new Error(
-      `[seed-prod-catalog] ABORT: 0 docs seeded from source shop '${args.shopId}' ` +
+      `[seed-prod-catalog] ABORT: 0 catalog docs seeded from source shop '${args.shopId}' ` +
         `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
         `incorrect. Run in dry-run mode first to verify the source data exists.`,
     );
