@@ -36,8 +36,10 @@ jobs:
 
     steps:
       - name: Validate confirmation
+        env:
+          CONFIRM_INPUT: ${{ github.event.inputs.confirm }}
         run: |
-          if [ "${{ github.event.inputs.confirm }}" != "PROVISION-AARAV" ]; then
+          if [ "$CONFIRM_INPUT" != "PROVISION-AARAV" ]; then
             echo "::error::Confirmation input must be exactly 'PROVISION-AARAV'"
             exit 1
           fi
@@ -67,6 +69,8 @@ jobs:
 
       - name: Run provisioning script
         working-directory: tools
+        env:
+          PROVISION_AARAV_CONFIRM: PROVISION-AARAV
         run: npm run provision:aarav-prod
 
       - name: Cleanup credentials

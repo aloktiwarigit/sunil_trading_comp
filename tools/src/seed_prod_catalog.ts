@@ -510,6 +510,9 @@ async function writeShopDocument(
   if (destState.commit) {
     // Keep destination-owned lifecycle/operational fields, but remove the
     // provisioner email from the publicly readable shop document.
+    // shopLifecycle is destination-owned in commit mode — omit so a deactivated
+    // shop cannot be silently flipped back to 'active' by a seed race.
+    delete payload.shopLifecycle;
     payload.ownerEmail = FieldValue.delete();
     await destRef.set(payload, { merge: true });
   } else {

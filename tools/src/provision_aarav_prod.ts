@@ -32,6 +32,19 @@ const BRAND_NAME_DEVANAGARI = 'आरव लिविंग फर्नीच�
 const PROJECT_ID = 'yugma-dukaan-prod';
 
 async function main(): Promise<void> {
+  // Require explicit confirmation so this script cannot be run accidentally
+  // against prod with ambient ADC or a prod SA key.
+  // The GitHub workflow sets this via the CONFIRM_INPUT env var gate before
+  // invoking npm run provision:aarav-prod.
+  const confirmVal = process.env.PROVISION_AARAV_CONFIRM;
+  if (confirmVal !== 'PROVISION-AARAV') {
+    console.error(
+      '[provision-aarav] ABORT: PROVISION_AARAV_CONFIRM env var must equal ' +
+        "'PROVISION-AARAV'. Set it explicitly to confirm you intend to write to prod.",
+    );
+    process.exit(1);
+  }
+
   const credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
   if (getApps().length === 0) {
@@ -85,7 +98,6 @@ async function main(): Promise<void> {
       brandName: BRAND_NAME,
       brandNameDevanagari: BRAND_NAME_DEVANAGARI,
       ownerUid,
-      ownerEmail: OWNER_EMAIL,
       shopLifecycle: 'active',
       market: 'Vaishali Nagar, Jaipur',
       activeFromDay: new Date('2016-01-01'),
@@ -95,28 +107,17 @@ async function main(): Promise<void> {
       dpdpRetentionUntil: null,
     });
     console.log('[provision-aarav] Shop doc created: /shops/' + SHOP_ID);
-
-    // Default theme (seed_prod_catalog will overwrite with full staging theme).
-    await shopRef.collection('theme').doc('current').set({
-      shopId: SHOP_ID,
-      brandName: BRAND_NAME_DEVANAGARI,
-      brandNameEnglish: BRAND_NAME,
-      primaryColor: '#355E56',
-      greetingVoiceNoteId: '',
-      version: 1,
-    });
-    console.log('[provision-aarav] Default theme/current written');
   } else {
     const data = shopSnap.data() ?? {};
     const existingOwnerUid = data.ownerUid as string | undefined;
     if (!existingOwnerUid || existingOwnerUid === '') {
-      await shopRef.update({ ownerUid, ownerEmail: OWNER_EMAIL });
+      await shopRef.update({ ownerUid });
       console.log('[provision-aarav] Backfilled ownerUid on existing shop doc');
     } else if (existingOwnerUid !== ownerUid) {
-      console.warn(
-        '[provision-aarav] WARNING: shop doc already has ownerUid',
-        existingOwnerUid,
-        '— not overwriting. Verify this is intentional.',
+      throw new Error(
+        `[provision-aarav] ABORT: shop doc already has ownerUid '${existingOwnerUid}' ` +
+          `which differs from resolved uid '${ownerUid}' for ${OWNER_EMAIL}. ` +
+          'Refusing to overwrite — verify and resolve manually.',
       );
     } else {
       console.log('[provision-aarav] Shop doc already exists with correct ownerUid — skipping');
@@ -125,6 +126,10 @@ async function main(): Promise<void> {
 
   // ─── Step 3: Create operators doc (idempotent) ────────────────────────────
   const operatorRef = shopRef.collection('operators').doc(ownerUid);
+  const operatorSnap = await operatorRef.get();
+  // Preserve joinedAt if the doc already exists — reruns must not reset tenure.
+  const joinedAt =
+    (operatorSnap.exists && operatorSnap.data()?.joinedAt) || FieldValue.serverTimestamp();
   await operatorRef.set(
     {
       uid: ownerUid,
@@ -132,7 +137,7 @@ async function main(): Promise<void> {
       role: 'bhaiya',
       displayName: 'Alok Tiwari (Yugma Labs)',
       email: OWNER_EMAIL,
-      joinedAt: FieldValue.serverTimestamp(),
+      joinedAt,
       status: 'active',
     },
     { merge: true },
@@ -142,13 +147,16 @@ async function main(): Promise<void> {
   // ─── Step 4: Set custom claims (merge — never replace) ────────────────────
   const freshRecord = await auth.getUser(ownerUid);
   const existing = (freshRecord.customClaims as Record<string, unknown> | undefined) ?? {};
+  // Only set shopId + role — matches what provisionNewShop CF does.
+  // yugmaAdmin is NOT forced here; existing claims (including yugmaAdmin if
+  // already present) are preserved via spread so this script does not
+  // accidentally promote a real bhaiya account to platform admin.
   await auth.setCustomUserClaims(ownerUid, {
     ...existing,
-    yugmaAdmin: true,
     shopId: SHOP_ID,
     role: 'bhaiya',
   });
-  console.log('[provision-aarav] Custom claims set: yugmaAdmin=true, shopId=' + SHOP_ID + ', role=bhaiya');
+  console.log('[provision-aarav] Custom claims set: shopId=' + SHOP_ID + ', role=bhaiya (yugmaAdmin preserved if already set)');
 
   // ─── Step 5: Audit log ────────────────────────────────────────────────────
   await db
@@ -170,7 +178,7 @@ async function main(): Promise<void> {
   console.log('[provision-aarav] DONE.');
   console.log('  shop:     /shops/' + SHOP_ID + ' (shopLifecycle=active)');
   console.log('  operator: /shops/' + SHOP_ID + '/operators/' + ownerUid);
-  console.log('  claims:   yugmaAdmin=true shopId=' + SHOP_ID + ' role=bhaiya');
+  console.log('  claims:   shopId=' + SHOP_ID + ' role=bhaiya (yugmaAdmin preserved if already held)');
 }
 
 main().catch((err: unknown) => {
