@@ -356,9 +356,7 @@ const SHOP_DOC_COPY_FIELDS = new Set([
   'shopId',
   'brandName',
   'brandNameDevanagari',
-  'ownerUid',
   'market',
-  'createdAt',
   'activeFromDay',
   'shopLifecycle',
   'shopLifecycleChangedAt',
@@ -372,11 +370,7 @@ function sanitizeShopDocument(
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) {
     if (!SHOP_DOC_COPY_FIELDS.has(k)) continue;
-    if (k === 'ownerUid' && typeof v === 'string' && !isSystemValue(v)) {
-      out[k] = '';
-    } else {
-      out[k] = v;
-    }
+    out[k] = v;
   }
   return out;
 }
@@ -414,7 +408,16 @@ async function writeShopDocument(
   destBasePath: string,
   data: Record<string, unknown>,
 ): Promise<{ seeded: number; skipped: number }> {
-  await destDb.doc(destBasePath).set(data, { merge: true });
+  const destRef = destDb.doc(destBasePath);
+  const destSnap = await destRef.get();
+  const payload = destSnap.exists
+    ? data
+    : {
+        ownerUid: '',
+        createdAt: FieldValue.serverTimestamp(),
+        ...data,
+      };
+  await destRef.set(payload, { merge: true });
   console.log('[shop] seeded=1 skipped=0');
   return { seeded: 1, skipped: 0 };
 }
