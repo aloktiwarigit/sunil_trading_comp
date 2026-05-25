@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout PR head
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           # Explicitly check out the PR head commit (not the synthetic merge ref
           # that pull_request events produce by default). Without this,
