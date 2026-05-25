@@ -1,4 +1,4 @@
-﻿{
+{
     "name":  "yugma-dukaan-tools",
     "version":  "0.1.0",
     "private":  true,
@@ -6,10 +6,11 @@
     "main":  "dist/index.js",
     "scripts":  {
                     "build":  "tsc",
-                    "seed:synthetic":  "tsc \u0026\u0026 node dist/seed_synthetic_shop_0.js",
-                    "seed:flagship":  "tsc \u0026\u0026 node dist/seed_flagship.js",
-                    "seed-prod-catalog":  "tsc \u0026\u0026 node dist/seed_prod_catalog.js",
-                    "test:rules":  "tsc \u0026\u0026 jest --config jest.config.js",
+                    "seed:synthetic":  "tsc && node dist/seed_synthetic_shop_0.js",
+                    "seed:flagship":  "tsc && node dist/seed_flagship.js",
+                    "seed-prod-catalog":  "tsc && node dist/seed_prod_catalog.js",
+                    "provision:aarav-prod":  "tsc && node dist/provision_aarav_prod.js",
+                    "test:rules":  "tsc && jest --config jest.config.js",
                     "lint":  "eslint src --ext .ts"
                 },
     "dependencies":  {

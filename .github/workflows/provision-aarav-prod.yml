@@ -1,0 +1,74 @@
+# =============================================================================
+# provision-aarav-prod.yml — One-shot Admin SDK provisioning for the
+# aarav-living-furniture demo shop in yugma-dukaan-prod.
+#
+# provisionNewShop CF enforces App Check, which cannot be satisfied from a
+# service account. This workflow runs the equivalent Admin SDK writes directly.
+#
+# Trigger manually once, before running seed-prod-catalog.yml in commit mode.
+#
+# Confirmation gate: inputs.confirm must equal 'PROVISION-AARAV'.
+# =============================================================================
+
+name: Provision — Aarav Living Furniture (prod, one-shot)
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PROVISION-AARAV to confirm writing to yugma-dukaan-prod"
+        required: true
+        type: string
+
+concurrency:
+  group: provision-aarav-prod
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Provision aarav-living-furniture in yugma-dukaan-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+
+    steps:
+      - name: Validate confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "PROVISION-AARAV" ]; then
+            echo "::error::Confirmation input must be exactly 'PROVISION-AARAV'"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install tools deps
+        working-directory: tools
+        run: npm ci
+
+      - name: Write prod SA credentials
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_PRODUCTION_SA_KEY }}
+        run: |
+          if [ -z "$SA_JSON" ]; then
+            echo "::error::FIREBASE_PRODUCTION_SA_KEY secret is not set"
+            exit 1
+          fi
+          echo "$SA_JSON" > /tmp/sa-prod.json
+          echo "GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa-prod.json" >> $GITHUB_ENV
+
+      - name: Run provisioning script
+        working-directory: tools
+        run: npm run provision:aarav-prod
+
+      - name: Cleanup credentials
+        if: always()
+        run: rm -f /tmp/sa-prod.json
