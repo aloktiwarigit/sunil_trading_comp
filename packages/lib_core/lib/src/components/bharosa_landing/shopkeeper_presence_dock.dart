@@ -19,6 +19,9 @@ class ShopkeeperPresenceDock extends StatelessWidget {
   /// Called when the "Account" navigation target is tapped.
   final VoidCallback? onUdhaarTap;
 
+  /// Current selected target. Supported values: list, orders, account.
+  final String? activeDestination;
+
   /// Locale strings for status labels.
   final AppStrings strings;
 
@@ -33,6 +36,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
     this.onMyListTap,
     this.onOrdersTap,
     this.onUdhaarTap,
+    this.activeDestination,
   });
 
   @override
@@ -53,6 +57,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
           icon: Icons.list_alt_rounded,
           label: isEnglish ? 'List' : 'सूची',
           onTap: onMyListTap!,
+          active: activeDestination == 'list',
           theme: theme,
           fontFamily: bodyFont,
         ),
@@ -61,6 +66,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
           icon: Icons.receipt_long_rounded,
           label: isEnglish ? 'Orders' : 'ऑर्डर',
           onTap: onOrdersTap!,
+          active: activeDestination == 'orders',
           theme: theme,
           fontFamily: bodyFont,
         ),
@@ -69,6 +75,7 @@ class ShopkeeperPresenceDock extends StatelessWidget {
           icon: Icons.account_balance_wallet_outlined,
           label: isEnglish ? 'Account' : 'खाता',
           onTap: onUdhaarTap!,
+          active: activeDestination == 'account',
           theme: theme,
           fontFamily: bodyFont,
         ),
@@ -176,6 +183,7 @@ class _DockNavButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool active;
   final YugmaThemeExtension theme;
   final String fontFamily;
 
@@ -183,6 +191,7 @@ class _DockNavButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.active,
     required this.theme,
     required this.fontFamily,
   });
@@ -191,50 +200,58 @@ class _DockNavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = theme.isElderTier ? 58.0 : 52.0;
     final height = theme.isElderTier ? 48.0 : 44.0;
+    final foreground = active ? theme.shopPrimary : theme.shopTextSecondary;
+    final background = active
+        ? theme.shopPrimary.withValues(alpha: 0.12)
+        : theme.shopPrimary.withValues(alpha: 0.06);
 
     return Padding(
       padding: const EdgeInsets.only(left: YugmaSpacing.s1),
       child: Semantics(
         button: true,
         label: label,
-        child: Material(
-          color: theme.shopPrimary.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(8),
-          child: InkWell(
+        selected: active,
+        child: ExcludeSemantics(
+          child: Material(
+            color: background,
             borderRadius: BorderRadius.circular(8),
-            onTap: () {
-              HapticFeedback.lightImpact();
-              onTap();
-            },
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    color: theme.shopTextSecondary,
-                    size: theme.isElderTier ? 20 : 18,
-                  ),
-                  const SizedBox(height: 2),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        color: theme.shopTextSecondary,
-                        fontSize: theme.isElderTier ? 10 : 9,
-                        fontWeight: FontWeight.w700,
-                        height: YugmaLineHeights.tight,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                onTap();
+              },
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color: foreground,
+                      size: theme.isElderTier ? 20 : 18,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: fontFamily,
+                          color: foreground,
+                          fontSize: theme.isElderTier ? 10 : 9,
+                          fontWeight:
+                              active ? FontWeight.w800 : FontWeight.w700,
+                          height: YugmaLineHeights.tight,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
