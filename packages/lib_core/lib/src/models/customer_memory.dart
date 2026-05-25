@@ -8,7 +8,7 @@
 // security rules enforce operator-read + operator-write only. Cross-tenant
 // integrity test asserts the customer's own UID cannot read their memory doc.
 //
-// This is Sunil-bhaiya's relationship notebook — notes about family ties,
+// This is the shop team's relationship notebook — notes about family ties,
 // preferred occasions, price sensitivity. It is NOT a CRM profile; it is the
 // digital equivalent of the shopkeeper's memory. Domain terms apply.
 // =============================================================================

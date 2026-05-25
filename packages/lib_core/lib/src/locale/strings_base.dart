@@ -56,12 +56,12 @@ abstract class AppStrings {
   // =========================================================================
 
   /// First-launch splash + app-bar title on the Bharosa landing.
-  /// Example hi: `सुनील ट्रेडिंग कंपनी`
-  /// Example en: `Sunil Trading Company`
+  /// Example hi: `आरव लिविंग फर्नीचर`
+  /// Example en: `Aarav Living Furniture`
   String get shopDisplayName;
 
   /// Label under the greeting voice-note player on the landing screen.
-  /// Example hi: `सुनील भैया का स्वागत संदेश`
+  /// Example hi: `दुकान का स्वागत संदेश`
   String get greetingVoiceNoteLabel;
 
   // =========================================================================
@@ -77,7 +77,7 @@ abstract class AppStrings {
   String get greetingCardTitle;
 
   /// Greeting voice note sublabel with owner name and duration.
-  /// Example hi: `सुनील भैय��� का स्वागत संदेश · 23 सेकंड`
+  /// Example hi: `दुकान का स्वागत संदेश · 23 सेकंड`
   String greetingVoiceNoteSublabel(String ownerName, int seconds);
 
   /// Mute toggle tooltip — turn sound on.
@@ -87,7 +87,7 @@ abstract class AppStrings {
   String get muteToggleMute;
 
   /// Shortlist preview section headline.
-  /// Example hi: `���ुनील भैया की पसंद · आज के लिए`
+  /// Example hi: `रूम सेट और पैकेज`
   String shortlistPreviewHeadline(String ownerName);
 
   /// Badge on the first shortlist tile.
@@ -103,7 +103,7 @@ abstract class AppStrings {
   // §1c — Browse widgets (Wave 0 mapping — B1.4, B1.5)
   // =========================================================================
 
-  /// "Sunil-bhaiya's pick" badge on curated shortlist cards.
+  /// "Designer pick" badge on curated shortlist cards.
   String get skuTopPickBadge;
 
   /// Negotiable indicator label.
@@ -165,7 +165,7 @@ abstract class AppStrings {
   /// SKU detail screen — "Add to my list" CTA.
   String get skuAddToList;
 
-  /// SKU detail screen — "Talk to Sunil-bhaiya about this" CTA.
+  /// SKU detail screen — "Talk to shop about this" CTA.
   String get skuTalkToBhaiya;
 
   /// Golden Hour photo "show real form" toggle.
@@ -175,7 +175,7 @@ abstract class AppStrings {
   // §4 — Chat (UX Spec §5.5 #9–10)
   // =========================================================================
 
-  /// Title of the Sunil-bhaiya Ka Kamra chat thread.
+  /// Title of the shop chat thread.
   String get chatThreadTitle;
 
   /// Chat input placeholder.
@@ -186,7 +186,7 @@ abstract class AppStrings {
   // =========================================================================
 
   /// Chat thread title with order suffix.
-  /// Example hi: `सुनील भैया का कमरा — आपका ऑर्डर #abc123`
+  /// Example hi: `दुकान से बातचीत — आपका ऑर्डर #abc123`
   String chatThreadTitleWithOrder(String suffix);
 
   /// "My list" title for the draft list screen.
@@ -238,7 +238,7 @@ abstract class AppStrings {
   // §4d — C3.3 Negotiation flow (Sprint 7)
   // =========================================================================
 
-  /// Price proposal bubble label — "Bhaiya's offer for {skuName}".
+  /// Price proposal bubble label — "Shop's offer for {skuName}".
   String proposalBubbleLabel(String skuName);
 
   /// Proposed price line — "₹{amount}".
@@ -251,22 +251,21 @@ abstract class AppStrings {
   String get proposalAcceptedBadge;
 
   /// System message when customer accepts a proposal.
-  /// Example hi: `₹{amount} पर {skuName} पक्का ह���आ`
+  /// Example hi: `₹{amount} पर {skuName} पक्का हुआ`
   String proposalAcceptedSystemMessage(int amount, String skuName);
 
   /// Original price strikethrough label on proposal bubble.
   String get proposalOriginalPriceLabel;
 
   // =========================================================================
-  // §5 — Commit + OTP + payment (UX Spec §5.5 #11–14)
+  // §5 — Commit + contact phone + payment (UX Spec §5.5 #11–14)
   // =========================================================================
 
   /// "Confirm the order" commit button — "pakka" is stronger than confirm.
   String get commitButtonPakka;
 
-  /// OTP framing — reframes OTP as shopkeeper-need, not app-distrust.
-  /// Critical R12 mitigation copy.
-  String get otpPromptBhaiyaNeedsIt;
+  /// Contact-phone framing — asks for a callback number as a shopkeeper need.
+  String get contactPhonePromptBhaiyaNeedsIt;
 
   /// Phone number input field label (C3.4 OTP flow).
   String get phoneInputLabel;
@@ -379,14 +378,14 @@ abstract class AppStrings {
   String get udhaarProposal;
 
   /// Udhaar balance display with parameter.
-  /// Example hi: `सुनील भैया में बाकी: ₹{amount}` → `सुनील भैया में बाकी: ₹13,000`
+  /// Example hi: `दुकान में बाकी: ₹{amount}` -> `दुकान में बाकी: ₹13,000`
   String udhaarBalance(int amount);
 
-  /// Delivery confirmation — Sunil-bhaiya has delivered the order.
+  /// Delivery confirmation — the shop has delivered the order.
   String get deliveryConfirmed;
 
   /// Udhaar reminder push notification body with parameter.
-  /// Example hi: `आपका खाता: सुनील भैया में ₹{amount} बाकी`
+  /// Example hi: `आपका खाता: दुकान में ₹{amount} बाकी`
   String udhaarReminderPush(int amount);
 
   // =========================================================================
@@ -470,7 +469,7 @@ abstract class AppStrings {
   // =========================================================================
 
   /// Shop deactivation banner (deactivating state) with retention days.
-  /// Example hi: `सुनील भैया की दुकान बंद हो रही है — ... आपका डेटा {days} दिन तक सुरक्षित है`
+  /// Example hi: `यह दुकान बंद हो रही है — ... आपका डेटा {days} दिन तक सुरक्षित है`
   String shopDeactivatingBanner(int retentionDays);
 
   /// Shop deactivation banner (purge_scheduled state) with days-to-purge.
@@ -558,6 +557,10 @@ abstract class AppStrings {
 
   /// Permission-revoked banner (operator doc deleted while signed in).
   String get opsPermissionRevoked;
+
+  /// Boot-time auth failure — network error or Firebase exception during
+  /// sign-in. Shown on both the boot splash and the sign-in screen.
+  String get opsBootAuthError;
 
   // =========================================================================
   // §18 — S4.3 Inventory SKU creation (Sprint 4)

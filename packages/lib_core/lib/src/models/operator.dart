@@ -25,7 +25,7 @@ part 'operator.g.dart';
 /// An operator's role in the shop family. Per SAD §5 canonical naming.
 ///
 /// Domain-grounded vocabulary (NOT generic "admin / manager / user"):
-///   - `bhaiya`: Sunil-bhaiya himself — the primary shopkeeper, owner of
+///   - `bhaiya`: primary shopkeeper/owner of
 ///     customer relationships, voice-note author, curation decider,
 ///     udhaar approver.
 ///   - `beta`: the son / nephew / digital-native younger family member

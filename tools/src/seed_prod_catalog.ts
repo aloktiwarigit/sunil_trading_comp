@@ -44,7 +44,7 @@
 //   GOOGLE_APPLICATION_CREDENTIALS_SRC=/tmp/sa-dev.json \
 //   GOOGLE_APPLICATION_CREDENTIALS_DEST=/tmp/sa-prod.json \
 //   npm run seed-prod-catalog -- \
-//     --src-env dev --dest-env prod --shop-id sunil-trading-company
+//     --src-env dev --dest-env prod --shop-id aarav-living-furniture
 //
 // Usage (commit — only via .github/workflows/seed-prod-catalog.yml):
 //   ... npm run seed-prod-catalog -- ... --commit

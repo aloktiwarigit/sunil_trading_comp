@@ -3,7 +3,7 @@
 // SAD ADR-005).
 //
 // Abstracts the customer↔shopkeeper conversation surface so the v1 default
-// (Firestore real-time chat, the "Sunil-bhaiya Ka Kamra" thread) can be
+// (Firestore real-time chat, the customer-shop thread) can be
 // swapped for a WhatsApp `wa.me` fallback without rewriting Project state
 // or chat screen code.
 //

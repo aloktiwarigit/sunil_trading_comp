@@ -399,7 +399,7 @@ class AuthProviderFirebase implements AuthProvider {
 
   // India-primary pattern: +91 followed by a 10-digit mobile starting with
   // 6/7/8/9 (India's mobile number block per TRAI numbering plan). This is
-  // the v1 target market — Sunil Trading Company is in Ayodhya and every
+  // the v1 target market — local furniture shops often serve one city and every
   // expected customer has an Indian phone number.
   static final RegExp _indiaMobilePattern = RegExp(r'^\+91[6-9]\d{9}$');
 

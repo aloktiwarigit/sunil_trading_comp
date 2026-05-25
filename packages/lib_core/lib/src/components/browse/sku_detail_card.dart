@@ -1,13 +1,13 @@
 // =============================================================================
-// SkuDetailCard — Godrej Interio-inspired product detail page.
+// SkuDetailCard — premium furniture product detail page.
 //
 // Layout:
 //   1. Image gallery with page dots (swipe between photos)
 //   2. Price section: current selling price
 //   3. Product name + description
-//   4. Specs table (dimensions, material, warranty)
-//   5. Delivery & trust signals
-//   6. Action buttons: "Add to List" + "Talk to Bhaiya"
+//   4. Specs table (dimensions, material, finish, warranty)
+//   5. Delivery, customization, and shop support signals
+//   6. Action buttons: "Add to List" + "Talk to shop"
 //
 // All strings from AppStrings. All colors via context.yugmaTheme.
 // =============================================================================
@@ -50,6 +50,16 @@ class SkuDetailCard extends StatefulWidget {
 
 class _SkuDetailCardState extends State<SkuDetailCard> {
   int _currentImageIndex = 0;
+
+  bool get _isEnglish => widget.strings.localeCode == 'en';
+
+  String _localized(String hi, String en) => _isEnglish ? en : hi;
+
+  String _displayName(InventorySku sku) =>
+      _isEnglish ? sku.name : sku.nameDevanagari;
+
+  String _secondaryName(InventorySku sku) =>
+      _isEnglish ? sku.nameDevanagari : sku.name;
 
   List<String> get _imageUrls {
     final urls = <String>[];
@@ -325,9 +335,11 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
         children: [
           // Devanagari name
           Text(
-            sku.nameDevanagari,
+            _displayName(sku),
             style: TextStyle(
-              fontFamily: theme.fontFamilyDevanagariDisplay,
+              fontFamily: _isEnglish
+                  ? theme.fontFamilyEnglishDisplay
+                  : theme.fontFamilyDevanagariDisplay,
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: theme.shopTextPrimary,
@@ -337,9 +349,11 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
           const SizedBox(height: 4),
           // English name
           Text(
-            sku.name,
+            _secondaryName(sku),
             style: TextStyle(
-              fontFamily: theme.fontFamilyEnglishBody,
+              fontFamily: _isEnglish
+                  ? theme.fontFamilyDevanagariBody
+                  : theme.fontFamilyEnglishBody,
               fontSize: 14,
               color: theme.shopTextSecondary,
             ),
@@ -349,7 +363,9 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
             Text(
               sku.description,
               style: TextStyle(
-                fontFamily: theme.fontFamilyDevanagariBody,
+                fontFamily: _isEnglish
+                    ? theme.fontFamilyEnglishBody
+                    : theme.fontFamilyDevanagariBody,
                 fontSize: 14,
                 color: theme.shopTextSecondary,
                 height: YugmaLineHeights.normal,
@@ -393,7 +409,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  // 4. SPECS TABLE — clean rows like Godrej Interio
+  // 4. SPECS TABLE — clean showroom-style rows
   // ═══════════════════════════════════════════════════════════════════
   Widget _buildSpecsTable(YugmaThemeExtension theme, InventorySku sku) {
     return Padding(
@@ -403,10 +419,11 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
         children: [
           // Section header
           Text(
-            // "विवरण" = Specifications
-            '\u0935\u093F\u0935\u0930\u0923',
+            _localized('विवरण', 'Details'),
             style: TextStyle(
-              fontFamily: theme.fontFamilyDevanagariDisplay,
+              fontFamily: _isEnglish
+                  ? theme.fontFamilyEnglishDisplay
+                  : theme.fontFamilyDevanagariDisplay,
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: theme.shopTextPrimary,
@@ -415,33 +432,44 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
           const SizedBox(height: YugmaSpacing.s3),
           // Specs rows
           _SpecRow(
-            label: '\u0938\u093E\u0907\u091C\u093C',
+            label: _localized('साइज़', 'Dimensions'),
             value:
                 '${sku.dimensions.heightCm} \u00D7 ${sku.dimensions.widthCm} \u00D7 ${sku.dimensions.depthCm} cm',
             theme: theme,
           ),
           _SpecRow(
-            label: '\u0938\u093E\u092E\u0917\u094D\u0930\u0940',
+            label: _localized('सामग्री', 'Material'),
             value: _materialLabel(sku.material),
             theme: theme,
           ),
           _SpecRow(
-            label: '\u0915\u0948\u091F\u0947\u0917\u0930\u0940',
+            label: _localized('कैटेगरी', 'Category'),
             value: _categoryLabel(sku.category),
             theme: theme,
           ),
           _SpecRow(
-            label: '\u0938\u094D\u091F\u0949\u0915',
+            label: _localized('फिनिश', 'Finish'),
+            value: _finishLabel(sku),
+            theme: theme,
+          ),
+          _SpecRow(
+            label: _localized('वारंटी', 'Warranty'),
+            value: _localized('दुकान की सर्विस सपोर्ट के साथ',
+                'With local shop service support'),
+            theme: theme,
+          ),
+          _SpecRow(
+            label: _localized('स्टॉक', 'Stock'),
             value: sku.inStock
-                ? '\u0939\u093E\u0901, \u0909\u092A\u0932\u092C\u094D\u0927'
-                : '\u0909\u092A\u0932\u092C\u094D\u0927 \u0928\u0939\u0940\u0902',
+                ? _localized('हाँ, उपलब्ध', 'Available')
+                : _localized('उपलब्ध नहीं', 'Not available'),
             theme: theme,
             valueColor:
                 sku.inStock ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
           ),
           if (sku.stockCount != null)
             _SpecRow(
-              label: '\u0938\u0902\u0916\u094D\u092F\u093E',
+              label: _localized('संख्या', 'Quantity'),
               value: '${sku.stockCount}',
               theme: theme,
             ),
@@ -460,21 +488,19 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
         children: [
           _TrustItem(
             icon: Icons.local_shipping_outlined,
-            label:
-                '\u0918\u0930 \u092A\u0930 \u0921\u093F\u0932\u0940\u0935\u0930\u0940',
+            label: _localized('घर पर डिलीवरी', 'Home delivery'),
             theme: theme,
           ),
           const SizedBox(width: YugmaSpacing.s6),
           _TrustItem(
-            icon: Icons.chat_bubble_outline_rounded,
-            label: widget.strings.skuTalkToBhaiya,
+            icon: Icons.design_services_outlined,
+            label: _localized('कस्टम साइज़ पूछें', 'Ask for custom size'),
             theme: theme,
           ),
           const SizedBox(width: YugmaSpacing.s6),
           _TrustItem(
             icon: Icons.storefront_rounded,
-            label:
-                '\u0926\u0941\u0915\u093E\u0928 \u0938\u0947 \u091C\u093E\u0928\u0915\u093E\u0930\u0940',
+            label: _localized('दुकान से जानकारी', 'Shop support'),
             theme: theme,
           ),
         ],
@@ -507,7 +533,7 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
         top: false,
         child: Row(
           children: [
-            // "Talk to Bhaiya" — secondary
+            // "Talk to shop" — secondary
             Expanded(
               child: SizedBox(
                 height: 48,
@@ -522,7 +548,9 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
                   label: Text(
                     widget.strings.skuTalkToBhaiya,
                     style: TextStyle(
-                      fontFamily: theme.fontFamilyDevanagariBody,
+                      fontFamily: _isEnglish
+                          ? theme.fontFamilyEnglishBody
+                          : theme.fontFamilyDevanagariBody,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -553,7 +581,9 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
                   label: Text(
                     widget.strings.skuAddToList,
                     style: TextStyle(
-                      fontFamily: theme.fontFamilyDevanagariBody,
+                      fontFamily: _isEnglish
+                          ? theme.fontFamilyEnglishBody
+                          : theme.fontFamilyDevanagariBody,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -575,25 +605,37 @@ class _SkuDetailCardState extends State<SkuDetailCard> {
     );
   }
 
-  static String _materialLabel(SkuMaterial material) => switch (material) {
-        SkuMaterial.steel => '\u0938\u094D\u091F\u0940\u0932 (Steel)',
-        SkuMaterial.woodSheesham => '\u0936\u0940\u0936\u092E (Sheesham)',
-        SkuMaterial.woodTeak => '\u0938\u093E\u0917\u094C\u0928 (Teak)',
-        SkuMaterial.plyLaminate =>
-          '\u092A\u094D\u0932\u093E\u0908/\u0932\u0948\u092E\u093F\u0928\u0947\u091F',
+  String _materialLabel(SkuMaterial material) => switch (material) {
+        SkuMaterial.steel => _localized('स्टील', 'Steel'),
+        SkuMaterial.woodSheesham => _localized('शीशम', 'Sheesham'),
+        SkuMaterial.woodTeak => _localized('सागौन', 'Teak'),
+        SkuMaterial.plyLaminate => _localized('प्लाई/लैमिनेट', 'Ply/Laminate'),
       };
 
-  static String _categoryLabel(SkuCategory category) => switch (category) {
+  String _categoryLabel(SkuCategory category) => switch (category) {
         SkuCategory.steelAlmirah =>
-          '\u0938\u094D\u091F\u0940\u0932 \u0905\u0932\u092E\u093E\u0930\u0940',
+          _localized('स्टील अलमारी', 'Steel wardrobe'),
         SkuCategory.woodenWardrobe =>
-          '\u0932\u0915\u0921\u093C\u0940 \u0935\u093E\u0930\u094D\u0921\u0930\u094B\u092C',
-        SkuCategory.modular =>
-          '\u092E\u0949\u0921\u094D\u092F\u0941\u0932\u0930',
-        SkuCategory.dressing =>
-          '\u0921\u094D\u0930\u0947\u0938\u093F\u0902\u0917 \u091F\u0947\u092C\u0932',
-        SkuCategory.sideCabinet =>
-          '\u0938\u093E\u0907\u0921 \u0915\u0948\u092C\u093F\u0928\u0947\u091F',
+          _localized('लकड़ी का वॉर्डरोब', 'Wooden wardrobe'),
+        SkuCategory.modular => _localized('मॉड्यूलर', 'Modular'),
+        SkuCategory.dressing => _localized('ड्रेसिंग टेबल', 'Dressing table'),
+        SkuCategory.sideCabinet => _localized('साइड कैबिनेट', 'Side cabinet'),
+        SkuCategory.bed => _localized('बेड', 'Bed'),
+        SkuCategory.sofa => _localized('सोफा', 'Sofa'),
+        SkuCategory.storage => _localized('स्टोरेज', 'Storage'),
+        SkuCategory.shoeRack => _localized('जूता रैक', 'Shoe rack'),
+        SkuCategory.roomSet => _localized('रूम सेट', 'Room set'),
+      };
+
+  String _finishLabel(InventorySku sku) => switch (sku.material) {
+        SkuMaterial.steel =>
+          _localized('पाउडर-कोटेड मैट फिनिश', 'Powder-coated matte finish'),
+        SkuMaterial.woodSheesham =>
+          _localized('वार्म वुड पॉलिश', 'Warm wood polish'),
+        SkuMaterial.woodTeak =>
+          _localized('प्रीमियम टीक पॉलिश', 'Premium teak polish'),
+        SkuMaterial.plyLaminate => _localized(
+            'स्क्रैच-रेजिस्टेंट लैमिनेट', 'Scratch-resistant laminate'),
       };
 }
 

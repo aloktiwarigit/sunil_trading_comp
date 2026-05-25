@@ -21,18 +21,42 @@ import 'package:lib_core/src/components/bharosa_landing/shopkeeper_face_frame.da
 import 'package:lib_core/src/components/bharosa_landing/shopkeeper_presence_dock.dart';
 import 'package:lib_core/src/locale/strings_en.dart';
 import 'package:lib_core/src/locale/strings_hi.dart';
+import 'package:lib_core/src/models/inventory_sku.dart';
 import 'package:lib_core/src/theme/shop_theme_tokens.dart';
 import 'package:lib_core/src/theme/yugma_theme_extension.dart';
 
 /// Wraps [child] in a MaterialApp with a registered YugmaThemeExtension.
 Widget _wrap(Widget child, {bool isElderTier = false}) {
-  final tokens = ShopThemeTokens.sunilTradingCompanyDefault();
+  final tokens = ShopThemeTokens.demoShopDefault();
   final ext = YugmaThemeExtension.fromTokens(tokens, isElderTier: isElderTier);
   return MaterialApp(
     theme: ThemeData(
       extensions: [ext],
     ),
     home: child,
+  );
+}
+
+InventorySku _landingSku({
+  String skuId = 'sku-1',
+  String name = 'Heritage Wedding Bedroom Set With Storage',
+  String nameDevanagari = 'Heritage Wedding Bedroom Set With Storage',
+}) {
+  return InventorySku(
+    skuId: skuId,
+    shopId: 'aarav-living-furniture',
+    name: name,
+    nameDevanagari: nameDevanagari,
+    category: SkuCategory.roomSet,
+    material: SkuMaterial.woodSheesham,
+    dimensions: const SkuDimensions(
+      heightCm: 210,
+      widthCm: 300,
+      depthCm: 60,
+    ),
+    basePrice: 145000,
+    negotiableDownTo: 132000,
+    createdAt: DateTime(2026, 5, 1),
   );
 }
 
@@ -49,27 +73,27 @@ void main() {
             child: ShopkeeperFaceFrame(
               size: 100,
               faceUrl: '',
-              ownerName: 'सुनील भैया',
+              ownerName: 'आरव लिविंग टीम',
             ),
           ),
         ),
       ));
 
       // Should show first 2 chars of owner name as fallback
-      expect(find.text('सु'), findsOneWidget);
+      expect(find.text('आर'), findsOneWidget);
     });
 
     testWidgets('renders Devanagari initial when faceUrl is null (uses theme)',
         (t) async {
-      // sunilTradingCompanyDefault has empty shopkeeperFaceUrl
+      // demoFurnitureDefault has empty shopkeeperFaceUrl
       await t.pumpWidget(_wrap(
         const Scaffold(
           body: Center(child: ShopkeeperFaceFrame(size: 100)),
         ),
       ));
 
-      // Theme ownerName is "सुनील भैया" → fallback "सु"
-      expect(find.text('सु'), findsOneWidget);
+      // Theme ownerName is "आरव लिविंग टीम" → fallback "आर"
+      expect(find.text('आर'), findsOneWidget);
     });
 
     testWidgets('attempts to load Image.network when faceUrl is non-empty',
@@ -80,7 +104,7 @@ void main() {
             child: ShopkeeperFaceFrame(
               size: 100,
               faceUrl: 'https://example.com/face.jpg',
-              ownerName: 'सुनील भैया',
+              ownerName: 'आरव लिविंग टीम',
             ),
           ),
         ),
@@ -103,7 +127,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: true,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: false,
@@ -111,7 +134,7 @@ void main() {
       ));
 
       // Greeting card title should NOT be present
-      expect(find.text('नमस्ते जी, स्वागत है'), findsNothing);
+      expect(find.text(const AppStringsHi().greetingCardTitle), findsNothing);
     });
 
     testWidgets('shows greeting card when hasGreetingVoiceNote=true',
@@ -121,7 +144,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: true,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: true,
@@ -129,7 +151,7 @@ void main() {
         ),
       ));
 
-      expect(find.text('नमस्ते जी, स्वागत है'), findsOneWidget);
+      expect(find.text(const AppStringsHi().greetingCardTitle), findsOneWidget);
 
       // Drain the 800ms auto-play timer to avoid pending-timer assertion
       await t.pump(const Duration(milliseconds: 900));
@@ -147,7 +169,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           currentLocaleCode: 'hi',
@@ -164,7 +185,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsEn(),
           currentLocaleCode: 'en',
@@ -187,7 +207,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [
             CuratedShortlistPreview(
               occasionTag: 'shaadi',
@@ -216,7 +235,6 @@ void main() {
             onShortlistTap: (_) {},
             onGreetingPlay: () {},
             autoPlayGreeting: false,
-            onPresenceVoiceNote: () {},
             previewShortlists: const [
               CuratedShortlistPreview(
                 occasionTag: 'shaadi',
@@ -251,33 +269,56 @@ void main() {
   // ===========================================================================
 
   group('ShopkeeperPresenceDock', () {
-    testWidgets('renders owner name and available status', (t) async {
+    testWidgets('renders brand name and available status', (t) async {
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
+      const strings = AppStringsHi();
+
       await t.pumpWidget(_wrap(
         Scaffold(
           body: ShopkeeperPresenceDock(
-            onVoiceNote: () {},
-            strings: const AppStringsHi(),
+            strings: strings,
           ),
         ),
       ));
 
-      // Owner name from theme tokens
-      expect(find.text('सुनील भैया'), findsAtLeast(1));
+      // Brand name from theme tokens
+      expect(find.text(defaults.brandName), findsAtLeast(1));
       // Presence status
-      expect(find.text('● दुकान पर हैं'), findsOneWidget);
+      expect(find.text(strings.presenceStatusAvailable), findsOneWidget);
     });
 
     testWidgets('renders English status with AppStringsEn', (t) async {
+      const strings = AppStringsEn();
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
+
       await t.pumpWidget(_wrap(
         Scaffold(
           body: ShopkeeperPresenceDock(
-            onVoiceNote: () {},
-            strings: const AppStringsEn(),
+            strings: strings,
           ),
         ),
       ));
 
-      expect(find.text('● At the shop'), findsOneWidget);
+      expect(find.text(defaults.brandNameEnglish), findsAtLeast(1));
+      expect(find.text(strings.presenceStatusAvailable), findsOneWidget);
+    });
+
+    testWidgets('renders labeled nav targets without audio action', (t) async {
+      await t.pumpWidget(_wrap(
+        Scaffold(
+          body: ShopkeeperPresenceDock(
+            strings: const AppStringsEn(),
+            onMyListTap: () {},
+            onOrdersTap: () {},
+            onUdhaarTap: () {},
+          ),
+        ),
+      ));
+
+      expect(find.text('List'), findsOneWidget);
+      expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('Account'), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
     });
   });
 
@@ -293,7 +334,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () => playCalled = true,
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: true,
@@ -311,6 +351,58 @@ void main() {
   // 7. BharosaLanding — hero renders theme identity
   // ===========================================================================
 
+  group('BharosaLanding product rail', () {
+    testWidgets('does not overflow Hindi product cards on Moto G viewport',
+        (t) async {
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 2.5;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+
+      await t.pumpWidget(_wrap(
+        BharosaLanding(
+          onShortlistTap: (_) {},
+          onGreetingPlay: () {},
+          autoPlayGreeting: false,
+          previewShortlists: const [],
+          strings: const AppStringsHi(),
+          featuredProducts: [
+            _landingSku(
+              nameDevanagari: 'हेरिटेज वेडिंग बेडरूम सेट',
+            ),
+          ],
+        ),
+      ));
+      await t.pump();
+
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('uses English brand and lower labels in English mode',
+        (t) async {
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
+
+      await t.pumpWidget(_wrap(
+        BharosaLanding(
+          onShortlistTap: (_) {},
+          onGreetingPlay: () {},
+          autoPlayGreeting: false,
+          previewShortlists: const [],
+          strings: const AppStringsEn(),
+          currentLocaleCode: 'en',
+          featuredProducts: [_landingSku()],
+        ),
+      ));
+      await t.pump();
+
+      expect(find.text(defaults.brandNameEnglish), findsAtLeast(1));
+      expect(find.text(defaults.brandName), findsNothing);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Home delivery'), findsAtLeast(1));
+      expect(find.text(defaults.taglineEnglish), findsOneWidget);
+    });
+  });
+
   group('BharosaLanding hero', () {
     testWidgets('renders brand name and market area from theme', (t) async {
       await t.pumpWidget(_wrap(
@@ -318,17 +410,17 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
         ),
       ));
 
-      // ownerName from theme
-      expect(find.text('सुनील भैया'), findsAtLeast(1));
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
+      // brandName from theme
+      expect(find.text(defaults.brandName), findsAtLeast(1));
       // brandName · marketArea, city
       expect(
-        find.textContaining('सुनील ट्रेडिंग कंपनी'),
+        find.textContaining('आरव लिविंग फर्नीचर'),
         findsAtLeast(1),
       );
     });
@@ -352,27 +444,30 @@ void main() {
     });
 
     test('greetingCardTitle Hindi', () {
-      expect(hi.greetingCardTitle, equals('नमस्ते जी, स्वागत है'));
+      expect(
+        hi.greetingCardTitle,
+        equals('नमस्ते, आरव लिविंग में स्वागत है'),
+      );
     });
 
     test('greetingVoiceNoteSublabel Hindi', () {
       expect(
-        hi.greetingVoiceNoteSublabel('सुनील भैया', 23),
-        equals('सुनील भैया का स्वागत संदेश · 23 सेकंड'),
+        hi.greetingVoiceNoteSublabel('आरव लिविंग टीम', 23),
+        equals('आरव लिविंग टीम का स्वागत संदेश · 23 सेकंड'),
       );
     });
 
     test('greetingVoiceNoteSublabel English', () {
       expect(
-        en.greetingVoiceNoteSublabel('Sunil-bhaiya', 23),
-        equals("Sunil-bhaiya's welcome message · 23 sec"),
+        en.greetingVoiceNoteSublabel('Aarav Living team', 23),
+        equals('Aarav Living team welcome - 23 sec'),
       );
     });
 
     test('shortlistPreviewHeadline Hindi parameterized', () {
       expect(
-        hi.shortlistPreviewHeadline('सुनील भैया'),
-        equals('सुनील भैया की पसंद · आज के लिए'),
+        hi.shortlistPreviewHeadline('आरव लिविंग टीम'),
+        equals('रूम सेट और पैकेज'),
       );
     });
 
@@ -381,7 +476,7 @@ void main() {
     });
 
     test('presenceStatusAvailable English', () {
-      expect(en.presenceStatusAvailable, equals('● At the shop'));
+      expect(en.presenceStatusAvailable, equals('Showroom team available'));
     });
   });
 }

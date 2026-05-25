@@ -1,5 +1,5 @@
 // =============================================================================
-// shopkeeper_app/main.dart — entrypoint for Sunil-bhaiya's ops app.
+// shopkeeper_app/main.dart — entrypoint for the furniture shop ops app.
 //
 // Same bootstrap sequence as customer_app/main.dart, except:
 //   - shopId is resolved reactively from the operator's Firebase custom claim

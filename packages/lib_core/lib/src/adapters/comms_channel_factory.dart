@@ -23,7 +23,7 @@ import 'comms_channel_whatsapp.dart';
 class CommsChannelStrategy {
   CommsChannelStrategy._();
 
-  /// Default — in-app Firestore real-time chat (the Sunil-bhaiya Ka Kamra
+  /// Default — in-app Firestore real-time chat (the customer-shop
   /// thread). Active from shop #1.
   static const String firestore = 'firestore';
 

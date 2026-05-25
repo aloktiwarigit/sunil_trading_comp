@@ -1,9 +1,9 @@
 // =============================================================================
-// ChatScreen — the full "Sunil-bhaiya Ka Kamra" chat screen.
+// ChatScreen — the full shop chat screen.
 //
 // Per P2.4:
 //   AC #4: Messages oldest-to-newest, paginated limit(20), infinite scroll
-//   AC #5: Thread title: "सुनील भैया का कमरा — आपका ऑर्डर #<suffix>"
+//   AC #5: Thread title includes the shop chat label and order suffix.
 //   AC #9: Balance-scale layout: customer left, shopkeeper right, brass center
 //
 // This is a presentation-only widget. Message data and send logic are
@@ -68,7 +68,7 @@ class ChatScreen extends StatefulWidget {
     this.isActiveVoiceNotePlaying = false,
   });
 
-  /// Thread title — e.g., "सुनील भैया का कमरा — आपका ऑर्डर #A3F".
+  /// Thread title — e.g., shop chat label plus order suffix.
   final String threadTitle;
 
   /// Locale-resolved strings.

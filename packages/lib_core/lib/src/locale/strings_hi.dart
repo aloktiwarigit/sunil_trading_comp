@@ -43,10 +43,10 @@ class AppStringsHi extends AppStrings {
   // ---- §1 Landing + greeting ----
 
   @override
-  String get shopDisplayName => 'सुनील ट्रेडिंग कंपनी';
+  String get shopDisplayName => 'आरव लिविंग फर्नीचर';
 
   @override
-  String get greetingVoiceNoteLabel => 'सुनील भैया का स्वागत संदेश';
+  String get greetingVoiceNoteLabel => 'दुकान का स्वागत संदेश';
 
   // ---- §1b Bharosa landing ----
 
@@ -55,7 +55,7 @@ class AppStringsHi extends AppStrings {
       '$years साल · $establishedYear से';
 
   @override
-  String get greetingCardTitle => 'नमस्ते जी, स्वागत है';
+  String get greetingCardTitle => 'नमस्ते, आरव लिविंग में स्वागत है';
 
   @override
   String greetingVoiceNoteSublabel(String ownerName, int seconds) =>
@@ -68,8 +68,7 @@ class AppStringsHi extends AppStrings {
   String get muteToggleMute => 'चुप कीजिए';
 
   @override
-  String shortlistPreviewHeadline(String ownerName) =>
-      '$ownerName की पसंद · आज के लिए';
+  String shortlistPreviewHeadline(String ownerName) => 'रूम सेट और पैकेज';
 
   @override
   String get shortlistBadgeCurated => 'चुनी हुई';
@@ -83,7 +82,7 @@ class AppStringsHi extends AppStrings {
   // ---- §1c Browse widgets ----
 
   @override
-  String get skuTopPickBadge => 'सुनील भैया की पसंद';
+  String get skuTopPickBadge => 'डिज़ाइनर पसंद';
 
   @override
   String get skuNegotiableLabel => 'मोल भाव';
@@ -131,7 +130,7 @@ class AppStringsHi extends AppStrings {
   String get skuAddToList => 'इसे शॉर्टलिस्ट करें';
 
   @override
-  String get skuTalkToBhaiya => 'सुनील भैया से बात करें';
+  String get skuTalkToBhaiya => 'दुकान से बात करें';
 
   @override
   String get asliRoopToggle => 'असली रूप दिखाइए';
@@ -139,7 +138,7 @@ class AppStringsHi extends AppStrings {
   // ---- §4 Chat ----
 
   @override
-  String get chatThreadTitle => 'सुनील भैया का कमरा';
+  String get chatThreadTitle => 'दुकान से बातचीत';
 
   @override
   String get chatInputPlaceholder => 'यहाँ संदेश लिखिए...';
@@ -148,7 +147,7 @@ class AppStringsHi extends AppStrings {
 
   @override
   String chatThreadTitleWithOrder(String suffix) =>
-      'सुनील भैया का कमरा — आपका ऑर्डर #$suffix';
+      'दुकान से बातचीत — आपका ऑर्डर #$suffix';
 
   @override
   String get myListTitle => 'मेरी सूची';
@@ -160,7 +159,7 @@ class AppStringsHi extends AppStrings {
   String get chatSenderYou => 'आप';
 
   @override
-  String get chatSenderBhaiya => 'सुनील भैया';
+  String get chatSenderBhaiya => 'दुकान टीम';
 
   @override
   String get chatSendButton => 'भेजिए';
@@ -195,8 +194,7 @@ class AppStringsHi extends AppStrings {
   // ---- §4d C3.3 Negotiation flow ----
 
   @override
-  String proposalBubbleLabel(String skuName) =>
-      'सुनील भैया की पेशकश — $skuName';
+  String proposalBubbleLabel(String skuName) => 'दुकान की पेशकश — $skuName';
 
   @override
   String proposalPriceLine(int amount) => '₹${formatInr(amount)}';
@@ -214,14 +212,14 @@ class AppStringsHi extends AppStrings {
   @override
   String get proposalOriginalPriceLabel => 'पहले का दाम';
 
-  // ---- §5 Commit + OTP + payment ----
+  // ---- §5 Commit + contact phone + payment ----
 
   @override
   String get commitButtonPakka => 'ऑर्डर पक्का कीजिए';
 
   @override
-  String get otpPromptBhaiyaNeedsIt =>
-      'सुनील भैया डिलीवरी के लिए संपर्क करेंगे, आपका फ़ोन नंबर चाहिए';
+  String get contactPhonePromptBhaiyaNeedsIt =>
+      'दुकान की टीम डिलीवरी के लिए संपर्क करेगी, आपका फ़ोन नंबर चाहिए';
 
   @override
   String get phoneInputLabel => 'अपना फ़ोन नंबर दीजिए';
@@ -277,7 +275,7 @@ class AppStringsHi extends AppStrings {
   String get codOption => 'डिलीवरी पर नकद';
 
   @override
-  String get codConfirmNote => 'सुनील भैया डिलीवरी के समय पैसे लेंगे';
+  String get codConfirmNote => 'दुकान की टीम डिलीवरी के समय भुगतान लेगी';
 
   @override
   String get codConfirmButton => 'COD पक्का कीजिए';
@@ -302,7 +300,7 @@ class AppStringsHi extends AppStrings {
 
   @override
   String get awaitingVerificationMessage =>
-      'सुनील भैया बैंक चेक करेंगे — थोड़ा इंतज़ार कीजिए';
+      'दुकान की टीम बैंक ट्रांसफ़र देखेगी — थोड़ा इंतज़ार कीजिए';
 
   // ---- §5c S4.6 Active projects list ----
 
@@ -330,18 +328,17 @@ class AppStringsHi extends AppStrings {
   // ---- §6 Udhaar khaata ----
 
   @override
-  String get udhaarProposal => 'सुनील भैया ने उधार खाता प्रस्तावित किया है';
+  String get udhaarProposal => 'दुकान ने उधार खाता प्रस्तावित किया है';
 
   @override
-  String udhaarBalance(int amount) =>
-      'सुनील भैया में बाकी: ₹${formatInr(amount)}';
+  String udhaarBalance(int amount) => 'दुकान में बाकी: ₹${formatInr(amount)}';
 
   @override
-  String get deliveryConfirmed => 'सुनील भैया ने ऑर्डर डिलीवर कर दिया';
+  String get deliveryConfirmed => 'दुकान ने ऑर्डर डिलीवर कर दिया';
 
   @override
   String udhaarReminderPush(int amount) =>
-      'आपका खाता: सुनील भैया में ₹${formatInr(amount)} बाकी';
+      'आपका खाता: दुकान में ₹${formatInr(amount)} बाकी';
 
   // ---- §7 Empty states ----
 
@@ -354,7 +351,7 @@ class AppStringsHi extends AppStrings {
 
   @override
   String get emptyShortlistNotYetCurated =>
-      'अभी तक सुनील भैया ने इसमें कुछ नहीं चुना';
+      'अभी तक दुकान ने इसमें कुछ नहीं चुना';
 
   @override
   String get emptyDecisionCircle =>
@@ -387,7 +384,7 @@ class AppStringsHi extends AppStrings {
 
   @override
   String get awayBannerAtShaadi =>
-      'सुनील भैया आज शाम एक शादी में हैं, 6 बजे तक वापस';
+      'दुकान की टीम आज शाम डिलीवरी पर है, 6 बजे तक वापस';
 
   // ---- §10 Decision Circle persona toggle ----
 
@@ -421,7 +418,7 @@ class AppStringsHi extends AppStrings {
 
   @override
   String shopDeactivatingBanner(int retentionDays) =>
-      'सुनील भैया की दुकान बंद हो रही है — आपका पैसा वापस आ जाएगा, '
+      'यह दुकान बंद हो रही है — आपका पैसा वापस आ जाएगा, '
       'आपका डेटा $retentionDays दिन तक सुरक्षित है';
 
   @override
@@ -503,6 +500,9 @@ class AppStringsHi extends AppStrings {
   @override
   String get opsPermissionRevoked =>
       'अब आप authorized नहीं हैं। Yugma Labs से संपर्क कीजिए।';
+
+  @override
+  String get opsBootAuthError => 'लॉग इन नहीं हो सका — फिर कोशिश कीजिए';
 
   // ---- §18 S4.3 Inventory SKU creation ----
 
@@ -641,7 +641,7 @@ class AppStringsHi extends AppStrings {
   @override
   String get memoryRelationshipLabel => 'रिश्तेदारी';
   @override
-  String get memoryOccasionsLabel => 'कब खरीदते ��ैं';
+  String get memoryOccasionsLabel => 'कब खरीदते हैं';
   @override
   String get memoryPriceRangeLabel => 'बजट';
   @override

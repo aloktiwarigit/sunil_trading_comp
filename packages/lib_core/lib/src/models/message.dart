@@ -1,5 +1,5 @@
 // =============================================================================
-// Message — Freezed model for chat messages in the Sunil-bhaiya Ka Kamra
+// Message — Freezed model for chat messages in the shop chat thread.
 // thread at:
 //   /shops/{shopId}/chatThreads/{threadId}/messages/{messageId}
 //
@@ -53,7 +53,7 @@ enum MessageAuthorRole {
   @JsonValue('customer')
   customer,
 
-  /// Sunil-bhaiya himself — the primary shopkeeper, owner of all customer
+  /// Primary shopkeeper/owner of all customer relationships.
   /// relationships. Google Sign-In with role=shopkeeper.
   @JsonValue('bhaiya')
   bhaiya,
@@ -74,7 +74,7 @@ enum MessageAuthorRole {
   system,
 }
 
-/// Chat message in a Sunil-bhaiya Ka Kamra thread.
+/// Chat message in a shop chat thread.
 ///
 /// Immutable after create per SAD §6 rules. The `readByUids` array is the
 /// ONE field that can be updated after write, and only by the system (not

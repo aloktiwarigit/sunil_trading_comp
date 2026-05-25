@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # =============================================================================
 # generate_devanagari_subset.sh
 # -----------------------------------------------------------------------------
@@ -6,17 +6,17 @@
 # strings_hi.dart + strings_en.dart, keeping the bundled payload under the
 # PRD I6.9 AC #4 budget:
 #
-#   - Devanagari pair (Tiro Devanagari Hindi + Mukta):  ≤ 100 KB
-#   - English + mono (Fraunces + EB Garamond + DM Mono): ≤  60 KB
+#   - Devanagari pair (Tiro Devanagari Hindi + Mukta):  â‰¤ 100 KB
+#   - English + mono (Fraunces + EB Garamond + DM Mono): â‰¤  60 KB
 #
 # Per Brief Constraint 4 these 5 are the ONLY permitted fonts. Caveat,
 # Inter, Roboto, Noto Sans Devanagari are forbidden as bundled assets
 # (Noto is permitted ONLY as a runtime fallback when a glyph is missing
-# from the subsetted bundle — see PRD I6.9 AC edge case #1).
+# from the subsetted bundle â€” see PRD I6.9 AC edge case #1).
 #
 # Per the "free features only" memory rule, all 5 fonts are from Google
-# Fonts under Open Font License — zero cost, zero subscription. This
-# script uses fonttools (BSD license) + curl — both free.
+# Fonts under Open Font License â€” zero cost, zero subscription. This
+# script uses fonttools (BSD license) + curl â€” both free.
 #
 # -----------------------------------------------------------------------------
 # PREREQUISITES
@@ -24,7 +24,7 @@
 #
 #   pip install fonttools brotli zopfli
 #
-# (brotli + zopfli enable woff2 / woff output — smaller than raw TTF.)
+# (brotli + zopfli enable woff2 / woff output â€” smaller than raw TTF.)
 #
 # -----------------------------------------------------------------------------
 # USAGE
@@ -58,7 +58,7 @@
 # pipeline but has NOT been run in CI. Running it once produces the
 # subset font files which then get committed to `assets/fonts/subset/`.
 # That "initial subset build" is a follow-up Phase 1.4.1 task that
-# requires fonttools to be installed in the dev environment — see
+# requires fonttools to be installed in the dev environment â€” see
 # `docs/runbook/font-subset-build.md` for the one-time setup procedure.
 #
 # The Sprint 2 B1.1/B1.2 screens are the first consumers of these fonts.
@@ -113,11 +113,11 @@ echo "============================================================"
 # Note (2026-05-20): Mukta-Medium dropped (symmetric with Fraunces-Medium
 # drop in generate_latin_subset.sh) to bring the Devanagari pair under the
 # PRD I6.9 AC #4 100 KB budget. With all 3 Devanagari weights, the subset
-# bottomed out at ~175 KB regardless of feature trimming — Devanagari's
+# bottomed out at ~175 KB regardless of feature trimming â€” Devanagari's
 # complex conjunct GSUB tables dominate the byte count. Code that uses
 # FontWeight.w500 on Mukta falls back to faux-bold from Mukta-Regular.
 # Visual penalty for Devanagari faux-bold is noticeable but accepted for
-# the controlled Sunil pilot; revisit after pilot UX feedback.
+# the controlled demo pilot; revisit after pilot UX feedback.
 declare -A FONT_URLS=(
   ["TiroDevanagariHindi-Regular"]="https://github.com/google/fonts/raw/main/ofl/tirodevanagarihindi/TiroDevanagariHindi-Regular.ttf"
   ["Mukta-Regular"]="https://github.com/google/fonts/raw/main/ofl/mukta/Mukta-Regular.ttf"
@@ -138,34 +138,34 @@ declare -A FONT_URLS=(
 # step above picks up every glyph actually used in current strings_hi.dart.
 #
 # IMPORTANT: glyphs in hardcoded strings OUTSIDE strings_hi.dart must be in
-# this buffer explicitly — the auto-extract step won't catch them. Known
+# this buffer explicitly â€” the auto-extract step won't catch them. Known
 # hardcoded sources verified 2026-05-21:
 #   - apps/customer_app/lib/features/auth/dpdp_consent_sheet.dart (DPDP notice)
-#     uses ञ (U+091E) in "विज्ञापन"
-#   - apps/marketing_site/src/pages/index.astro uses ृ (U+0943) in "पंजीकृत"
+#     uses à¤ž (U+091E) in "à¤µà¤¿à¤œà¥à¤žà¤¾à¤ªà¤¨"
+#   - apps/marketing_site/src/pages/index.astro uses à¥ƒ (U+0943) in "à¤ªà¤‚à¤œà¥€à¤•à¥ƒà¤¤"
 # If new hardcoded Hindi strings are added outside the locale files, scan them
 # against this buffer and add any missing codepoints.
 
-DEVANAGARI_COMMON_GLYPHS="अआइईउऊएऐओऔ"  # 10 common vowels
-DEVANAGARI_COMMON_GLYPHS+="कखगघचछजझञटठडढतथदधनपफबभमयरलवशषसह"  # 30 consonants (ञ added for hardcoded strings)
-DEVANAGARI_COMMON_GLYPHS+="ािीुूृेैोौ्ंः"  # 13 matras + marks (ृ added for hardcoded strings)
-DEVANAGARI_COMMON_GLYPHS+="।॥०१२३४५६७८९"  # danda, double-danda, digits 0-9
+DEVANAGARI_COMMON_GLYPHS="à¤…à¤†à¤‡à¤ˆà¤‰à¤Šà¤à¤à¤“à¤”"  # 10 common vowels
+DEVANAGARI_COMMON_GLYPHS+="à¤•à¤–à¤—à¤˜à¤šà¤›à¤œà¤à¤žà¤Ÿà¤ à¤¡à¤¢à¤¤à¤¥à¤¦à¤§à¤¨à¤ªà¤«à¤¬à¤­à¤®à¤¯à¤°à¤²à¤µà¤¶à¤·à¤¸à¤¹"  # 30 consonants (à¤ž added for hardcoded strings)
+DEVANAGARI_COMMON_GLYPHS+="à¤¾à¤¿à¥€à¥à¥‚à¥ƒà¥‡à¥ˆà¥‹à¥Œà¥à¤‚à¤ƒ"  # 13 matras + marks (à¥ƒ added for hardcoded strings)
+DEVANAGARI_COMMON_GLYPHS+="à¥¤à¥¥à¥¦à¥§à¥¨à¥©à¥ªà¥«à¥¬à¥­à¥®à¥¯"  # danda, double-danda, digits 0-9
 
 # Latin basic + extended + common punctuation
 LATIN_GLYPHS="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 LATIN_GLYPHS+="0123456789"
 LATIN_GLYPHS+=".,;:?!\"'()[]{}<>-_/\\|@#%&*+=^~\`"
-LATIN_GLYPHS+="₹" # rupee sign — critical for prices
+LATIN_GLYPHS+="â‚¹" # rupee sign â€” critical for prices
 
 # -----------------------------------------------------------------------------
-# Step 1 — Extract every glyph from strings_hi.dart + strings_en.dart
+# Step 1 â€” Extract every glyph from strings_hi.dart + strings_en.dart
 # -----------------------------------------------------------------------------
 
 STRINGS_HI="$PROJECT_ROOT/packages/lib_core/lib/src/locale/strings_hi.dart"
 STRINGS_EN="$PROJECT_ROOT/packages/lib_core/lib/src/locale/strings_en.dart"
 
 if [[ ! -f "$STRINGS_HI" ]] || [[ ! -f "$STRINGS_EN" ]]; then
-  echo "ERROR: strings_hi.dart or strings_en.dart not found — check paths."
+  echo "ERROR: strings_hi.dart or strings_en.dart not found â€” check paths."
   exit 1
 fi
 
@@ -197,7 +197,7 @@ GLYPH_COUNT="$("$PYBIN" -c "import sys; print(len(open(sys.argv[1], encoding='ut
 echo "Total unique glyphs to subset: $GLYPH_COUNT"
 
 # -----------------------------------------------------------------------------
-# Step 2 — Download + subset each font
+# Step 2 â€” Download + subset each font
 # -----------------------------------------------------------------------------
 
 if ! command -v pyftsubset >/dev/null 2>&1; then
@@ -209,7 +209,7 @@ TOTAL_DEV_BYTES=0
 TOTAL_EN_BYTES=0
 
 # Emit BOTH .woff2 (for marketing-site self-hosting via @font-face) AND
-# .ttf (for Flutter pubspec `fonts:` block — Flutter does not support
+# .ttf (for Flutter pubspec `fonts:` block â€” Flutter does not support
 # woff2 in pubspec). The TTF carries the SAME glyph subset, so the
 # bundle stays under PRD I6.9 AC #4 budget.
 for font in "${!FONT_URLS[@]}"; do
@@ -222,26 +222,26 @@ for font in "${!FONT_URLS[@]}"; do
   echo "--- $font ---"
   echo "Downloading $url"
   if ! curl -sSL -o "$src_ttf" "$url"; then
-    echo "FAILED to download $font — skipping"
+    echo "FAILED to download $font â€” skipping"
     continue
   fi
 
   # Layout features kept: the Devanagari-specific OpenType shaping
   # features needed for correct conjunct + reph + nukta + halant rendering.
   # Plus kern/mark/ccmp for spacing. Generic features (calt, salt, dlig,
-  # ssXX stylistic sets) are dropped — they aren't referenced by the
+  # ssXX stylistic sets) are dropped â€” they aren't referenced by the
   # YugmaThemeExtension or any production widget, and dropping them
   # saves substantial bytes toward the PRD I6.9 AC #4 100 KB budget.
-  # kern + locl dropped to recover ~3 KB after restoring ञ + ृ glyphs.
+  # kern + locl dropped to recover ~3 KB after restoring à¤ž + à¥ƒ glyphs.
   # kern: Devanagari kerning is not critical for readability at app font sizes.
   # locl: locale-specific glyph variants not referenced by YugmaThemeExtension.
-  # cjct: automatic Indic conjunct-consonant formation (रद्द, ड्यूटी etc.) — required.
-  # dist: Tiro inter-element spacing — dropped. Adding dist pushes the pair to 104 KB
+  # cjct: automatic Indic conjunct-consonant formation (à¤°à¤¦à¥à¤¦, à¤¡à¥à¤¯à¥‚à¤Ÿà¥€ etc.) â€” required.
+  # dist: Tiro inter-element spacing â€” dropped. Adding dist pushes the pair to 104 KB
   #   (over budget). Spacing at pilot font sizes is acceptable without it; restore in
   #   Phase B if visual audit on Realme C21 flags spacing issues.
   DEVA_FEATURES="akhn,blwf,blws,half,haln,nukt,pres,psts,rkrf,rphf,abvs,abvm,blwm,pstf,vatu,cjct,mark,ccmp"
 
-  # Subset → woff2 (marketing site)
+  # Subset â†’ woff2 (marketing site)
   pyftsubset "$src_ttf" \
     --text-file="$GLYPH_FILE" \
     --output-file="$out_woff2" \
@@ -253,7 +253,7 @@ for font in "${!FONT_URLS[@]}"; do
     --drop-tables+=DSIG \
     --layout-features="$DEVA_FEATURES"
 
-  # Subset → TTF (Flutter pubspec). Same glyphs, no flavor flag = SFNT/TTF.
+  # Subset â†’ TTF (Flutter pubspec). Same glyphs, no flavor flag = SFNT/TTF.
   pyftsubset "$src_ttf" \
     --text-file="$GLYPH_FILE" \
     --output-file="$out_ttf" \
@@ -280,15 +280,15 @@ for font in "${!FONT_URLS[@]}"; do
 done
 
 # -----------------------------------------------------------------------------
-# Step 3 — Report against PRD I6.9 AC #4 budget
+# Step 3 â€” Report against PRD I6.9 AC #4 budget
 # -----------------------------------------------------------------------------
 
 echo ""
 echo "============================================================"
 echo "Budget check vs PRD I6.9 AC #4 (woff2 wire-format sizes):"
-printf '  Devanagari pair (Tiro + Mukta-Regular): %s bytes (%s KB) — budget 102400 (100 KB)\n' \
+printf '  Devanagari pair (Tiro + Mukta-Regular): %s bytes (%s KB) â€” budget 102400 (100 KB)\n' \
   "$TOTAL_DEV_BYTES" "$((TOTAL_DEV_BYTES / 1024))"
-printf '  DM Mono (numerals): %s bytes (%s KB) — informational\n' \
+printf '  DM Mono (numerals): %s bytes (%s KB) â€” informational\n' \
   "$TOTAL_EN_BYTES" "$((TOTAL_EN_BYTES / 1024))"
 
 if [[ $TOTAL_DEV_BYTES -gt 102400 ]]; then
@@ -300,8 +300,9 @@ echo "============================================================"
 
 echo ""
 echo "Subset files written to: $OUT_DIR"
-echo "  *.woff2 — for marketing-site @font-face self-hosting"
-echo "  *.ttf   — for Flutter pubspec.yaml fonts: block"
+echo "  *.woff2 â€” for marketing-site @font-face self-hosting"
+echo "  *.ttf   â€” for Flutter pubspec.yaml fonts: block"
 echo "Commit these files to assets/fonts/subset/ and reference them"
 echo "from apps/customer_app/pubspec.yaml + apps/shopkeeper_app/pubspec.yaml"
 echo "under the flutter.fonts section."
+

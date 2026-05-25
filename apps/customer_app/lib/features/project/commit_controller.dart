@@ -1,12 +1,12 @@
 // =============================================================================
 // CommitController — Riverpod controller managing the C3.4 commit flow.
 //
-// State machine: idle → enteringPhone → awaitingOtp → committing →
+// State machine: idle → enteringPhone → committing →
 //                committed | error
 //
 // Per C3.4:
 //   AC #1: Prominent commit button when state is draft/negotiating
-//   AC #2: OTP upgrade if otpAtCommitEnabled && anonymous
+//   AC #2: capture contact phone when the signed-in user has none
 //   AC #3: Firestore transaction with Triple Zero invariant
 //   AC #5: Post-commit confirmation → payment CTA
 //
@@ -14,16 +14,12 @@
 // partition exception, same pattern as ProjectCustomerCancelPatch).
 // =============================================================================
 
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lib_core/lib_core.dart';
 import 'package:logging/logging.dart';
 
-import 'package:customer_app/features/auth/consent_repo.dart';
-import 'package:customer_app/features/auth/dpdp_consent_sheet.dart'
-    show kDpdpConsentNoticeText, kDpdpConsentNoticeVersion;
+import 'package:customer_app/features/project/draft_controller.dart';
 import 'package:customer_app/main.dart';
 
 /// Stages of the commit flow.
@@ -31,13 +27,10 @@ enum CommitFlowStage {
   /// Ready to start — the commit button is visible.
   idle,
 
-  /// Customer is entering their phone number for OTP.
+  /// Customer is entering their delivery contact phone number.
   enteringPhone,
 
-  /// OTP sent — waiting for the customer to enter the code.
-  awaitingOtp,
-
-  /// Phone verified (or OTP skipped), now writing the commit transaction.
+  /// Contact phone captured, now writing the commit transaction.
   committing,
 
   /// Commit succeeded — show confirmation + payment CTA.
@@ -51,7 +44,6 @@ enum CommitFlowStage {
 class CommitFlowState {
   const CommitFlowState({
     required this.stage,
-    this.verificationId,
     this.phoneE164,
     this.errorMessage,
     this.committedProject,
@@ -59,9 +51,6 @@ class CommitFlowState {
 
   /// Current stage of the flow.
   final CommitFlowStage stage;
-
-  /// Held between requestPhoneVerification → confirmPhoneVerification.
-  final String? verificationId;
 
   /// Phone number the customer entered (E.164).
   final String? phoneE164;
@@ -71,22 +60,6 @@ class CommitFlowState {
 
   /// The committed Project snapshot (post-commit read).
   final Project? committedProject;
-
-  CommitFlowState copyWith({
-    CommitFlowStage? stage,
-    String? verificationId,
-    String? phoneE164,
-    String? errorMessage,
-    Project? committedProject,
-  }) {
-    return CommitFlowState(
-      stage: stage ?? this.stage,
-      verificationId: verificationId ?? this.verificationId,
-      phoneE164: phoneE164 ?? this.phoneE164,
-      errorMessage: errorMessage ?? this.errorMessage,
-      committedProject: committedProject ?? this.committedProject,
-    );
-  }
 }
 
 /// Provider for the commit controller, scoped to a specific project.
@@ -98,17 +71,8 @@ final commitControllerProvider =
 class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
   static final Logger _log = Logger('CommitController');
 
-  Timer? _cooldownTimer;
-  int _otpCooldownSeconds = 0;
-
-  /// Remaining seconds before OTP can be re-sent. Zero means ready.
-  int get otpCooldownSeconds => _otpCooldownSeconds;
-
   @override
   Future<CommitFlowState> build(String arg) async {
-    ref.onDispose(() {
-      _cooldownTimer?.cancel();
-    });
     return const CommitFlowState(stage: CommitFlowStage.idle);
   }
 
@@ -126,8 +90,8 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
     }
   }
 
-  /// Start the commit flow. If the customer is anonymous and OTP is enabled,
-  /// transitions to enteringPhone. Otherwise skips to committing.
+  /// Start the commit flow. If the signed-in customer does not have a contact
+  /// phone on auth/customer profile, ask for one without sending OTP.
   Future<void> startCommit() async {
     final authProvider = ref.read(authProviderInstanceProvider);
     final user = authProvider.currentUser;
@@ -149,115 +113,81 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
       return;
     }
 
-    // Check if OTP is needed: anonymous user + realtime otpAtCommitEnabled.
-    final needsOtp = user.isAnonymous && runtimeFlags.otpAtCommitEnabled;
-
-    if (needsOtp) {
+    final existingPhone = await _resolveContactPhone(user);
+    if (existingPhone == null) {
       state = AsyncData(const CommitFlowState(
         stage: CommitFlowStage.enteringPhone,
       ));
     } else {
-      // Already phone-verified or OTP disabled — skip to commit.
       await _executeCommit(
-        customerPhone: user.phoneNumber,
+        customerPhone: existingPhone,
         customerDisplayName: user.displayName,
       );
     }
   }
 
-  /// Customer entered their phone number. Send the OTP.
-  Future<void> sendOtp(String phoneE164) async {
-    if (_otpCooldownSeconds > 0) return;
-
-    final authProvider = ref.read(authProviderInstanceProvider);
+  Future<String?> _resolveContactPhone(AppUser user) async {
+    final authPhone = user.phoneNumber?.trim();
+    if (authPhone != null && authPhone.isNotEmpty) return authPhone;
 
     try {
-      final result = await authProvider.requestPhoneVerification(phoneE164);
-      _startCooldown();
-      state = AsyncData(CommitFlowState(
-        stage: CommitFlowStage.awaitingOtp,
-        verificationId: result.verificationId,
-        phoneE164: phoneE164,
-      ));
-    } on AuthException catch (e) {
-      _log.warning('OTP send failed: $e');
-      state = AsyncData(CommitFlowState(
-        stage: CommitFlowStage.error,
-        errorMessage: _mapAuthError(e),
-        phoneE164: phoneE164,
-      ));
+      final shopId = ref.read(shopIdProviderProvider).shopId;
+      final customerRepo = CustomerRepo(
+        firestore: FirebaseFirestore.instance,
+        shopIdProvider: ShopIdProvider(shopId),
+      );
+      final customer = await customerRepo.getByUid(user.uid);
+      final storedPhone = customer?.phoneNumber?.trim();
+      if (storedPhone != null && storedPhone.isNotEmpty) {
+        return storedPhone;
+      }
+    } on FirebaseException catch (e) {
+      _log.warning('contact phone lookup skipped: $e');
     }
+
+    return null;
   }
 
-  /// Customer entered the OTP code. Verify via PhoneUpgradeCoordinator,
-  /// then execute the commit transaction.
-  Future<void> verifyOtpAndCommit(String otpCode) async {
-    final current = state.valueOrNull;
-    if (current == null ||
-        current.verificationId == null ||
-        current.phoneE164 == null) {
+  /// Customer entered a delivery contact phone. Save it as an unverified
+  /// contact number where rules allow, then commit the order. No OTP is sent.
+  Future<void> submitPhoneAndCommit(String phoneE164) async {
+    final authProvider = ref.read(authProviderInstanceProvider);
+    final user = authProvider.currentUser;
+
+    if (user == null) {
+      state = AsyncData(CommitFlowState(
+        stage: CommitFlowStage.error,
+        errorMessage: 'Not signed in',
+        phoneE164: phoneE164,
+      ));
       return;
     }
 
-    state = AsyncData(current.copyWith(stage: CommitFlowStage.committing));
+    state = AsyncData(CommitFlowState(
+      stage: CommitFlowStage.committing,
+      phoneE164: phoneE164,
+    ));
 
-    final authProvider = ref.read(authProviderInstanceProvider);
-    final shopId = ref.read(shopIdProviderProvider).shopId;
-    final customerRepo = CustomerRepo(
-      firestore: FirebaseFirestore.instance,
-      shopIdProvider: ShopIdProvider(shopId),
+    await _recordContactPhoneBestEffort(user.uid, phoneE164);
+    await _executeCommit(
+      customerPhone: phoneE164,
+      customerDisplayName: user.displayName,
     );
+  }
 
-    final coordinator = PhoneUpgradeCoordinator(
-      authProvider: authProvider,
-      customerRepo: customerRepo,
-    );
-
+  Future<void> _recordContactPhoneBestEffort(
+    String uid,
+    String phoneE164,
+  ) async {
     try {
-      final result = await coordinator.upgradeAnonymousToPhone(
-        verificationId: current.verificationId!,
-        otpCode: otpCode,
-        phoneE164: current.phoneE164!,
+      final shopId = ref.read(shopIdProviderProvider).shopId;
+      final customerRepo = CustomerRepo(
+        firestore: FirebaseFirestore.instance,
+        shopIdProvider: ShopIdProvider(shopId),
       );
-
-      // Log analytics for the upgrade path.
-      Observability.analytics.logEvent(
-        name: AnalyticsEvents.authPhoneVerified,
-        parameters: PhoneUpgradeAnalyticsParams.forResult(result),
-      );
-
-      // Consent migration on credential-already-in-use collision:
-      // orphanedAnonymousUid is non-null only on the collisionMerger path,
-      // meaning the UID changed. The primary consent row was written under
-      // the anon UID before OTP; write a second row under the resolved phone
-      // UID so the final account carries its own DPDP evidence.
-      if (result.orphanedAnonymousUid != null) {
-        try {
-          final consentRepo = ref.read(consentRepoProvider);
-          await consentRepo.recordConsent(
-            shopId: shopId,
-            uid: result.user.uid,
-            version: kDpdpConsentNoticeVersion,
-            noticeText: kDpdpConsentNoticeText,
-          );
-        } catch (_) {
-          // Best-effort — primary row under anon UID is still valid DPDP evidence.
-        }
-      }
-
-      // Now execute the commit transaction.
-      await _executeCommit(
-        customerPhone: current.phoneE164,
-        customerDisplayName: result.user.displayName,
-      );
-    } on AuthException catch (e) {
-      _log.warning('OTP verify failed: $e');
-      state = AsyncData(CommitFlowState(
-        stage: CommitFlowStage.error,
-        errorMessage: _mapAuthError(e),
-        verificationId: current.verificationId,
-        phoneE164: current.phoneE164,
-      ));
+      await customerRepo.recordContactPhone(uid, phoneE164);
+    } on Exception catch (e) {
+      _log.warning('contact phone profile save skipped: $e');
     }
   }
 
@@ -279,9 +209,44 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
 
     state = AsyncData(CommitFlowState(
       stage: CommitFlowStage.committing,
-      verificationId: current?.verificationId,
       phoneE164: current?.phoneE164 ?? customerPhone,
     ));
+
+    if (isLocalDraftProjectId(_projectId)) {
+      final draftState = ref.read(draftControllerProvider).valueOrNull;
+      final draftProject = draftState?.project;
+      if (draftProject == null || draftProject.projectId != _projectId) {
+        state = AsyncData(CommitFlowState(
+          stage: CommitFlowStage.error,
+          errorMessage: 'unknown',
+          phoneE164: current?.phoneE164 ?? customerPhone,
+        ));
+        return;
+      }
+
+      final committed = draftProject.copyWith(
+        state: ProjectState.committed,
+        totalAmount: draftProject.totalAmount == 0
+            ? draftProject.lineItems.fold<int>(
+                0,
+                (sum, item) => sum + item.lineTotalInr,
+              )
+            : draftProject.totalAmount,
+        customerPhone: customerPhone,
+        customerDisplayName: customerDisplayName,
+        committedAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      await persistLocalDemoOrder(committed);
+      ref.read(localDemoOrderProvider.notifier).state = committed;
+      _log.info('local demo project committed: $_projectId');
+      state = AsyncData(CommitFlowState(
+        stage: CommitFlowStage.committed,
+        phoneE164: customerPhone,
+        committedProject: committed,
+      ));
+      return;
+    }
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
@@ -335,36 +300,5 @@ class CommitController extends FamilyAsyncNotifier<CommitFlowState, String> {
   /// Reset to idle so the customer can retry.
   void retry() {
     state = const AsyncData(CommitFlowState(stage: CommitFlowStage.idle));
-  }
-
-  /// Start a 60-second cooldown preventing OTP re-sends.
-  void _startCooldown() {
-    _otpCooldownSeconds = 60;
-    _cooldownTimer?.cancel();
-    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _otpCooldownSeconds--;
-      if (_otpCooldownSeconds <= 0) {
-        timer.cancel();
-        _otpCooldownSeconds = 0;
-      }
-      // Trigger state rebuild so the UI reflects the countdown.
-      final current = state.valueOrNull;
-      if (current != null) {
-        state = AsyncData(current);
-      }
-    });
-  }
-
-  /// Map AuthException codes to user-facing error keys.
-  /// The caller renders these via AppStrings.
-  static String _mapAuthError(AuthException e) {
-    return switch (e.code) {
-      AuthErrorCode.invalidCode => 'otpInvalidCode',
-      AuthErrorCode.codeExpired => 'otpCodeExpired',
-      AuthErrorCode.invalidPhoneNumber => 'invalidPhoneNumber',
-      AuthErrorCode.network => 'network',
-      AuthErrorCode.quotaExhausted => 'quotaExhausted',
-      _ => 'unknown',
-    };
   }
 }

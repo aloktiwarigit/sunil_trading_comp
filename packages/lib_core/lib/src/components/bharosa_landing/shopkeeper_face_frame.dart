@@ -15,7 +15,7 @@ import '../../theme/yugma_theme_extension.dart';
 ///
 /// When [faceUrl] is empty or the image fails to load, renders a
 /// Devanagari-initial fallback circle using the first two characters
-/// of [ownerName] (e.g., "सुनील भै��ा" → "सु").
+/// of [ownerName].
 class ShopkeeperFaceFrame extends StatelessWidget {
   /// Size of the circular frame in logical pixels.
   final double size;
@@ -84,7 +84,7 @@ class ShopkeeperFaceFrame extends StatelessWidget {
   }
 
   Widget _faceFallback(YugmaThemeExtension theme, String name) {
-    // First 2 Devanagari characters as initial — e.g., "सुनील भैया" → "सु"
+    // First 2 Devanagari characters as the fallback initial.
     final initial = name.length >= 2 ? name.substring(0, 2) : name;
     return Center(
       child: Text(

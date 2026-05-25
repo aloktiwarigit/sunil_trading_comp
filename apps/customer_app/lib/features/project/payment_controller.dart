@@ -21,6 +21,8 @@ import 'package:lib_core/lib_core.dart';
 import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:customer_app/features/project/draft_controller.dart';
+
 /// Stages of the payment flow.
 ///
 /// **Phase 4 (2026-05-01):** the previously misleading `paid` value was
@@ -107,6 +109,14 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
 
   @override
   Future<PaymentFlowState> build(String arg) async {
+    if (isLocalDraftProjectId(arg)) {
+      final project = await _localProjectForPayment(ProjectState.committed);
+      return PaymentFlowState(
+        stage: PaymentFlowStage.idle,
+        project: project,
+      );
+    }
+
     // Load the committed project.
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
@@ -178,10 +188,32 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
 
   /// Customer selects COD. Transition committed â†’ delivering (C3.6).
   Future<void> selectCod() async {
+    final currentProject = state.valueOrNull?.project;
     state = AsyncData(PaymentFlowState(
       stage: PaymentFlowStage.recording,
-      project: state.valueOrNull?.project,
+      project: currentProject?.copyWith(paymentMethod: 'cod'),
     ));
+
+    if (isLocalDraftProjectId(_projectId)) {
+      final updated = await _localProjectForPayment(
+        ProjectState.committed,
+        paymentMethod: 'cod',
+      );
+      if (updated == null) {
+        state = const AsyncData(PaymentFlowState(
+          stage: PaymentFlowStage.error,
+          errorMessage: 'unknown',
+        ));
+        return;
+      }
+      await persistLocalDemoOrder(updated);
+      ref.read(localDemoOrderProvider.notifier).state = updated;
+      state = AsyncData(PaymentFlowState(
+        stage: PaymentFlowStage.submitted,
+        project: updated,
+      ));
+      return;
+    }
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
@@ -219,10 +251,32 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
 
   /// Customer self-reports bank transfer. Transition committed â†’ awaiting_verification (C3.7).
   Future<void> selectBankTransfer() async {
+    final currentProject = state.valueOrNull?.project;
     state = AsyncData(PaymentFlowState(
       stage: PaymentFlowStage.recording,
-      project: state.valueOrNull?.project,
+      project: currentProject?.copyWith(paymentMethod: 'bank_transfer'),
     ));
+
+    if (isLocalDraftProjectId(_projectId)) {
+      final updated = await _localProjectForPayment(
+        ProjectState.awaitingVerification,
+        paymentMethod: 'bank_transfer',
+      );
+      if (updated == null) {
+        state = const AsyncData(PaymentFlowState(
+          stage: PaymentFlowStage.error,
+          errorMessage: 'unknown',
+        ));
+        return;
+      }
+      await persistLocalDemoOrder(updated);
+      ref.read(localDemoOrderProvider.notifier).state = updated;
+      state = AsyncData(PaymentFlowState(
+        stage: PaymentFlowStage.submitted,
+        project: updated,
+      ));
+      return;
+    }
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
@@ -260,10 +314,33 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
 
   /// Customer confirms UPI payment was successful. Record in Firestore.
   Future<void> confirmPayment({String? customerVpa}) async {
+    final currentProject = state.valueOrNull?.project;
     state = AsyncData(PaymentFlowState(
       stage: PaymentFlowStage.recording,
-      project: state.valueOrNull?.project,
+      project: currentProject?.copyWith(paymentMethod: 'upi'),
     ));
+
+    if (isLocalDraftProjectId(_projectId)) {
+      final updated = await _localProjectForPayment(
+        ProjectState.awaitingVerification,
+        paymentMethod: 'upi',
+        customerVpa: customerVpa,
+      );
+      if (updated == null) {
+        state = const AsyncData(PaymentFlowState(
+          stage: PaymentFlowStage.error,
+          errorMessage: 'unknown',
+        ));
+        return;
+      }
+      await persistLocalDemoOrder(updated);
+      ref.read(localDemoOrderProvider.notifier).state = updated;
+      state = AsyncData(PaymentFlowState(
+        stage: PaymentFlowStage.submitted,
+        project: updated,
+      ));
+      return;
+    }
 
     final shopId = ref.read(shopIdProviderProvider).shopId;
     final projectRepo = ProjectRepo(
@@ -309,5 +386,79 @@ class PaymentController extends FamilyAsyncNotifier<PaymentFlowState, String> {
       stage: PaymentFlowStage.idle,
       project: state.valueOrNull?.project,
     ));
+  }
+
+  Future<Project?> _localProjectForPayment(
+    ProjectState projectState, {
+    String? paymentMethod,
+    String? customerVpa,
+  }) async {
+    final existing = state.valueOrNull?.project;
+    if (existing != null && existing.projectId == _projectId) {
+      return _asLocalPaymentProject(
+        existing,
+        projectState,
+        paymentMethod: paymentMethod,
+        customerVpa: customerVpa,
+      );
+    }
+
+    final localOrder =
+        ref.read(localDemoOrderProvider) ?? localDemoOrderSnapshot;
+    if (localOrder != null && localOrder.projectId == _projectId) {
+      return _asLocalPaymentProject(
+        localOrder,
+        projectState,
+        paymentMethod: paymentMethod,
+        customerVpa: customerVpa,
+      );
+    }
+
+    final shopId = ref.read(shopIdProviderProvider).shopId;
+    final persisted = await loadPersistedLocalDemoOrder(shopId);
+    if (persisted != null && persisted.projectId == _projectId) {
+      ref.read(localDemoOrderProvider.notifier).state = persisted;
+      return _asLocalPaymentProject(
+        persisted,
+        projectState,
+        paymentMethod: paymentMethod,
+        customerVpa: customerVpa,
+      );
+    }
+
+    final draftState = await ref.read(draftControllerProvider.future);
+    final draftProject = draftState.project;
+    if (draftProject == null || draftProject.projectId != _projectId) {
+      return null;
+    }
+
+    return _asLocalPaymentProject(
+      draftProject,
+      projectState,
+      paymentMethod: paymentMethod,
+      customerVpa: customerVpa,
+    );
+  }
+
+  Project _asLocalPaymentProject(
+    Project project,
+    ProjectState projectState, {
+    String? paymentMethod,
+    String? customerVpa,
+  }) {
+    final total = project.totalAmount == 0
+        ? project.lineItems.fold<int>(
+            0,
+            (sum, item) => sum + item.lineTotalInr,
+          )
+        : project.totalAmount;
+    return project.copyWith(
+      state: projectState,
+      totalAmount: total,
+      paymentMethod: paymentMethod ?? project.paymentMethod,
+      customerVpa: customerVpa ?? project.customerVpa,
+      committedAt: project.committedAt ?? DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
   }
 }

@@ -1,14 +1,14 @@
 // =============================================================================
-// PaymentController repo-path tests — Phase 3 payment correctness.
+// PaymentController repo-path tests â€” Phase 3 payment correctness.
 //
 // PaymentController reads FirebaseFirestore.instance directly today, so the
 // controller itself is exercised end-to-end via the Firebase emulator (not
 // here). These tests drive the same repo path the controller uses
 // (ProjectRepo on a fake Firestore) and verify the Phase 3 contract:
 //
-//   1. confirmPayment / UPI claim → committed → awaiting_verification
-//   2. selectCod → stays committed, paymentMethod=cod, no money write
-//   3. selectBankTransfer → committed → awaiting_verification, method=bank_transfer
+//   1. confirmPayment / UPI claim â†’ committed â†’ awaiting_verification
+//   2. selectCod â†’ stays committed, paymentMethod=cod, no money write
+//   3. selectBankTransfer â†’ committed â†’ awaiting_verification, method=bank_transfer
 //   4. None of these write amountReceivedByShop or paidAt
 // =============================================================================
 
@@ -18,7 +18,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lib_core/lib_core.dart';
 
-const _shopId = 'sunil-trading-company';
+const _shopId = 'aarav-living-furniture';
 
 void main() {
   late FakeFirebaseFirestore firestore;
@@ -51,7 +51,7 @@ void main() {
     return ref.id;
   }
 
-  test('confirmPayment moves committed → awaiting_verification, never paid',
+  test('confirmPayment moves committed â†’ awaiting_verification, never paid',
       () async {
     final projectId = await seedCommittedProject();
     await repo.applyCustomerPaymentPatch(
@@ -83,7 +83,8 @@ void main() {
     expect((data['amountReceivedByShop'] as num?)?.toInt() ?? 0, 0);
   });
 
-  test('selectBankTransfer moves committed → awaiting_verification', () async {
+  test('selectBankTransfer moves committed â†’ awaiting_verification',
+      () async {
     final projectId = await seedCommittedProject();
     await repo.applyCustomerBankTransferPatch(
       projectId,

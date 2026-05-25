@@ -21,8 +21,8 @@ class UpiIntentBuilder {
 
   /// Build the UPI deep link URI.
   ///
-  /// [shopVpa] — the shopkeeper's UPI VPA (e.g. `sunil@oksbi`)
-  /// [shopName] — display name for the payee (e.g. `Sunil Trading Company`)
+  /// [shopVpa] — the shopkeeper's UPI VPA (e.g. `demo@oksbi`)
+  /// [shopName] — display name for the payee (e.g. `Aarav Living Furniture`)
   /// [totalAmount] — amount in rupees (not paise — UPI uses rupees)
   /// [projectId] — order reference for the transaction note
   ///

@@ -5,7 +5,7 @@
 //   1. YugmaColors constants stability (no drift in sheesham / brass / oxblood)
 //   2. YugmaTypeScale.elder multiplier math (1.4×)
 //   3. ShopThemeTokens JSON round-trip via Freezed
-//   4. sunilTradingCompanyDefault is Sprint 0-clean (no unreviewed design copy)
+//   4. demoFurnitureDefault is demo-ready customer branding
 //   5. syntheticShop0 has ugly colors (cross-tenant leakage visibility)
 //   6. YugmaThemeExtension.fromTokens maps hex strings to Color correctly
 //   7. YugmaThemeExtension.lerp smooth color interpolation
@@ -77,16 +77,16 @@ void main() {
   // ===========================================================================
 
   group('ShopThemeTokens JSON round-trip', () {
-    test('sunilTradingCompanyDefault round-trips losslessly', () {
-      final original = ShopThemeTokens.sunilTradingCompanyDefault();
+    test('demoFurnitureDefault round-trips losslessly', () {
+      final original = ShopThemeTokens.demoFurnitureDefault();
       final json = original.toJson();
       final restored = ShopThemeTokens.fromJson(json);
 
-      expect(restored.shopId, equals('sunil-trading-company'));
-      expect(restored.brandName, equals('सुनील ट्रेडिंग कंपनी'));
-      expect(restored.ownerName, equals('सुनील भैया'));
-      expect(restored.primaryColorHex, equals('#6B3410'));
-      expect(restored.establishedYear, equals(2003));
+      expect(restored.shopId, equals('aarav-living-furniture'));
+      expect(restored.brandName, equals('आरव लिविंग फर्नीचर'));
+      expect(restored.ownerName, equals('आरव लिविंग टीम'));
+      expect(restored.primaryColorHex, equals('#355E56'));
+      expect(restored.establishedYear, equals(2016));
     });
 
     test('syntheticShop0 round-trips losslessly', () {
@@ -102,36 +102,31 @@ void main() {
   });
 
   // ===========================================================================
-  // 4. Sprint 0 cleanliness of defaults
+  // 4. Demo branding defaults
   // ===========================================================================
 
-  group('Sprint 0 discipline', () {
-    test(
-      'sunilTradingCompanyDefault tagline is empty string pending Sprint 0 review',
-      () {
-        final defaults = ShopThemeTokens.sunilTradingCompanyDefault();
-        expect(
-          defaults.taglineDevanagari,
-          equals(''),
-          reason: 'Sally-authored tagline must come from Firestore after '
-              'Sprint 0 I6.11 closes — not from compile-time defaults',
-        );
-        expect(defaults.taglineEnglish, equals(''));
-      },
-    );
+  group('Demo branding defaults', () {
+    test('demoFurnitureDefault has polished bilingual taglines', () {
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
+      expect(defaults.taglineDevanagari, equals('अलमारी से पूरे घर तक'));
+      expect(
+        defaults.taglineEnglish,
+        equals('Rooms styled for modern Indian homes.'),
+      );
+    });
 
-    test('brandName + ownerName are retained as shop legal identity', () {
-      final defaults = ShopThemeTokens.sunilTradingCompanyDefault();
+    test('brandName + ownerName use fictional demo identity', () {
+      final defaults = ShopThemeTokens.demoFurnitureDefault();
       expect(
         defaults.brandName,
         isNotEmpty,
-        reason: 'shop legal name is not subject to Sprint 0 review',
+        reason: 'demo brand name should be present even when offline',
       );
       expect(defaults.ownerName, isNotEmpty);
     });
 
     test(
-      'sunilTradingCompanyDefault contains no mythic forbidden vocabulary',
+      'demoFurnitureDefault contains no mythic forbidden vocabulary',
       () {
         // Constraint 10 — no शुभ / मंगल / मंदिर / धर्म / तीर्थ / पूज्य /
         // आशीर्वाद / स्वागतम् / उत्पाद / गुणवत्ता / श्रेष्ठ anywhere in defaults.
@@ -149,7 +144,7 @@ void main() {
           'श्रेष्ठ',
         ];
 
-        final defaults = ShopThemeTokens.sunilTradingCompanyDefault();
+        final defaults = ShopThemeTokens.demoFurnitureDefault();
         final text = [
           defaults.brandName,
           defaults.ownerName,
@@ -178,17 +173,17 @@ void main() {
   group('YugmaThemeExtension.fromTokens', () {
     test('maps hex strings to Color correctly', () {
       final ext = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
 
-      expect(ext.shopPrimary.toARGB32(), equals(0xFF6B3410));
-      expect(ext.shopCommit.toARGB32(), equals(0xFF7B1F1F));
-      expect(ext.shopBackground.toARGB32(), equals(0xFFFAF3E7));
+      expect(ext.shopPrimary.toARGB32(), equals(0xFF355E56));
+      expect(ext.shopCommit.toARGB32(), equals(0xFF8E3B46));
+      expect(ext.shopBackground.toARGB32(), equals(0xFFF7F4ED));
     });
 
     test('default elder tier is false', () {
       final ext = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       expect(ext.isElderTier, isFalse);
       expect(ext.tapTargetMin, equals(YugmaTapTargets.minDefault));
@@ -196,7 +191,7 @@ void main() {
 
     test('elder tier switches tap target to 56 and slows motion', () {
       final ext = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
         isElderTier: true,
       );
       expect(ext.isElderTier, isTrue);
@@ -207,10 +202,10 @@ void main() {
 
     test('elder tier body text scales 15 → 21', () {
       final defaultExt = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       final elderExt = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
         isElderTier: true,
       );
       expect(defaultExt.bodyDeva.fontSize, equals(15.0));
@@ -234,12 +229,12 @@ void main() {
   // ===========================================================================
 
   group('YugmaThemeExtension.lerp', () {
-    test('lerp from shop_0 to sunil-trading-company at t=0 returns self', () {
+    test('lerp from shop_0 to demo furniture shop at t=0 returns self', () {
       final a = YugmaThemeExtension.fromTokens(
         ShopThemeTokens.syntheticShop0(),
       );
       final b = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       final lerped = a.lerp(b, 0);
       expect(lerped.shopPrimary, equals(a.shopPrimary));
@@ -250,7 +245,7 @@ void main() {
         ShopThemeTokens.syntheticShop0(),
       );
       final b = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       final lerped = a.lerp(b, 1);
       expect(lerped.shopPrimary, equals(b.shopPrimary));
@@ -261,7 +256,7 @@ void main() {
         ShopThemeTokens.syntheticShop0(),
       );
       final b = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       final lerped = a.lerp(b, 0.5);
       // At t=0.5, the primary should be between magenta and sheesham
@@ -271,7 +266,7 @@ void main() {
 
     test('lerp with non-YugmaThemeExtension returns self unchanged', () {
       final a = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
       final lerped = a.lerp(null, 0.5);
       expect(lerped.shopPrimary, equals(a.shopPrimary));
@@ -286,7 +281,7 @@ void main() {
     testWidgets('context.yugmaTheme returns registered extension',
         (tester) async {
       final extension = YugmaThemeExtension.fromTokens(
-        ShopThemeTokens.sunilTradingCompanyDefault(),
+        ShopThemeTokens.demoFurnitureDefault(),
       );
 
       YugmaThemeExtension? captured;
@@ -303,8 +298,8 @@ void main() {
       );
 
       expect(captured, isNotNull);
-      expect(captured!.shopId, equals('sunil-trading-company'));
-      expect(captured!.shopPrimary.toARGB32(), equals(0xFF6B3410));
+      expect(captured!.shopId, equals('aarav-living-furniture'));
+      expect(captured!.shopPrimary.toARGB32(), equals(0xFF355E56));
     });
 
     testWidgets('context.yugmaTheme assertion fails when not registered',
@@ -333,9 +328,9 @@ void main() {
 
   group('hex parsing via fromTokens', () {
     test('accepts hex with leading #', () {
-      final tokens = ShopThemeTokens.sunilTradingCompanyDefault();
+      final tokens = ShopThemeTokens.demoFurnitureDefault();
       final ext = YugmaThemeExtension.fromTokens(tokens);
-      expect(ext.shopPrimary.toARGB32(), equals(0xFF6B3410));
+      expect(ext.shopPrimary.toARGB32(), equals(0xFF355E56));
     });
 
     test('full-alpha derived correctly from 6-char hex', () {

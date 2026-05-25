@@ -1,5 +1,5 @@
 // =============================================================================
-// AnalyticsDashboardScreen — S4.11: sales analytics for Sunil-bhaiya.
+// AnalyticsDashboardScreen — S4.11: sales analytics for the shop team.
 //
 // AC #1: current month — committed orders, revenue, open orders, open udhaar,
 //        new customers.

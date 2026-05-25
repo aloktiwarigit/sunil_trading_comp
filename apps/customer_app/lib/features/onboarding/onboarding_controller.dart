@@ -126,11 +126,11 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
           'createdAt': _normalizeTimestamp(raw['createdAt']),
         });
       } else {
-        themeTokens = ShopThemeTokens.sunilTradingCompanyDefault();
+        themeTokens = ShopThemeTokens.fallbackForShopId(shopId);
       }
     } catch (e) {
       _log.warning('Theme doc read failed: $e');
-      themeTokens = ShopThemeTokens.sunilTradingCompanyDefault();
+      themeTokens = ShopThemeTokens.fallbackForShopId(shopId);
     }
 
     // Step 3: Resolve locale
@@ -196,7 +196,7 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
     if (themeDoc.exists && themeDoc.data() != null) {
       themeTokens = ShopThemeTokens.fromJson(themeDoc.data()!);
     } else {
-      themeTokens = ShopThemeTokens.sunilTradingCompanyDefault();
+      themeTokens = ShopThemeTokens.fallbackForShopId(shopId);
     }
 
     state = AsyncData(OnboardingState(
@@ -210,7 +210,7 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
 
   /// Fallback Shop for when Firestore is unavailable or permission denied.
   /// Uses ShopThemeTokens.fallbackForShopId so branding matches the active
-  /// tenant rather than always returning Sunil Trading Company.
+  /// tenant rather than always returning the demo furniture shop.
   static Shop _fallbackShop(String shopId) {
     final tokens = ShopThemeTokens.fallbackForShopId(shopId);
     return Shop(

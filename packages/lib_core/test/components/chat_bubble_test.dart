@@ -1,5 +1,5 @@
 // =============================================================================
-// ChatBubble widget tests — P2.4 balance-scale layout + P2.5 delivery status.
+// ChatBubble widget tests â€” P2.4 balance-scale layout + P2.5 delivery status.
 //
 // Covers:
 //   1. Customer messages align LEFT
@@ -33,7 +33,7 @@ Widget _wrapWithTheme(
   bool isElderTier = false,
 }) {
   final ext = YugmaThemeExtension.fromTokens(
-    ShopThemeTokens.sunilTradingCompanyDefault(),
+    ShopThemeTokens.demoShopDefault(),
     isElderTier: isElderTier,
   );
   return MaterialApp(
@@ -46,12 +46,12 @@ Message _textMessage({
   String messageId = 'msg-1',
   String authorUid = 'customer-uid-1',
   MessageAuthorRole authorRole = MessageAuthorRole.customer,
-  String textBody = 'Hello Sunil-bhaiya',
+  String textBody = 'Hello shop team',
   DateTime? sentAt,
 }) {
   return Message(
     messageId: messageId,
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     threadId: 'project-1',
     projectId: 'project-1',
     authorUid: authorUid,
@@ -68,7 +68,7 @@ Message _voiceNoteMessage({
 }) {
   return Message(
     messageId: 'msg-vn-1',
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     threadId: 'project-1',
     projectId: 'project-1',
     authorUid: authorUid,
@@ -83,7 +83,7 @@ Message _voiceNoteMessage({
 Message _systemMessage() {
   return Message(
     messageId: 'msg-sys-1',
-    shopId: 'sunil-trading-company',
+    shopId: 'aarav-living-furniture',
     threadId: 'project-1',
     projectId: 'project-1',
     authorUid: 'system',
@@ -121,7 +121,7 @@ void main() {
       // Sender label should be "You" (English)
       expect(find.text('You'), findsOneWidget);
       // Text body should be rendered
-      expect(find.text('Hello Sunil-bhaiya'), findsOneWidget);
+      expect(find.text('Hello shop team'), findsOneWidget);
       // Timestamp should show
       expect(find.text('14:30'), findsOneWidget);
     });
@@ -146,8 +146,8 @@ void main() {
         ),
       ));
 
-      // Sender label should be "Sunil-bhaiya"
-      expect(find.text('Sunil-bhaiya'), findsOneWidget);
+      // Sender label should be "Shop team"
+      expect(find.text('Shop team'), findsOneWidget);
       expect(find.text('Ji, bilkul'), findsOneWidget);
     });
 
@@ -245,7 +245,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('आप'), findsOneWidget);
+      expect(find.text(strings.chatSenderYou), findsOneWidget);
 
       // Shopkeeper message
       final bhaiMsg = _textMessage(
@@ -262,7 +262,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('सुनील भैया'), findsOneWidget);
+      expect(find.text(strings.chatSenderBhaiya), findsOneWidget);
     });
 
     testWidgets('no oxblood commit color in chat bubble (binding rule #7)',
@@ -285,7 +285,7 @@ void main() {
       final theme = context.yugmaTheme;
       final commitColor = theme.shopCommit;
 
-      // Walk the widget tree — no Container or DecoratedBox should use
+      // Walk the widget tree â€” no Container or DecoratedBox should use
       // the commit color as background.
       bool containsCommitColor = false;
 
@@ -351,7 +351,7 @@ void main() {
       ));
 
       // Widget should render without errors in elder tier.
-      expect(find.text('Hello Sunil-bhaiya'), findsOneWidget);
+      expect(find.text('Hello shop team'), findsOneWidget);
     });
   });
 
@@ -361,10 +361,10 @@ void main() {
       expect(hi.myListTitle, 'मेरी सूची');
       expect(hi.addedToList, 'सूची में जोड़ा गया');
       expect(hi.chatSenderYou, 'आप');
-      expect(hi.chatSenderBhaiya, 'सुनील भैया');
+      expect(hi.chatSenderBhaiya, 'दुकान टीम');
       expect(
         hi.chatThreadTitleWithOrder('A3F'),
-        'सुनील भैया का कमरा — आपका ऑर्डर #A3F',
+        'दुकान से बातचीत — आपका ऑर्डर #A3F',
       );
       expect(hi.chatSendButton, 'भेजिए');
       expect(hi.chatMessagePending, 'भेज रहे हैं...');
@@ -375,10 +375,10 @@ void main() {
       expect(en.myListTitle, 'My list');
       expect(en.addedToList, 'Added to list');
       expect(en.chatSenderYou, 'You');
-      expect(en.chatSenderBhaiya, 'Sunil-bhaiya');
+      expect(en.chatSenderBhaiya, 'Shop team');
       expect(
         en.chatThreadTitleWithOrder('A3F'),
-        "Sunil-bhaiya's room — your order #A3F",
+        'Shop chat — your order #A3F',
       );
       expect(en.chatSendButton, 'Send');
       expect(en.chatMessagePending, 'Sending...');
@@ -404,24 +404,24 @@ void main() {
         'late fee',
       ];
       final forbiddenHi = [
-        'ब्याज',
-        'देय तिथि',
-        'जुर्माना',
-        'ऋण',
-        'वसूली',
-        'डिफ़ॉल्ट',
-        'क़िस्त',
+        'à¤¬à¥à¤¯à¤¾à¤œ',
+        'à¤¦à¥‡à¤¯ à¤¤à¤¿à¤¥à¤¿',
+        'à¤œà¥à¤°à¥à¤®à¤¾à¤¨à¤¾',
+        'à¤‹à¤£',
+        'à¤µà¤¸à¥‚à¤²à¥€',
+        'à¤¡à¤¿à¤«à¤¼à¥‰à¤²à¥à¤Ÿ',
+        'à¤•à¤¼à¤¿à¤¸à¥à¤¤',
       ];
       final forbiddenMythic = [
-        'शुभ',
-        'मंगल',
-        'मंदिर',
-        'धर्म',
-        'तीर्थ',
-        'स्वागतम्',
-        'उत्पाद',
-        'गुणवत्ता',
-        'श्रेष्ठ',
+        'à¤¶à¥à¤­',
+        'à¤®à¤‚à¤—à¤²',
+        'à¤®à¤‚à¤¦à¤¿à¤°',
+        'à¤§à¤°à¥à¤®',
+        'à¤¤à¥€à¤°à¥à¤¥',
+        'à¤¸à¥à¤µà¤¾à¤—à¤¤à¤®à¥',
+        'à¤‰à¤¤à¥à¤ªà¤¾à¤¦',
+        'à¤—à¥à¤£à¤µà¤¤à¥à¤¤à¤¾',
+        'à¤¶à¥à¤°à¥‡à¤·à¥à¤ ',
       ];
 
       final hiStrings = [

@@ -12,19 +12,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { fetchShopContent } from '../lib/fetch_shop_content';
 
-const shopId = import.meta.env.SHOP_ID ?? process.env.SHOP_ID ?? 'sunil-trading-company';
+const shopId = import.meta.env.SHOP_ID ?? process.env.SHOP_ID ?? 'aarav-living-furniture';
 const shop = await fetchShopContent(shopId);
 
-const whatsappGreeting = `नमस्ते ${shop.ownerName}, मुझे अलमारी देखनी है`;
+const whatsappGreeting = `Hello ${shop.brandNameEnglish}, I want to explore furniture for my home`;
 const whatsappUrl = `https://wa.me/${shop.whatsappNumberE164.replace('+', '')}?text=${encodeURIComponent(whatsappGreeting)}`;
 const mapUrl = `https://maps.google.com/?q=${encodeURIComponent(shop.marketArea + ' ' + shop.city)}`;
 ---
 
-<BaseLayout title={`दुकान आइए — ${shop.brandName}`} description={`${shop.brandName} का पता, समय, और संपर्क`}>
+<BaseLayout title={`Visit the showroom — ${shop.brandName}`} description={`${shop.brandName} address, hours, and contact`}>
   <main class="visit-page">
     <header class="visit-header">
-      <a href="/" class="back-link">&larr; वापस</a>
-      <h1 class="page-title">दुकान आइए</h1>
+      <a href="/" class="back-link">&larr; Back</a>
+      <h1 class="page-title">Visit the showroom</h1>
     </header>
 
     <!-- Map Section -->
@@ -32,35 +32,35 @@ const mapUrl = `https://maps.google.com/?q=${encodeURIComponent(shop.marketArea 
       <a href={mapUrl} target="_blank" rel="noopener" class="map-placeholder">
         <div class="map-placeholder-content">
           <span class="map-icon">📍</span>
-          <p class="map-text">Google Maps पर देखिए</p>
+          <p class="map-text">Open in Google Maps</p>
         </div>
       </a>
     </section>
 
     <!-- Address Card -->
     <section class="info-card">
-      <h2 class="info-label">पता</h2>
+      <h2 class="info-label">Address</h2>
       <p class="info-value-deva">{shop.marketArea}, {shop.city}</p>
-      <p class="info-directions">अयोध्या रेलवे स्टेशन से 2 किमी — ऑटो से 10 मिनट</p>
+      <p class="info-directions">Demo showroom area for Vaishali Nagar, Jaipur.</p>
     </section>
 
     <!-- Hours Card -->
     <section class="info-card">
-      <h2 class="info-label">समय</h2>
-      <p class="info-value-deva">सोमवार–शनिवार: सुबह 10 बजे – शाम 8 बजे</p>
-      <p class="info-value-en">Mon–Sat: 10 AM – 8 PM</p>
+      <h2 class="info-label">Hours</h2>
+      <p class="info-value-deva">Monday-Saturday: 10 AM - 8 PM</p>
+      <p class="info-value-en">Sunday by appointment</p>
     </section>
 
     <!-- Contact Actions -->
     <section class="contact-actions">
       <a href={`tel:${shop.whatsappNumberE164}`} class="btn btn-primary contact-btn">
-        फ़ोन कीजिए — {shop.whatsappNumberE164}
+        Call the showroom - {shop.whatsappNumberE164}
       </a>
       <a href={whatsappUrl} class="btn btn-accent contact-btn" target="_blank" rel="noopener">
-        WhatsApp पर बात कीजिए
+        Message on WhatsApp
       </a>
       <a href={mapUrl} class="btn btn-outline contact-btn" target="_blank" rel="noopener">
-        रास्ता दिखाइए
+        Get directions
       </a>
     </section>
   </main>

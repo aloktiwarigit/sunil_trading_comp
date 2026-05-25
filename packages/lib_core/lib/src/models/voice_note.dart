@@ -49,7 +49,7 @@ enum VoiceNoteAttachment {
 /// `bhaiya` and `beta` record voice notes (munshi does not). Matches the
 /// SAD §5 VoiceNote.authorRole field constraint.
 enum VoiceNoteAuthorRole {
-  /// Sunil-bhaiya himself — the primary voice the customer expects to hear.
+  /// Primary shopkeeper voice the customer expects to hear.
   @JsonValue('bhaiya')
   bhaiya,
 
@@ -72,7 +72,7 @@ class VoiceNote with _$VoiceNote {
 
     /// Operator role at record time. Denormalized so the customer-side
     /// render doesn't need a second read into the operators collection
-    /// just to show "आवाज़: सुनील भैया" vs "आवाज़: आदित्य (बेटा)".
+    /// just to distinguish the owner voice from staff/family voices.
     required VoiceNoteAuthorRole authorRole,
 
     /// Duration in seconds. PRD B1.6 AC #2 enforces [5, 60]. Stored up
@@ -113,7 +113,7 @@ class VoiceNote with _$VoiceNote {
   /// layer above the security rule.
   bool get hasValidDuration => durationSeconds >= 5 && durationSeconds <= 60;
 
-  /// True iff this voice note was recorded by Sunil-bhaiya himself (as
+  /// True iff this voice note was recorded by the primary shopkeeper (as
   /// opposed to his beta). Used by the landing greeting UI to decide
   /// whether to label as "स्वागत संदेश" (if bhaiya) vs "आदित्य का संदेश"
   /// (if beta — in the absence-presence fallback per B1.10).

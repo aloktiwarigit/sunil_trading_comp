@@ -1,9 +1,9 @@
 // =============================================================================
-// InvoiceTemplate — B1.13 unit tests.
+// InvoiceTemplate â€” B1.13 unit tests.
 //
 // Tests assert:
 //   1. PDF bytes are generated without crash
-//   2. fileName follows the convention: रसीद_{shortId}_{date}.pdf
+//   2. fileName follows the convention: à¤°à¤¸à¥€à¤¦_{shortId}_{date}.pdf
 //   3. _formatInr produces Indian lakh separators
 //   4. InvoicePayload carries all required data
 //   5. Cancelled project includes watermark
@@ -45,7 +45,7 @@ void main() {
   }) {
     return Project(
       projectId: 'ULID01ABCDEFGH',
-      shopId: 'sunil-trading-company',
+      shopId: 'aarav-living-furniture',
       customerId: 'c1',
       customerUid: 'uid-1',
       state: state,
@@ -55,14 +55,16 @@ void main() {
         LineItem(
           lineItemId: 'li-1',
           skuId: 'sku-1',
-          skuName: 'तीन दरवाज़े वाली अलमारी',
+          skuName:
+              'à¤¤à¥€à¤¨ à¤¦à¤°à¤µà¤¾à¤œà¤¼à¥‡ à¤µà¤¾à¤²à¥€ à¤…à¤²à¤®à¤¾à¤°à¥€',
           quantity: 1,
           unitPriceInr: 25000,
         ),
         LineItem(
           lineItemId: 'li-2',
           skuId: 'sku-2',
-          skuName: 'दो दरवाज़े वाली अलमारी',
+          skuName:
+              'à¤¦à¥‹ à¤¦à¤°à¤µà¤¾à¤œà¤¼à¥‡ à¤µà¤¾à¤²à¥€ à¤…à¤²à¤®à¤¾à¤°à¥€',
           quantity: 1,
           unitPriceInr: 20000,
         ),
@@ -86,7 +88,7 @@ void main() {
         paymentMethod: paymentMethod,
         udhaarLedgerId: udhaarLedgerId,
       ),
-      shopTokens: ShopThemeTokens.sunilTradingCompanyDefault(),
+      shopTokens: ShopThemeTokens.demoShopDefault(),
       customerDisplayName: 'सुनीता जी',
       udhaarRunningBalance: udhaarBalance,
     );
@@ -142,7 +144,7 @@ void main() {
   });
 
   group('InvoiceTemplate.fileName', () {
-    test('follows convention: रसीद_{shortId}_{date}.pdf (AC #8)', () {
+    test('follows convention: à¤°à¤¸à¥€à¤¦_{shortId}_{date}.pdf (AC #8)', () {
       final name = InvoiceTemplate.fileName(
         'ULID01ABCDEFGH',
         DateTime(2026, 4, 11),
@@ -171,7 +173,7 @@ void main() {
     test('carries project and shop tokens', () {
       final p = _payload();
       expect(p.project.projectId, isNotEmpty);
-      expect(p.shopTokens.shopId, equals('sunil-trading-company'));
+      expect(p.shopTokens.shopId, equals('aarav-living-furniture'));
       expect(p.customerDisplayName, equals('सुनीता जी'));
     });
 

@@ -6,7 +6,7 @@
 // maximum — the finiteness IS the feature.
 //
 // Per PRD B1.4 AC #5: if the shortlist is empty (shopkeeper hasn't curated
-// yet), renders the "Sunil-bhaiya ne abhi tak nahi chuna" empty state.
+// yet), renders the localized empty curated-shortlist state.
 //
 // All strings come from AppStrings via parameters — no hardcoded Devanagari.
 // All colors via context.yugmaTheme per ADR-003.
@@ -144,16 +144,17 @@ class ShortlistScreen extends StatelessWidget {
   /// from AppStrings; for now we use short English labels since the
   /// material enum is English-keyed and the shopkeeper may set their own
   /// label per SKU in future sprints.
-  static String _materialLabel(SkuMaterial material) {
+  String _materialLabel(SkuMaterial material) {
+    final isEnglish = strings.localeCode == 'en';
     switch (material) {
       case SkuMaterial.steel:
-        return 'Steel';
+        return isEnglish ? 'Steel' : 'स्टील';
       case SkuMaterial.woodSheesham:
-        return 'Sheesham';
+        return isEnglish ? 'Sheesham' : 'शीशम';
       case SkuMaterial.woodTeak:
-        return 'Teak';
+        return isEnglish ? 'Teak' : 'सागौन';
       case SkuMaterial.plyLaminate:
-        return 'Ply/Laminate';
+        return isEnglish ? 'Ply/Laminate' : 'प्लाई/लैमिनेट';
     }
   }
 }

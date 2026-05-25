@@ -1,5 +1,5 @@
 // =============================================================================
-// OrderListScreen â€” C3.10 AC #1â€“2: customer's "à¤®à¥‡à¤°à¥‡ à¤‘à¤°à¥à¤¡à¤°" tab.
+// OrderListScreen - C3.10 AC #1-2: customer orders tab.
 //
 // Shows all projects for the current customer (filtered by customerUid).
 // Each card: state badge in Devanagari, total amount, last updated,
@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lib_core/lib_core.dart';
 
+import 'package:customer_app/features/project/draft_controller.dart';
 import '../../main.dart' show authProviderInstanceProvider;
 
 /// Normalize Firestore Timestamp â†’ ISO8601 for Freezed JSON parsing.
@@ -28,33 +29,54 @@ Object? _normalizeTimestamp(Object? value) {
 /// C3.10 AC #1: filtered by customerUid == currentUid.
 final customerProjectsProvider =
     StreamProvider.autoDispose<List<Project>>((ref) {
+  final localOrder =
+      ref.watch(localDemoOrderProvider) ?? localDemoOrderSnapshot;
+  if (localOrder != null && localOrder.state != ProjectState.draft) {
+    return Stream.value([localOrder]);
+  }
+
   final firestore = FirebaseFirestore.instance;
   final shopId = ref.read(shopIdProviderProvider).shopId;
   final currentUid = ref.read(authProviderInstanceProvider).currentUser?.uid;
 
   if (currentUid == null) return const Stream.empty();
 
-  return firestore
-      .collection('shops')
-      .doc(shopId)
-      .collection('projects')
-      .where('customerUid', isEqualTo: currentUid)
-      .orderBy('updatedAt', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) {
-            final raw = doc.data();
-            return Project.fromJson(<String, dynamic>{
-              ...raw,
-              'projectId': doc.id,
-              'createdAt': _normalizeTimestamp(raw['createdAt']),
-              'committedAt': _normalizeTimestamp(raw['committedAt']),
-              'paidAt': _normalizeTimestamp(raw['paidAt']),
-              'deliveredAt': _normalizeTimestamp(raw['deliveredAt']),
-              'closedAt': _normalizeTimestamp(raw['closedAt']),
-              'lastMessageAt': _normalizeTimestamp(raw['lastMessageAt']),
-              'updatedAt': _normalizeTimestamp(raw['updatedAt']),
-            });
-          }).toList());
+  Stream<List<Project>> remoteProjectsStream() {
+    return firestore
+        .collection('shops')
+        .doc(shopId)
+        .collection('projects')
+        .where('customerUid', isEqualTo: currentUid)
+        .orderBy('updatedAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map((doc) {
+              final raw = doc.data();
+              return Project.fromJson(<String, dynamic>{
+                ...raw,
+                'projectId': doc.id,
+                'createdAt': _normalizeTimestamp(raw['createdAt']),
+                'committedAt': _normalizeTimestamp(raw['committedAt']),
+                'paidAt': _normalizeTimestamp(raw['paidAt']),
+                'deliveredAt': _normalizeTimestamp(raw['deliveredAt']),
+                'closedAt': _normalizeTimestamp(raw['closedAt']),
+                'lastMessageAt': _normalizeTimestamp(raw['lastMessageAt']),
+                'updatedAt': _normalizeTimestamp(raw['updatedAt']),
+              });
+            }).toList());
+  }
+
+  if (isLocalDemoPersistenceEnabled(shopId)) {
+    return Stream.fromFuture(loadPersistedLocalDemoOrder(shopId)).asyncExpand(
+      (persisted) {
+        if (persisted != null && persisted.state != ProjectState.draft) {
+          return Stream.value([persisted]);
+        }
+        return remoteProjectsStream();
+      },
+    );
+  }
+
+  return remoteProjectsStream();
 });
 
 /// C3.10 â€” Customer's order list.

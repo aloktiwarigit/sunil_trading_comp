@@ -426,6 +426,16 @@ class _CreateSkuScreenState extends ConsumerState<CreateSkuScreen> {
         return 'ड्रेसिंग टेबल';
       case SkuCategory.sideCabinet:
         return 'साइड कैबिनेट';
+      case SkuCategory.bed:
+        return 'बेड';
+      case SkuCategory.sofa:
+        return 'सोफा';
+      case SkuCategory.storage:
+        return 'स्टोरेज';
+      case SkuCategory.shoeRack:
+        return 'जूता रैक';
+      case SkuCategory.roomSet:
+        return 'रूम सेट';
     }
   }
 

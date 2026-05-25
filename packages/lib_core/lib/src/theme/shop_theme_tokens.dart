@@ -16,13 +16,8 @@
 // Ported faithfully from `_bmad-output/planning-artifacts/frontend-design-
 // bundle/lib_core/theme/shop_theme_tokens.dart` during Phase 2.0 Wave 1.
 //
-// **Sprint 0 / Constraint 15 note:** the Sally-authored Devanagari taglines
-// + shop identity strings in `sunilTradingCompanyDefault` are pending
-// Hindi-native review per PRD I6.11. These are the approved UX Spec v1.1
-// defaults — reviewer can override at Sprint 0 close by writing a new
-// Firestore document. The shop's LITERAL name (`सुनील ट्रेडिंग कंपनी`) and
-// owner name (`सुनील भैया`) are not subject to review — they are the
-// shop's legal identity per Alok's directive.
+// Demo defaults use a fictional furniture-shop identity. Real shops override
+// these values by writing their own `/shops/{shopId}/theme/current` document.
 // =============================================================================
 
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -39,23 +34,23 @@ part 'shop_theme_tokens.g.dart';
 @freezed
 class ShopThemeTokens with _$ShopThemeTokens {
   /// Construct a ShopThemeTokens record. All fields are required — there
-  /// is no partial theme. Defaults for Sunil Trading Company are available
-  /// via [sunilTradingCompanyDefault]; synthetic testing defaults via
+  /// is no partial theme. Defaults for the demo furniture shop are available
+  /// via [demoFurnitureDefault]; synthetic testing defaults via
   /// [syntheticShop0].
   const factory ShopThemeTokens({
     /// Slug — matches the document ID at /shops/{shopId}.
-    /// e.g., "sunil-trading-company"
+    /// e.g., "aarav-living-furniture"
     required String shopId,
 
     /// Devanagari display name — used in app bars, hero, splash.
-    /// e.g., "सुनील ट्रेडिंग कंपनी"
+    /// e.g., "आरव लिविंग फर्नीचर"
     required String brandName,
 
     /// English display name — used when locale toggle is English.
-    /// e.g., "Sunil Trading Company"
+    /// e.g., "Aarav Living Furniture"
     required String brandNameEnglish,
 
-    /// Owner's display name (informal) — e.g., "सुनील भैया".
+    /// Owner/team display name — e.g., "आरव लिविंग टीम".
     /// Used in the Shopkeeper Presence Dock + chat thread sender label.
     required String ownerName,
 
@@ -130,10 +125,10 @@ class ShopThemeTokens with _$ShopThemeTokens {
 
     // ─── Identity ──────────────────────────
 
-    /// City the shop is located in (e.g., "Ayodhya").
+    /// City the shop is located in (e.g., "Jaipur").
     required String city,
 
-    /// Market area / neighborhood (e.g., "Harringtonganj").
+    /// Market area / neighborhood (e.g., "Vaishali Nagar").
     required String marketArea,
 
     /// Year the shop was established.
@@ -175,68 +170,53 @@ class ShopThemeTokens with _$ShopThemeTokens {
   factory ShopThemeTokens.fromJson(Map<String, dynamic> json) =>
       _$ShopThemeTokensFromJson(json);
 
-  // ─── Default tokens for SUNIL TRADING COMPANY (the flagship) ───────
+  // ─── Default tokens for the fictional demo furniture shop ──────────
   //
   // These are the working defaults shipped in the app binary as a
   // fallback. The runtime app fetches the live document from Firestore
   // and overrides these on first successful read.
   //
-  // Per Brief v1.4 §1: "Sunil Trading Company (सुनील ट्रेडिंग कंपनी)
-  // — a real multi-generational almirah shop in Ayodhya's
-  // Harringtonganj market"
-
-  /// Compile-time defaults for the flagship Sunil Trading Company shop.
-  /// Used as fallback when Firestore is unreachable on first launch.
-  ///
-  /// **Sprint 0 / Constraint 15 discipline (Phase 2.0 Option C scope):**
-  /// - `brandName` + `ownerName` are the shop's LEGAL IDENTITY per
-  ///   Alok's directive — Sunil-bhaiya's real shop + real name. Not
-  ///   subject to Hindi-native design review. Already in production
-  ///   via Sprint 1.6 `_BootSplashScreen`.
-  /// - `taglineDevanagari` + `taglineEnglish` intentionally start as
-  ///   EMPTY STRINGS. The Sally-authored tagline from UX Spec v1.1 §5.5
-  ///   lives in the runtime Firestore document at
-  ///   `/shops/sunil-trading-company/theme/current`, NOT here. When
-  ///   Sprint 0 closes (END STATE A or B), the reviewer populates the
-  ///   tagline in the Firestore document. Until then, the customer app
-  ///   renders no tagline on first-launch-offline — an empty Text widget
-  ///   is cleaner than shipping unreviewed design copy.
-  static ShopThemeTokens sunilTradingCompanyDefault() => ShopThemeTokens(
-        shopId: 'sunil-trading-company',
-        brandName: 'सुनील ट्रेडिंग कंपनी', // shop's legal name
-        brandNameEnglish: 'Sunil Trading Company',
-        ownerName: 'सुनील भैया', // shopkeeper's literal first name + honorific
-        taglineDevanagari: '', // populated at runtime post-Sprint-0
-        taglineEnglish: '', // populated at runtime post-Sprint-0
-        primaryColorHex: '#6B3410',
-        primaryDeepColorHex: '#4A2308',
-        secondaryColorHex: '#8B4513',
-        accentColorHex: '#B8860B',
-        accentGlowColorHex: '#D4A547',
-        commitColorHex: '#7B1F1F',
-        backgroundColorHex: '#FAF3E7',
-        surfaceColorHex: '#FFFAF0',
-        textPrimaryColorHex: '#1F1611',
-        textOnPrimaryColorHex: '#FAF3E7',
+  /// Compile-time defaults for the fictional demo furniture shop. Used as
+  /// fallback when Firestore is unreachable on first launch.
+  static ShopThemeTokens demoFurnitureDefault() => ShopThemeTokens(
+        shopId: 'aarav-living-furniture',
+        brandName: 'आरव लिविंग फर्नीचर',
+        brandNameEnglish: 'Aarav Living Furniture',
+        ownerName: 'आरव लिविंग टीम',
+        taglineDevanagari: 'अलमारी से पूरे घर तक',
+        taglineEnglish: 'Rooms styled for modern Indian homes.',
+        primaryColorHex: '#355E56',
+        primaryDeepColorHex: '#1F403A',
+        secondaryColorHex: '#8A6A3E',
+        accentColorHex: '#C69B4A',
+        accentGlowColorHex: '#E7C66D',
+        commitColorHex: '#8E3B46',
+        backgroundColorHex: '#F7F4ED',
+        surfaceColorHex: '#FFFFFF',
+        textPrimaryColorHex: '#171B1A',
+        textOnPrimaryColorHex: '#FFFFFF',
         fontFamilyDevanagariDisplay: 'Tiro Devanagari Hindi',
         fontFamilyDevanagariBody: 'Mukta',
         fontFamilyEnglishDisplay: 'Fraunces',
         fontFamilyEnglishBody: 'EB Garamond',
-        shopkeeperFaceUrl: '', // populated post-onboarding (D4 fallback until)
-        greetingVoiceNoteId: 'vn_greeting_v1',
-        city: 'Ayodhya',
-        marketArea: 'Harringtonganj',
-        establishedYear: 2003,
-        whatsappNumberE164: '+91XXXXXXXXXX', // TBD pending onboarding
-        upiVpa: 'sunil@oksbi', // TBD pending onboarding
-        gstNumber: null, // TBD pending onboarding
-        bankAccountNumber: null, // TBD pending onboarding
+        shopkeeperFaceUrl: '',
+        greetingVoiceNoteId: '',
+        city: 'Jaipur',
+        marketArea: 'Vaishali Nagar',
+        establishedYear: 2016,
+        whatsappNumberE164: '+91XXXXXXXXXX',
+        upiVpa: 'demo@oksbi',
+        gstNumber: null,
+        bankAccountNumber: null,
         bankIfsc: null,
         bankAccountHolderName: null,
         bankBranch: null,
-        version: 1,
-        updatedAt: DateTime(2026, 4, 11),
+        version: 2,
+        updatedAt: DateTime(2026, 5, 24),
       );
+
+  /// Compatibility alias for older tests and call sites.
+  static ShopThemeTokens demoShopDefault() => demoFurnitureDefault();
 
   // ─── Generic fallback for unknown shops ─────────────────────────────
   //
@@ -244,27 +224,27 @@ class ShopThemeTokens with _$ShopThemeTokens {
   // shopId is not a known compile-time tenant.
 
   /// Returns tenant-specific compile-time defaults for known shops;
-  /// generic Yugma Dukaan branding for any unknown shopId.
+  /// generic furniture-shop branding for any unknown shopId.
   static ShopThemeTokens fallbackForShopId(String shopId) {
-    if (shopId == 'sunil-trading-company') return sunilTradingCompanyDefault();
+    if (shopId == 'aarav-living-furniture') return demoFurnitureDefault();
     if (shopId == 'shop_0') return syntheticShop0();
     return ShopThemeTokens(
       shopId: shopId,
-      brandName: 'दुकान',
-      brandNameEnglish: 'Shop',
-      ownerName: 'भैया',
-      taglineDevanagari: '',
-      taglineEnglish: '',
-      primaryColorHex: '#6B3410',
-      primaryDeepColorHex: '#4A2308',
-      secondaryColorHex: '#8B4513',
-      accentColorHex: '#B8860B',
-      accentGlowColorHex: '#D4A547',
-      commitColorHex: '#7B1F1F',
-      backgroundColorHex: '#FAF3E7',
-      surfaceColorHex: '#FFFAF0',
-      textPrimaryColorHex: '#1F1611',
-      textOnPrimaryColorHex: '#FAF3E7',
+      brandName: 'फर्नीचर स्टोर',
+      brandNameEnglish: 'Furniture Store',
+      ownerName: 'दुकान टीम',
+      taglineDevanagari: 'घर के लिए चुना हुआ फर्नीचर',
+      taglineEnglish: 'Curated furniture for your home',
+      primaryColorHex: '#355E56',
+      primaryDeepColorHex: '#1F403A',
+      secondaryColorHex: '#8A6A3E',
+      accentColorHex: '#C69B4A',
+      accentGlowColorHex: '#E7C66D',
+      commitColorHex: '#8E3B46',
+      backgroundColorHex: '#F7F4ED',
+      surfaceColorHex: '#FFFFFF',
+      textPrimaryColorHex: '#171B1A',
+      textOnPrimaryColorHex: '#FFFFFF',
       fontFamilyDevanagariDisplay: 'Tiro Devanagari Hindi',
       fontFamilyDevanagariBody: 'Mukta',
       fontFamilyEnglishDisplay: 'Fraunces',

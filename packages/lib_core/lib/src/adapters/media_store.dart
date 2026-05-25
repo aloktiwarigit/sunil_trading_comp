@@ -69,7 +69,7 @@ class CatalogUploadResult {
   });
 
   /// Backend-specific stable identifier. For Cloudinary: the `public_id`
-  /// (e.g., `shops/sunil-trading-company/catalog/sku_primary/abc123`).
+  /// (e.g., `shops/aarav-living-furniture/catalog/sku_primary/abc123`).
   /// For R2: an equivalent object key.
   final String publicId;
 

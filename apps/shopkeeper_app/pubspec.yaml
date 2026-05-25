@@ -1,5 +1,5 @@
-name: shopkeeper_app
-description: Yugma Dukaan shopkeeper ops app — Sunil Trading Company.
+﻿name: shopkeeper_app
+description: Yugma Dukaan shopkeeper ops app â€” Aarav Living Furniture.
 version: 0.1.0+1
 publish_to: none
 
@@ -13,7 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # Shared core — imports barrel for adapters + infra, but NOT project_patch
+  # Shared core â€” imports barrel for adapters + infra, but NOT project_patch
   # customer variants (enforced by tools/audit_project_patch_imports.sh).
   lib_core:
     path: ../../packages/lib_core
@@ -78,6 +78,7 @@ dependency_overrides:
   # the Element2 API introduced in analyzer 7.x.
   analyzer_plugin: ^0.13.0
   # Pin record to 5.1.2 to prevent pub upgrading to a version whose
-  # platform interface adds startStream — record_linux@0.7.2 (the latest)
+  # platform interface adds startStream â€” record_linux@0.7.2 (the latest)
   # doesn't implement it, causing Dart compile errors even on Android builds.
   record: 5.1.2
+

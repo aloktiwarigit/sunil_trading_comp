@@ -1,17 +1,17 @@
 // =============================================================================
-// project_detail_screen — real button → callback → repo widget test.
+// project_detail_screen â€” real button â†’ callback â†’ repo widget test.
 //
 // Phase 4 G3 (2026-05-01): replaces the predicate-only test from Phase 3 r5
 // with a test that pumps the actual screen, finds the actual button, taps
 // it, and asserts the actual Firestore write that lands. Provider extraction
-// (firestoreProvider, projectRepoProvider — both in lib_core) lets us
+// (firestoreProvider, projectRepoProvider â€” both in lib_core) lets us
 // override firestore with a FakeFirebaseFirestore in the ProviderScope so
 // the screen's stream providers + the typed mark-paid write all see the
 // same fake.
 //
 // What this test proves end-to-end:
 //   1. An awaiting_verification project with paymentMethod=upi renders the
-//      "भुगतान मिला" Mark Paid button (Phase 3 r5 visibility fix).
+//      "à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤®à¤¿à¤²à¤¾" Mark Paid button (Phase 3 r5 visibility fix).
 //   2. Tapping the button triggers the dialog confirm flow.
 //   3. The confirm flow calls applyOperatorMarkPaidPatch under the hood
 //      (the typed transactional path).
@@ -29,13 +29,17 @@ import 'package:lib_core/lib_core.dart';
 import 'package:shopkeeper_app/features/orders/project_detail_screen.dart';
 
 const _shopId = 'test-shop';
+const _markPaidLabel =
+    '\u092d\u0941\u0917\u0924\u093e\u0928 \u092e\u093f\u0932\u093e';
+const _confirmLabel =
+    '\u0939\u093e\u0901, \u091c\u094b\u0921\u093c\u093f\u090f';
 
 /// Mirrors the production theme so widgets that read context.yugmaTheme
 /// (used inside ProjectDetailScreen) can build inside tests.
 ThemeData _testTheme() => ThemeData(
       extensions: <ThemeExtension<dynamic>>[
         YugmaThemeExtension.fromTokens(
-          ShopThemeTokens.sunilTradingCompanyDefault(),
+          ShopThemeTokens.demoShopDefault(),
         ),
       ],
     );
@@ -66,7 +70,7 @@ Future<void> _seedAwaitingVerificationProject(
 
 void main() {
   testWidgets(
-    'awaiting_verification → operator taps भुगतान मिला → repo writes paid',
+    'awaiting_verification â†’ operator taps à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤®à¤¿à¤²à¤¾ â†’ repo writes paid',
     (tester) async {
       final fake = FakeFirebaseFirestore();
       const projectId = 'p-aw-verify';
@@ -91,7 +95,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. Mark Paid button is rendered.
-      final markPaidFinder = find.text('भुगतान मिला');
+      final markPaidFinder = find.text(_markPaidLabel);
       expect(markPaidFinder, findsOneWidget,
           reason: 'awaiting_verification must show Mark Paid');
 
@@ -100,10 +104,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // 3. Confirm in the dialog. The dialog's confirm button uses
-      //    `strings.draftQtyHighConfirm` which resolves to 'हाँ, जोड़िए'.
+      //    `strings.draftQtyHighConfirm` which resolves to 'à¤¹à¤¾à¤, à¤œà¥‹à¤¡à¤¼à¤¿à¤'.
       final confirmFinder = find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.text('हाँ, जोड़िए'),
+        matching: find.text(_confirmLabel),
       );
       expect(confirmFinder, findsOneWidget,
           reason: 'mark-paid dialog must surface a confirm button');

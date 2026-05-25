@@ -32,7 +32,7 @@ class TenantResolver {
   /// Extracts the tenant slug from a yugmalabs.ai subdomain URI.
   ///
   /// Examples:
-  ///   sunil-trading-company.yugmalabs.ai → 'sunil-trading-company'
+  ///   aarav-living-furniture.yugmalabs.ai -> 'aarav-living-furniture'
   ///   shop_0.yugmalabs.ai               → 'shop-0'  (underscore → hyphen)
   ///   example.com                       → null
   ///   (malformed / empty host)          → null

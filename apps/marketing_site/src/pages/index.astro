@@ -1,15 +1,15 @@
 ---
 // =============================================================================
-// Sunil Trading Company — Full Marketing Site
+// Aarav Living Furniture — Demo Marketing Site
 //
 // Design: Workshop Almanac v1.1 / Artisan Industrial
 // "A digital bazaar shopfront — warm, honest, Devanagari-first."
 //
 // Sections:
-//   1. Hero — bhaiya's face, name, tagline, voice, trust badges
+//   1. Hero — brand, tagline, voice, trust badges
 //   2. भरोसा (Trust) — 23 years, GST, market presence
 //   3. Catalog — occasion-tabbed product grid with WhatsApp CTAs
-//   4. About — Sunil-bhaiya's story
+//   4. About — showroom story
 //   5. CTA band — WhatsApp + app
 //   6. Footer — address, hours, links
 //
@@ -21,14 +21,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { fetchShopContent } from '../lib/fetch_shop_content';
 import type { SkuPreview } from '../lib/fetch_shop_content';
 
-const shopId = import.meta.env.SHOP_ID ?? process.env.SHOP_ID ?? 'sunil-trading-company';
+const shopId = import.meta.env.SHOP_ID ?? process.env.SHOP_ID ?? 'aarav-living-furniture';
 const shop = await fetchShopContent(shopId);
 
 const yearsInBusiness = new Date().getFullYear() - shop.establishedYear;
 const whatsappBase = `https://wa.me/${shop.whatsappNumberE164.replace('+', '')}`;
-const whatsappUrl = `${whatsappBase}?text=${encodeURIComponent(`नमस्ते ${shop.ownerName}, मुझे अलमारी देखनी है`)}`;
-// TODO: update to com.yugmadukaan.app before first Play Store upload (pending WS2 decision)
-const appUrl = 'https://play.google.com/store/apps/details?id=com.suniltrading.app';
+const whatsappUrl = `${whatsappBase}?text=${encodeURIComponent(`Hello ${shop.brandNameEnglish}, I want to explore furniture for my home`)}`;
+const appUrl = 'https://play.google.com/store/apps/details?id=ai.yugmalabs.dukaan.customer';
 const hasVoiceNote = shop.greetingVoiceNoteUrl.length > 0;
 const hasFacePhoto = shop.shopkeeperFaceUrl.length > 0;
 const hasCatalog = shop.curatedPreview.length > 0;
@@ -43,18 +42,18 @@ const heroProofs = [
   { value: startingPrice > 0 ? `₹${startingPrice.toLocaleString('en-IN')}` : '₹₹', label: 'से शुरू' },
 ];
 const servicePromises = [
-  { title: 'घर तक डिलीवरी', desc: 'अयोध्या और आसपास डिलीवरी सहायता' },
-  { title: 'फिटिंग सहायता', desc: 'सेटअप, लॉक और शेल्फ़ समझाकर' },
-  { title: 'ब्रांड वारंटी', desc: 'Godrej और भरोसेमंद मॉडल' },
-  { title: 'WhatsApp भाव', desc: 'फ़ोटो भेजिए, तुरंत सही सलाह' },
+  { title: 'Home delivery', desc: 'Local delivery and setup support' },
+  { title: 'Room guidance', desc: 'Wardrobe, bed, sofa and storage advice' },
+  { title: 'Material clarity', desc: 'Wood, laminate, steel and finish options' },
+  { title: 'WhatsApp help', desc: 'Share photos and get showroom guidance' },
 ];
-const catalogChips = ['2 Door', '3 Door', 'Mirror', 'Locker', 'Budget', 'Premium'];
-const skuLabels = ['Best pick', 'Premium', 'Mirror', 'Compact', 'Budget', 'Locker'];
-const skuMeta = ['ब्रांड वारंटी', 'डिलीवरी सहायता', 'स्टॉक पूछिए'];
+const catalogChips = ['Room Sets', 'Wardrobes', 'Beds', 'Sofas', 'Vanity', 'Storage'];
+const skuLabels = ['Showroom edit', 'Premium', 'Room set', 'Compact', 'Storage', 'New arrival'];
+const skuMeta = ['Delivery support', 'Custom sizing', 'Stock guidance'];
 
 // Build WhatsApp URL per SKU
 function skuWhatsApp(skuName: string): string {
-  return `${whatsappBase}?text=${encodeURIComponent(`नमस्ते ${shop.ownerName}, मुझे ${skuName} के बारे में जानना है`)}`;
+  return `${whatsappBase}?text=${encodeURIComponent(`Hello ${shop.brandNameEnglish}, I want to know about ${skuName}`)}`;
 }
 
 function skuLabel(index: number): string {
@@ -79,7 +78,7 @@ const occasions = [
     <div class="hero-content">
       <div class="hero-inner">
         <div class="hero-copy">
-      <!-- Bhaiya's face -->
+      <!-- Showroom face/mark -->
       {hasFacePhoto && (
         <div class="hero-photo-wrap">
           <img
@@ -131,7 +130,7 @@ const occasions = [
             <source src={shop.greetingVoiceNoteUrl} type="audio/mp4" />
           </audio>
           <button class="btn-voice" id="voiceBtn" onclick="toggleVoice()">
-            <span class="voice-wave">🎤</span> {shop.ownerName} की आवाज़ सुनिए
+            <span class="voice-wave">🎤</span> Showroom welcome
           </button>
         </div>
       )}
@@ -140,16 +139,16 @@ const occasions = [
       <div class="hero-ctas">
         <a href={whatsappUrl} class="btn btn-whatsapp hero-cta" target="_blank" rel="noopener">
           <svg class="wa-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-          {shop.ownerName} से बात कीजिए
+          Talk to the showroom
         </a>
         <a href={appUrl} class="btn btn-outline hero-cta hero-cta-app" target="_blank" rel="noopener">
-          दुकान ऐप खोलिए
+          Open the customer app
         </a>
       </div>
         </div>
 
         {heroSku && (
-          <div class="hero-showcase" aria-label="Featured almirah">
+          <div class="hero-showcase" aria-label="Featured furniture">
             <div class="hero-showcase-card">
               {heroSku.thumbnailUrl ? (
                 <img
@@ -163,7 +162,7 @@ const occasions = [
                 />
               ) : (
                 <div class="hero-showcase-placeholder">
-                  <svg class="sku-almirah-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="sku-furniture-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="6" y="4" width="68" height="78" rx="3"/>
                     <line x1="40" y1="4" x2="40" y2="82"/>
                     <line x1="6" y1="26" x2="40" y2="26"/>
@@ -176,12 +175,12 @@ const occasions = [
                 </div>
               )}
               <div class="hero-showcase-body">
-                <span class="hero-showcase-kicker">भैया की पसंद</span>
+                <span class="hero-showcase-kicker">Showroom edit</span>
                 <strong class="hero-showcase-name">{heroSku.nameDevanagari}</strong>
                 <span class="hero-showcase-price">₹{heroSku.priceInr.toLocaleString('en-IN')}</span>
               </div>
             </div>
-            <p class="hero-showcase-note">फ़ोटो, दाम और WhatsApp पूछताछ एक ही जगह</p>
+            <p class="hero-showcase-note">Photos, prices and WhatsApp help in one place</p>
           </div>
         )}
       </div>
@@ -220,8 +219,8 @@ const occasions = [
               <path d="M16 42V31a2 2 0 012-2h12a2 2 0 012 2v11"/>
             </svg>
           </span>
-          <h3 class="trust-title">{yearsInBusiness} साल का अनुभव</h3>
-          <p class="trust-desc">{shop.establishedYear} से हैरिंगटनगंज बाज़ार में — पिता जी के ज़माने से आपकी सेवा में</p>
+          <h3 class="trust-title">{yearsInBusiness} years of showroom experience</h3>
+          <p class="trust-desc">Serving families from {shop.marketArea}, {shop.city} since {shop.establishedYear}.</p>
         </div>
         <div class="trust-card">
           <span class="trust-icon">
@@ -232,8 +231,8 @@ const occasions = [
               <path d="M20 18c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4-4-1.8-4-4z"/>
             </svg>
           </span>
-          <h3 class="trust-title">पूरे परिवार की पसंद</h3>
-          <p class="trust-desc">शादी हो, नया घर हो, या पुरानी अलमारी बदलनी हो — हर ज़रूरत के लिए सही सलाह</p>
+          <h3 class="trust-title">Furniture for every room</h3>
+          <p class="trust-desc">Wedding room sets, new-home packages, wardrobes, beds, sofas and storage in one curated place.</p>
         </div>
         <div class="trust-card">
           <span class="trust-icon">
@@ -242,8 +241,8 @@ const occasions = [
               <path d="M15 23l5 5 13-13"/>
             </svg>
           </span>
-          <h3 class="trust-title">सीधी बात, सही दाम</h3>
-          <p class="trust-desc">कोई छुपी बात नहीं — जो दाम बताएँगे, वही अंतिम। WhatsApp पर भी पूछ सकते हैं</p>
+          <h3 class="trust-title">Clear guidance, clear prices</h3>
+          <p class="trust-desc">Ask about dimensions, finish, stock and delivery before visiting the shop.</p>
         </div>
       </div>
     </div>
@@ -254,14 +253,14 @@ const occasions = [
        ═══════════════════════════════════════════════════════ -->
   <section class="section catalog-section" id="catalog">
     <div class="section-inner">
-      <h2 class="section-title">भैया की पसंद</h2>
-      <p class="section-subtitle">Hand-picked by Sunil-bhaiya for every occasion</p>
+      <h2 class="section-title">Curated Room Edits</h2>
+      <p class="section-subtitle">Aspirational furniture picks for every customer occasion</p>
       <hr class="brass-divider" />
 
       <div class="catalog-toolbar" aria-label="Catalog filters">
         <div class="catalog-count">
           <strong>{shop.curatedPreview.length}</strong>
-          <span>ताज़ा मॉडल चुने गए</span>
+                  <span>curated models selected</span>
         </div>
         <div class="catalog-chips">
           {catalogChips.map((chip) => (
@@ -287,7 +286,7 @@ const occasions = [
                   />
                 ) : (
                   <div class="sku-photo-placeholder">
-                    <svg class="sku-almirah-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="sku-furniture-svg" viewBox="0 0 80 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="6" y="4" width="68" height="78" rx="3"/>
                       <line x1="40" y1="4" x2="40" y2="82"/>
                       <line x1="6" y1="26" x2="40" y2="26"/>
@@ -304,7 +303,7 @@ const occasions = [
                 <h3 class="sku-name">{sku.nameDevanagari}</h3>
                 <p class="sku-name-en">{sku.nameEnglish}</p>
                 <div class="sku-price-row">
-                  <span class="sku-price-label">आज का भाव</span>
+                  <span class="sku-price-label">Showroom price</span>
                   <p class="sku-price">₹{sku.priceInr.toLocaleString('en-IN')}</p>
                 </div>
                 <div class="sku-meta">
@@ -318,7 +317,7 @@ const occasions = [
                   target="_blank"
                   rel="noopener"
                 >
-                  भैया से पूछिए
+                  Ask the showroom
                 </a>
               </div>
             </div>
@@ -327,22 +326,22 @@ const occasions = [
       ) : (
         <div class="catalog-empty">
           <span class="catalog-empty-icon">🗄️</span>
-          <p class="catalog-empty-text">जल्द ही — भैया अपनी पसंद चुन रहे हैं</p>
+          <p class="catalog-empty-text">New showroom edits are being prepared.</p>
         </div>
       )}
 
       <!-- Full catalog CTA -->
       <div class="catalog-cta-wrap">
         <a href={appUrl} class="btn btn-accent catalog-cta" target="_blank" rel="noopener">
-          पूरा कैटलॉग देखिए →
+          Explore the full catalog →
         </a>
-        <p class="catalog-cta-note">ऐप में 50+ अलमारियाँ, सभी की फ़ोटो और दाम</p>
+        <p class="catalog-cta-note">Room sets, wardrobes, beds, sofas, storage and vanity furniture with photos and prices.</p>
       </div>
     </div>
   </section>
 
   <!-- ═══════════════════════════════════════════════════════
-       §4 ABOUT — Sunil-bhaiya's story
+       §4 ABOUT — Showroom story
        ═══════════════════════════════════════════════════════ -->
   <section class="section about-section">
     <div class="section-inner">
@@ -353,15 +352,15 @@ const occasions = [
       <div class="about-content">
         <div class="about-text">
           <p class="about-para">
-            {shop.ownerName} {shop.establishedYear} से {shop.marketArea} में अलमारी बेच रहे हैं।
-            पहले पिता जी के साथ शुरू किया, अब अपने बेटे के साथ मिलकर दुकान चलाते हैं।
+            {shop.brandNameEnglish} is a fictional premium demo showroom for local furniture shops.
+            It shows how a neighbourhood store can present an aspirational catalog without depending on marketplace product photos.
           </p>
           <p class="about-para">
-            गोदरेज, त्रिवेणी, और लोकल — हर बजट और ज़रूरत के हिसाब से अलमारी मिलेगी।
-            भैया की खासियत: सही सलाह और इमानदार दाम। कोई ज़बरदस्ती नहीं, कोई झूठा वादा नहीं।
+            The catalog is wardrobe-first, but it also includes bedroom sets, sofas, storage pieces,
+            dressing tables and compact packages for modern Indian homes.
           </p>
           <p class="about-para about-highlight">
-            "जो ग्राहक एक बार आता है, वो अगली बार भी यहीं आता है" — यही हमारा भरोसा है।
+            "A local shop can feel as polished as a market-leading furniture app."
           </p>
         </div>
         <div class="about-stats">
@@ -387,15 +386,15 @@ const occasions = [
        ═══════════════════════════════════════════════════════ -->
   <section class="cta-band">
     <div class="section-inner cta-band-inner">
-      <h2 class="cta-band-title">अलमारी चाहिए? अभी बात कीजिए</h2>
-      <p class="cta-band-sub">WhatsApp पर मैसेज कीजिए या फ़ोन कीजिए — भैया तुरंत जवाब देंगे</p>
+      <h2 class="cta-band-title">Planning furniture for a room?</h2>
+      <p class="cta-band-sub">Message on WhatsApp or call the showroom team.</p>
       <div class="cta-band-buttons">
         <a href={whatsappUrl} class="btn btn-whatsapp cta-band-btn" target="_blank" rel="noopener">
           <svg class="wa-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-          WhatsApp पर मैसेज कीजिए
+          Message on WhatsApp
         </a>
         <a href={`tel:${shop.whatsappNumberE164}`} class="btn btn-outline cta-band-btn cta-band-phone" target="_blank" rel="noopener">
-          📞 फ़ोन कीजिए
+          Call the showroom
         </a>
       </div>
     </div>
@@ -413,23 +412,23 @@ const occasions = [
 
       <div class="footer-grid">
         <div class="footer-col">
-          <h4 class="footer-col-title">पता</h4>
+          <h4 class="footer-col-title">Address</h4>
           <p class="footer-text">{shop.marketArea}, {shop.city}</p>
-          <a href="https://maps.google.com/?q=Harringtonganj+Ayodhya" target="_blank" rel="noopener" class="footer-link">
-            📍 नक्शा देखिए
+          <a href="https://maps.google.com/?q=Vaishali+Nagar+Jaipur" target="_blank" rel="noopener" class="footer-link">
+            View map
           </a>
         </div>
         <div class="footer-col">
-          <h4 class="footer-col-title">समय</h4>
-          <p class="footer-text">सोमवार–शनिवार</p>
-          <p class="footer-text">सुबह 10 बजे – शाम 8 बजे</p>
-          <p class="footer-text footer-sunday">रविवार बंद</p>
+          <h4 class="footer-col-title">Hours</h4>
+          <p class="footer-text">Monday-Saturday</p>
+          <p class="footer-text">10 AM - 8 PM</p>
+          <p class="footer-text footer-sunday">Sunday by appointment</p>
         </div>
         <div class="footer-col">
-          <h4 class="footer-col-title">संपर्क</h4>
-          <a href={`tel:${shop.whatsappNumberE164}`} class="footer-link">📞 फ़ोन कीजिए</a>
+          <h4 class="footer-col-title">Contact</h4>
+          <a href={`tel:${shop.whatsappNumberE164}`} class="footer-link">Call the showroom</a>
           <a href={whatsappUrl} target="_blank" rel="noopener" class="footer-link">💬 WhatsApp</a>
-          <a href="/visit" class="footer-link">🏪 दुकान आइए</a>
+          <a href="/visit" class="footer-link">Visit the showroom</a>
         </div>
       </div>
 
@@ -1023,7 +1022,7 @@ const occasions = [
     justify-content: center;
   }
 
-  .sku-almirah-svg {
+  .sku-furniture-svg {
     width: 56px;
     height: 68px;
     color: var(--color-primary);

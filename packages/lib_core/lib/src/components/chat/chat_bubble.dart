@@ -7,7 +7,7 @@
 //   - System messages: CENTER, brass thread divider
 //
 // Per P2.4 AC #6:
-//   - Sender labels: "आप" for customer, "सुनील भैया" for shopkeeper
+//   - Sender labels: customer vs shop team
 // Per P2.4 AC #7:
 //   - Message types: text, voice note (inline player), image, system
 //

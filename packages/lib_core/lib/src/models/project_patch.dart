@@ -99,10 +99,10 @@ class ProjectCustomerCancelPatch with _$ProjectCustomerCancelPatch {
 @freezed
 class ProjectCustomerCommitPatch with _$ProjectCustomerCommitPatch {
   const factory ProjectCustomerCommitPatch({
-    /// E.164 phone number from the OTP upgrade (null if OTP was skipped).
+    /// E.164 contact phone number for delivery/order coordination.
     String? customerPhone,
 
-    /// Display name captured during the OTP flow (null if unavailable).
+    /// Display name captured from the signed-in customer profile, if available.
     String? customerDisplayName,
   }) = _ProjectCustomerCommitPatch;
 

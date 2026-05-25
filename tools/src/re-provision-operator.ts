@@ -7,7 +7,7 @@
 //   cd tools && npx ts-node src/re-provision-operator.ts \
 //     --project yugma-dukaan-prod \
 //     --email anshutiwari183@gmail.com \
-//     --shop sunil-trading-company \
+//     --shop aarav-living-furniture \
 //     --role bhaiya
 //
 // What it does:
@@ -24,7 +24,7 @@ import * as admin from 'firebase-admin';
 
 const PROJECT = process.env.FIREBASE_PROJECT || 'yugma-dukaan-prod';
 const EMAIL = process.env.OPERATOR_EMAIL || 'anshutiwari183@gmail.com';
-const SHOP = process.env.SHOP_SLUG || 'sunil-trading-company';
+const SHOP = process.env.SHOP_SLUG || 'aarav-living-furniture';
 const ROLE = (process.env.OPERATOR_ROLE as 'bhaiya' | 'beta' | 'munshi') || 'bhaiya';
 
 admin.initializeApp({ projectId: PROJECT });

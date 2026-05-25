@@ -1,12 +1,12 @@
 // =============================================================================
 // DPDP consent bottom sheet (Phase A5).
 //
-// Hindi consent copy mirrors docs/legal/dpdp-consent-notice-v0.1.md lines
-// 38-59 verbatim. Implementation follows the spec at lines 63-74:
+// Hindi consent copy mirrors the current in-app contact-phone notice.
+// Implementation follows the DPDP consent sheet spec:
 //   - Bottom sheet (NOT full-screen modal)
 //   - Mukta 13sp body, color #666666
 //   - Max 60% of screen height (scrollable)
-//   - Primary CTA "OTP Confirm करें" → returns true (consent granted)
+//   - Primary CTA "सहमत हूं, आगे बढ़ें" → returns true (consent granted)
 //   - Secondary CTA "सिर्फ़ देखें" → returns false (browse-only)
 //
 // Override of spec line 71 ("tap outside = NOT consenting"): the A5 brief
@@ -26,34 +26,31 @@ import 'package:url_launcher/url_launcher.dart';
 /// Current notice version. Bump alongside any change to the visible text;
 /// the version is stored in the consent record so we can re-prompt users
 /// when the notice materially changes.
-const String kDpdpConsentNoticeVersion = 'v0.1';
+const String kDpdpConsentNoticeVersion = 'v0.3';
 
 /// Privacy policy URL displayed in the sheet footer. Hosted on the
 /// marketing site (Part B of the A5 plan creates the page).
 const String kPrivacyPolicyUrl =
-    'https://sunil-trading-company.yugmalabs.ai/privacy';
+    'https://aarav-living-furniture.yugmalabs.ai/privacy';
 
-/// Hindi consent notice — matches docs/legal/dpdp-consent-notice-v0.1.md
-/// lines 40-56 verbatim. Hashed into the consent record so a future audit
-/// can prove which version of the notice the user actually saw.
+/// Hindi consent notice. Hashed into the consent record so a future audit can
+/// prove which version of the notice the user actually saw.
 const String kDpdpConsentNoticeText = '''
 आगे बढ़ने से पहले, यह जानना ज़रूरी है:
 
-जब आप कोई सामान ख़रीदने का फ़ैसला करते हैं, तो Yugma Dukaan आपका फ़ोन नंबर इसलिए माँगता है:
-1. आपकी पहचान verify करने के लिए — एक SMS OTP भेजकर। यह सिर्फ़ यह पक्का करने के लिए है कि आप एक असली इंसान हैं।
-2. दुकानदार से संपर्क के लिए — ताकि वो आपसे delivery की बात कर सकें।
+जब आप कोई फर्नीचर ख़रीदने का फ़ैसला करते हैं, तो आरव लिविंग फर्नीचर आपका फ़ोन नंबर सिर्फ़ दुकान से संपर्क और डिलीवरी की बात के लिए माँगता है।
 
 हम क्या नहीं करते:
 - आपका नंबर किसी विज्ञापन या marketing के लिए इस्तेमाल नहीं होता।
 - आपका नंबर किसी और कंपनी को नहीं दिया जाता — सिर्फ़ आपके दुकानदार को।
-- आपकी UPI/payment जानकारी हम store नहीं करते।
+- आपकी UPI या भुगतान जानकारी हम सेव नहीं करते।
 
 आपके अधिकार:
 - आप कभी भी अपना data delete करवा सकते हैं — data-privacy@yugmalabs.ai पर email करें।
 - आप कभी भी app छोड़कर consent वापस ले सकते हैं।
 - आप पूछ सकते हैं कि हमारे पास आपका कौन सा data है।
 
-"OTP Confirm करें" दबाने से आप ऊपर लिखी बातों से सहमत होते हैं।
+"सहमत हूं, आगे बढ़ें" दबाने से आप ऊपर लिखी बातों से सहमत होते हैं।
 ''';
 
 /// Show the DPDP consent bottom sheet and await the user's choice.
@@ -204,7 +201,7 @@ class _DpdpConsentSheet extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        child: const Text('OTP Confirm करें'),
+                        child: const Text('सहमत हूं, आगे बढ़ें'),
                       ),
                     ),
                     const SizedBox(height: YugmaSpacing.s2),

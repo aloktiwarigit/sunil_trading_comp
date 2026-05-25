@@ -17,12 +17,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'inventory_sku.freezed.dart';
 part 'inventory_sku.g.dart';
 
-/// Category of almirah / wardrobe / storage furniture. Domain-grounded
-/// (NOT generic product categories) — matches the actual product range
-/// of an Ayodhya almirah shop per Brief §7 + Shopkeeper Onboarding
-/// Playbook §2 catalog breakdown.
+/// Category of wardrobe-first furniture plus adjacent room-set items.
 enum SkuCategory {
-  /// Traditional steel almirah (Godrej-style, brass lock).
+  /// Traditional steel almirah.
   @JsonValue('steel_almirah')
   steelAlmirah,
 
@@ -41,11 +38,31 @@ enum SkuCategory {
   /// Side cabinet / night stand (bedroom-set adjacency).
   @JsonValue('side_cabinet')
   sideCabinet,
+
+  /// Bed / cot / divan.
+  @JsonValue('bed')
+  bed,
+
+  /// Sofa / living-room seating.
+  @JsonValue('sofa')
+  sofa,
+
+  /// Storage unit such as chest of drawers, trunk, or utility cabinet.
+  @JsonValue('storage')
+  storage,
+
+  /// Shoe rack / entryway organizer.
+  @JsonValue('shoe_rack')
+  shoeRack,
+
+  /// Bundled room set or furniture package.
+  @JsonValue('room_set')
+  roomSet,
 }
 
 /// Material type. Affects durability claims + price positioning.
 enum SkuMaterial {
-  /// Steel sheet construction — traditional Godrej-style almirah.
+  /// Steel sheet construction — traditional Indian steel almirah.
   @JsonValue('steel')
   steel,
 
@@ -157,7 +174,7 @@ class InventorySku with _$InventorySku {
   bool get hasGoldenHourPhoto => goldenHourPhotoIds.isNotEmpty;
 
   /// True iff the SKU has at least one voice note attached. When false,
-  /// the B1.5 "सुनील भैया is is almirah ke baare mein..." section is
-  /// suppressed rather than rendered with a placeholder.
+  /// the B1.5 voice-note section is suppressed rather than rendered with a
+  /// placeholder.
   bool get hasVoiceNote => voiceNoteIds.isNotEmpty;
 }
