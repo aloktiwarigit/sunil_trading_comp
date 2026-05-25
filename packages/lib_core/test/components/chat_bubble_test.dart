@@ -245,7 +245,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('à¤†à¤ª'), findsOneWidget);
+      expect(find.text(strings.chatSenderYou), findsOneWidget);
 
       // Shopkeeper message
       final bhaiMsg = _textMessage(
@@ -262,7 +262,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('à¤¦à¥à¤•à¤¾à¤¨ à¤Ÿà¥€à¤®'), findsOneWidget);
+      expect(find.text(strings.chatSenderBhaiya), findsOneWidget);
     });
 
     testWidgets('no oxblood commit color in chat bubble (binding rule #7)',
@@ -358,17 +358,16 @@ void main() {
   group('AppStrings new chat keys', () {
     test('Hindi strings have all required chat keys', () {
       const hi = AppStringsHi();
-      expect(hi.myListTitle, 'à¤®à¥‡à¤°à¥€ à¤¸à¥‚à¤šà¥€');
-      expect(
-          hi.addedToList, 'à¤¸à¥‚à¤šà¥€ à¤®à¥‡à¤‚ à¤œà¥‹à¤¡à¤¼à¤¾ à¤—à¤¯à¤¾');
-      expect(hi.chatSenderYou, 'à¤†à¤ª');
-      expect(hi.chatSenderBhaiya, 'à¤¦à¥à¤•à¤¾à¤¨ à¤Ÿà¥€à¤®');
+      expect(hi.myListTitle, 'मेरी सूची');
+      expect(hi.addedToList, 'सूची में जोड़ा गया');
+      expect(hi.chatSenderYou, 'आप');
+      expect(hi.chatSenderBhaiya, 'दुकान टीम');
       expect(
         hi.chatThreadTitleWithOrder('A3F'),
-        'à¤¦à¥à¤•à¤¾à¤¨ à¤¸à¥‡ à¤¬à¤¾à¤¤à¤šà¥€à¤¤ â€” à¤†à¤ªà¤•à¤¾ à¤‘à¤°à¥à¤¡à¤° #A3F',
+        'दुकान से बातचीत — आपका ऑर्डर #A3F',
       );
-      expect(hi.chatSendButton, 'à¤­à¥‡à¤œà¤¿à¤');
-      expect(hi.chatMessagePending, 'à¤­à¥‡à¤œ à¤°à¤¹à¥‡ à¤¹à¥ˆà¤‚...');
+      expect(hi.chatSendButton, 'भेजिए');
+      expect(hi.chatMessagePending, 'भेज रहे हैं...');
     });
 
     test('English strings have all required chat keys', () {
@@ -379,7 +378,7 @@ void main() {
       expect(en.chatSenderBhaiya, 'Shop team');
       expect(
         en.chatThreadTitleWithOrder('A3F'),
-        'Shop chat â€” your order #A3F',
+        'Shop chat — your order #A3F',
       );
       expect(en.chatSendButton, 'Send');
       expect(en.chatMessagePending, 'Sending...');

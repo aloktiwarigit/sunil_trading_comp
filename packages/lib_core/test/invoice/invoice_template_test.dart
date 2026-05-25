@@ -45,7 +45,7 @@ void main() {
   }) {
     return Project(
       projectId: 'ULID01ABCDEFGH',
-      shopId: 'sunil-trading-company',
+      shopId: 'aarav-living-furniture',
       customerId: 'c1',
       customerUid: 'uid-1',
       state: state,
@@ -89,7 +89,7 @@ void main() {
         udhaarLedgerId: udhaarLedgerId,
       ),
       shopTokens: ShopThemeTokens.demoShopDefault(),
-      customerDisplayName: 'à¤¸à¥à¤¨à¥€à¤¤à¤¾ à¤œà¥€',
+      customerDisplayName: 'सुनीता जी',
       udhaarRunningBalance: udhaarBalance,
     );
   }
@@ -149,7 +149,7 @@ void main() {
         'ULID01ABCDEFGH',
         DateTime(2026, 4, 11),
       );
-      expect(name, equals('à¤°à¤¸à¥€à¤¦_CDEFGH_2026-04-11.pdf'));
+      expect(name, equals('रसीद_CDEFGH_2026-04-11.pdf'));
     });
 
     test('short projectId used as-is', () {
@@ -157,7 +157,7 @@ void main() {
         'ABC',
         DateTime(2026, 1, 5),
       );
-      expect(name, equals('à¤°à¤¸à¥€à¤¦_ABC_2026-01-05.pdf'));
+      expect(name, equals('रसीद_ABC_2026-01-05.pdf'));
     });
 
     test('pads single-digit month and day', () {
@@ -173,8 +173,8 @@ void main() {
     test('carries project and shop tokens', () {
       final p = _payload();
       expect(p.project.projectId, isNotEmpty);
-      expect(p.shopTokens.shopId, equals('sunil-trading-company'));
-      expect(p.customerDisplayName, equals('à¤¸à¥à¤¨à¥€à¤¤à¤¾ à¤œà¥€'));
+      expect(p.shopTokens.shopId, equals('aarav-living-furniture'));
+      expect(p.customerDisplayName, equals('सुनीता जी'));
     });
 
     test('udhaar balance is optional', () {

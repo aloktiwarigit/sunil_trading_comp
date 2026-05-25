@@ -29,6 +29,10 @@ import 'package:lib_core/lib_core.dart';
 import 'package:shopkeeper_app/features/orders/project_detail_screen.dart';
 
 const _shopId = 'test-shop';
+const _markPaidLabel =
+    '\u092d\u0941\u0917\u0924\u093e\u0928 \u092e\u093f\u0932\u093e';
+const _confirmLabel =
+    '\u0939\u093e\u0901, \u091c\u094b\u0921\u093c\u093f\u090f';
 
 /// Mirrors the production theme so widgets that read context.yugmaTheme
 /// (used inside ProjectDetailScreen) can build inside tests.
@@ -91,7 +95,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. Mark Paid button is rendered.
-      final markPaidFinder = find.text('à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤®à¤¿à¤²à¤¾');
+      final markPaidFinder = find.text(_markPaidLabel);
       expect(markPaidFinder, findsOneWidget,
           reason: 'awaiting_verification must show Mark Paid');
 
@@ -103,7 +107,7 @@ void main() {
       //    `strings.draftQtyHighConfirm` which resolves to 'à¤¹à¤¾à¤, à¤œà¥‹à¤¡à¤¼à¤¿à¤'.
       final confirmFinder = find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.text('à¤¹à¤¾à¤, à¤œà¥‹à¤¡à¤¼à¤¿à¤'),
+        matching: find.text(_confirmLabel),
       );
       expect(confirmFinder, findsOneWidget,
           reason: 'mark-paid dialog must surface a confirm button');
