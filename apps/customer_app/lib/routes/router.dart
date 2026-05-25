@@ -133,7 +133,9 @@ Future<void> _addSkuToDraft(
   AppStrings strings, {
   bool navigateToDraft = false,
 }) async {
-  final added = await ref.read(draftControllerProvider.notifier).addSku(sku);
+  final added = await ref
+      .read(draftControllerProvider.notifier)
+      .addSku(sku, displayName: _skuDisplayName(sku, strings));
   if (!context.mounted) return;
 
   if (added) {
@@ -146,6 +148,9 @@ Future<void> _addSkuToDraft(
     context.push('/draft');
   }
 }
+
+String _skuDisplayName(InventorySku sku, AppStrings strings) =>
+    strings.localeCode == 'en' ? sku.name : sku.nameDevanagari;
 
 final routerProvider = Provider<GoRouter>((ref) {
   final onboarding = ref.watch(onboardingControllerProvider);
@@ -244,11 +249,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 },
                 onGreetingPlay: () => _playGreetingVoiceNote(innerRef, data),
                 autoPlayGreeting: false,
-                onPresenceVoiceNote: () => _playPresenceOrGreetingVoiceNote(
-                  innerRef,
-                  presence,
-                  data,
-                ),
                 previewShortlists: previews,
                 strings: data.strings,
                 hasGreetingVoiceNote:
@@ -356,11 +356,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ShopkeeperPresenceDock(
-                      onVoiceNote: () => _playPresenceOrGreetingVoiceNote(
-                        shellRef,
-                        presence,
-                        data,
-                      ),
                       strings: data.strings,
                       presenceStatus: presence.status,
                       onMyListTap: () => context.go('/draft'),
@@ -699,7 +694,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                             } else {
                               await innerRef
                                   .read(draftControllerProvider.notifier)
-                                  .addSku(sku);
+                                  .addSku(
+                                    sku,
+                                    displayName:
+                                        _skuDisplayName(sku, data.strings),
+                                  );
                               if (context.mounted) {
                                 context.push('/draft');
                               }

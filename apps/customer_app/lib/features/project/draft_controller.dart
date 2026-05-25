@@ -224,7 +224,7 @@ class DraftController extends AsyncNotifier<DraftState> {
   /// exist yet. Returns true if the item was added (false if already present).
   ///
   /// C3.2 Edge #1: optimistic UI — state updates before Firestore write.
-  Future<bool> addSku(InventorySku sku) async {
+  Future<bool> addSku(InventorySku sku, {String? displayName}) async {
     final current = await _currentOrBuild();
 
     // After a price proposal is accepted the active project is negotiating.
@@ -243,7 +243,7 @@ class DraftController extends AsyncNotifier<DraftState> {
     final newItem = LineItem(
       lineItemId: _generateId(),
       skuId: sku.skuId,
-      skuName: sku.nameDevanagari,
+      skuName: displayName ?? sku.nameDevanagari,
       quantity: 1,
       unitPriceInr: sku.basePrice,
     );

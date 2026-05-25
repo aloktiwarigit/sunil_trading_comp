@@ -324,7 +324,7 @@ class _StubDraftController extends AsyncNotifier<DraftState>
   }
 
   @override
-  Future<bool> addSku(InventorySku sku) async => false;
+  Future<bool> addSku(InventorySku sku, {String? displayName}) async => false;
   @override
   Future<void> removeLineItem(String lineItemId) async {}
   @override

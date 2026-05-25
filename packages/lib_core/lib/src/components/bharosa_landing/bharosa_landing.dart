@@ -48,7 +48,6 @@ class BharosaLanding extends StatefulWidget {
   final void Function(String occasionTag) onShortlistTap;
   final VoidCallback onGreetingPlay;
   final bool autoPlayGreeting;
-  final VoidCallback onPresenceVoiceNote;
   final List<CuratedShortlistPreview> previewShortlists;
   final AppStrings strings;
   final bool hasGreetingVoiceNote;
@@ -75,7 +74,6 @@ class BharosaLanding extends StatefulWidget {
     required this.onShortlistTap,
     required this.onGreetingPlay,
     required this.autoPlayGreeting,
-    required this.onPresenceVoiceNote,
     required this.previewShortlists,
     required this.strings,
     this.hasGreetingVoiceNote = false,
@@ -291,7 +289,6 @@ class _BharosaLandingState extends State<BharosaLanding>
               ),
               // Dock
               ShopkeeperPresenceDock(
-                onVoiceNote: widget.onPresenceVoiceNote,
                 strings: widget.strings,
                 presenceStatus: widget.presenceStatus,
                 onMyListTap: widget.onMyListTap,

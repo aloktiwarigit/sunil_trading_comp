@@ -127,7 +127,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: true,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: false,
@@ -145,7 +144,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: true,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: true,
@@ -171,7 +169,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           currentLocaleCode: 'hi',
@@ -188,7 +185,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsEn(),
           currentLocaleCode: 'en',
@@ -211,7 +207,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [
             CuratedShortlistPreview(
               occasionTag: 'shaadi',
@@ -240,7 +235,6 @@ void main() {
             onShortlistTap: (_) {},
             onGreetingPlay: () {},
             autoPlayGreeting: false,
-            onPresenceVoiceNote: () {},
             previewShortlists: const [
               CuratedShortlistPreview(
                 occasionTag: 'shaadi',
@@ -282,7 +276,6 @@ void main() {
       await t.pumpWidget(_wrap(
         Scaffold(
           body: ShopkeeperPresenceDock(
-            onVoiceNote: () {},
             strings: strings,
           ),
         ),
@@ -301,7 +294,6 @@ void main() {
       await t.pumpWidget(_wrap(
         Scaffold(
           body: ShopkeeperPresenceDock(
-            onVoiceNote: () {},
             strings: strings,
           ),
         ),
@@ -309,6 +301,24 @@ void main() {
 
       expect(find.text(defaults.brandNameEnglish), findsAtLeast(1));
       expect(find.text(strings.presenceStatusAvailable), findsOneWidget);
+    });
+
+    testWidgets('renders labeled nav targets without audio action', (t) async {
+      await t.pumpWidget(_wrap(
+        Scaffold(
+          body: ShopkeeperPresenceDock(
+            strings: const AppStringsEn(),
+            onMyListTap: () {},
+            onOrdersTap: () {},
+            onUdhaarTap: () {},
+          ),
+        ),
+      ));
+
+      expect(find.text('List'), findsOneWidget);
+      expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('Account'), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
     });
   });
 
@@ -324,7 +334,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () => playCalled = true,
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           hasGreetingVoiceNote: true,
@@ -355,7 +364,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
           featuredProducts: [
@@ -379,7 +387,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsEn(),
           currentLocaleCode: 'en',
@@ -403,7 +410,6 @@ void main() {
           onShortlistTap: (_) {},
           onGreetingPlay: () {},
           autoPlayGreeting: false,
-          onPresenceVoiceNote: () {},
           previewShortlists: const [],
           strings: const AppStringsHi(),
         ),
