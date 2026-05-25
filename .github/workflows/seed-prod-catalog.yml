@@ -1,14 +1,13 @@
 # =============================================================================
 # seed-prod-catalog.yml — A6 prod catalog seed (workflow_dispatch only).
 #
-# Copies catalog collections (inventory, curatedShortlists, theme, voiceNotes
-# metadata, golden_hour_photos metadata) from a source env (dev|staging) to
-# yugma-dukaan-prod for a specific shopId.
+# Copies the shop document and catalog collections (inventory,
+# curatedShortlists, theme, golden_hour_photos metadata) from a source env
+# (dev|staging) to yugma-dukaan-prod for a specific shopId.
 #
 # Triggered manually with two confirmation gates:
-#   1. `confirm` input must be the literal string `SEED-PROD`.
-#   2. `--commit` is set inside this workflow only — the script defaults to
-#      dry-run when run anywhere else.
+#   1. `mode` must be dry-run or commit.
+#   2. `confirm` must be `DRY-RUN` for sandbox preview or `SEED-PROD` for commit.
 #
 # Auth: two service-account keys are required because each Firebase project
 # scopes IAM independently (Truth #1, SAD §1):
@@ -29,9 +28,17 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type SEED-PROD to confirm production catalog seed'
+        description: 'Type DRY-RUN for sandbox preview or SEED-PROD for commit'
         required: true
         type: string
+      mode:
+        description: 'Write to prod sandbox or commit to prod shop path'
+        required: true
+        type: choice
+        options:
+          - dry-run
+          - commit
+        default: dry-run
       shop_id:
         description: 'Tenant shopId (e.g. sunil-trading-company)'
         required: true
@@ -57,10 +64,16 @@ jobs:
     environment: production
 
     steps:
-      - name: Validate confirmation
-        if: ${{ github.event.inputs.confirm != 'SEED-PROD' }}
+      - name: Validate dry-run confirmation
+        if: ${{ github.event.inputs.mode == 'dry-run' && github.event.inputs.confirm != 'DRY-RUN' }}
         run: |
-          echo "::error::Confirmation input must be 'SEED-PROD' to proceed"
+          echo "::error::Dry-run confirmation input must be 'DRY-RUN'"
+          exit 1
+
+      - name: Validate commit confirmation
+        if: ${{ github.event.inputs.mode == 'commit' && github.event.inputs.confirm != 'SEED-PROD' }}
+        run: |
+          echo "::error::Commit confirmation input must be 'SEED-PROD'"
           exit 1
 
       - name: Checkout
@@ -119,20 +132,29 @@ jobs:
             exit 1
           fi
 
-      - name: Run seed (commit mode)
+      - name: Run seed
         working-directory: tools
         env:
-          YUGMA_ALLOW_PROD_COMMIT: '1'
           # Pass inputs through env vars — never interpolate untrusted strings
           # directly into shell scripts (shell injection risk).
           SEED_SHOP_ID: ${{ github.event.inputs.shop_id }}
           SEED_SRC_ENV: ${{ github.event.inputs.src_env }}
+          SEED_MODE: ${{ github.event.inputs.mode }}
         run: |
-          npm run seed-prod-catalog -- \
-            --shop-id "$SEED_SHOP_ID" \
-            --src-env "$SEED_SRC_ENV" \
-            --dest-env prod \
-            --commit
+          if [ "$SEED_MODE" = "commit" ]; then
+            export YUGMA_ALLOW_PROD_COMMIT=1
+            npm run seed-prod-catalog -- \
+              --shop-id "$SEED_SHOP_ID" \
+              --src-env "$SEED_SRC_ENV" \
+              --dest-env prod \
+              --commit
+          else
+            npm run seed-prod-catalog -- \
+              --shop-id "$SEED_SHOP_ID" \
+              --src-env "$SEED_SRC_ENV" \
+              --dest-env prod \
+              --dry-run
+          fi
 
       - name: Cleanup credentials
         if: always()

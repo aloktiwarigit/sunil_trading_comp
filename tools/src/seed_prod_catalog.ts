@@ -1,15 +1,16 @@
 // =============================================================================
 // seed_prod_catalog.ts
 //
-// Copies catalog collections from a source Firebase project (dev/staging) to
-// a destination project (staging/prod) for a specific shopId. Used to bring
-// production up to a populated catalog state before pilot launch (A6 gate).
+// Copies the shop document and catalog collections from a source Firebase
+// project (dev/staging) to a destination project (staging/prod) for a specific
+// shopId. Used to bring production up to a populated catalog state before pilot
+// launch (A6 gate).
 //
-// Collections copied (catalog-only — never PII collections):
+// Documents/collections copied (catalog-only; never PII collections):
+//   - /shops/{shopId}   (shop identity/lifecycle doc)
 //   - inventory          (SKU records)
 //   - curatedShortlists  (occasion-keyed picks per ADR-010 enum)
 //   - theme              (per-shop branding doc)
-//   - voiceNotes         (METADATA only — storagePath/durationMs; no audio)
 //   - golden_hour_photos (METADATA only — cloudinaryPublicId; no binary)
 //
 // SAFETY GATES:
@@ -22,9 +23,10 @@
 //   3. On --commit, a synchronous audit row is written to
 //      /system/catalog_seed_log/runs/{seedId}. Read rules already cover
 //      /system/{docId}/{subcollection=**} (firestore.rules SEC006).
-//   4. Doc IDs are preserved; createdAt/updatedAt-class timestamps are
-//      reset to FieldValue.serverTimestamp() on the destination so timing
-//      reflects when prod actually received the row.
+//   4. Catalog doc IDs are preserved; createdAt/updatedAt-class timestamps are
+//      reset to FieldValue.serverTimestamp() so timing reflects when prod
+//      received the row. Shop document lifecycle and live operational state are
+//      destination-owned in commit mode.
 //
 // Auth:
 //   - GOOGLE_APPLICATION_CREDENTIALS_SRC  : path to source-project SA JSON
@@ -351,6 +353,172 @@ interface SeedSummary {
   perCollection: Record<string, { seeded: number; skipped: number }>;
 }
 
+const SHOP_DOC_COPY_FIELDS = new Set([
+  'shopId',
+  'brandName',
+  'brandNameDevanagari',
+  'market',
+  'activeFromDay',
+]);
+
+function sanitizeShopDocument(
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (!SHOP_DOC_COPY_FIELDS.has(k)) continue;
+    out[k] = v;
+  }
+  out.market ??= '';
+  out.activeFromDay ??= data.createdAt;
+  out.shopLifecycle ??= 'active';
+  return out;
+}
+
+function validateShopDocument(
+  data: Record<string, unknown>,
+  shopId: string,
+): void {
+  if (data.shopId !== shopId) {
+    throw new Error(
+      `[shop] ABORT: sanitized shop doc has invalid shopId '${String(data.shopId)}'.`,
+    );
+  }
+  for (const field of ['brandName', 'brandNameDevanagari']) {
+    if (typeof data[field] !== 'string' || data[field] === '') {
+      throw new Error(`[shop] ABORT: sanitized shop doc is missing '${field}'.`);
+    }
+  }
+  if (typeof data.market !== 'string') {
+    throw new Error("[shop] ABORT: sanitized shop doc has invalid 'market'.");
+  }
+  if (!data.activeFromDay) {
+    throw new Error(
+      "[shop] ABORT: sanitized shop doc is missing 'activeFromDay' and source 'createdAt'.",
+    );
+  }
+  const lifecycle = data.shopLifecycle;
+  if (
+    lifecycle !== 'active' &&
+    lifecycle !== 'deactivating' &&
+    lifecycle !== 'purge_scheduled' &&
+    lifecycle !== 'purged'
+  ) {
+    throw new Error(
+      `[shop] ABORT: sanitized shop doc has invalid shopLifecycle '${String(lifecycle)}'.`,
+    );
+  }
+}
+
+async function readShopDocument(
+  srcDb: Firestore,
+  shopId: string,
+): Promise<Record<string, unknown>> {
+  const srcSnap = await srcDb.collection('shops').doc(shopId).get();
+  if (!srcSnap.exists) {
+    throw new Error(
+      `[shop] ABORT: source shop doc /shops/${shopId} does not exist. ` +
+        'Seed or provision the source shop before copying to production.',
+    );
+  }
+
+  const data = srcSnap.data();
+  if (!data) {
+    throw new Error(`[shop] ABORT: source shop doc /shops/${shopId} is empty.`);
+  }
+
+  const sanitized = sanitizeShopDocument(data);
+  validateShopDocument(sanitized, shopId);
+  const decision = shouldSkipDoc(sanitized);
+  if (decision.skip) {
+    throw new Error(
+      `[shop] ABORT: source shop doc failed PII check - ${decision.reason}`,
+    );
+  }
+
+  return stripVoiceNoteRefs(sanitized);
+}
+
+interface DestinationShopState {
+  ownerUid: string;
+  createdAt: unknown;
+  commit: boolean;
+}
+
+async function readDestinationShopState(
+  destDb: Firestore,
+  destBasePath: string,
+  commit: boolean,
+): Promise<DestinationShopState> {
+  const destRef = destDb.doc(destBasePath);
+  const destSnap = await destRef.get();
+  const destData = destSnap.data() ?? {};
+  const ownerUid = destData.ownerUid;
+
+  if (commit) {
+    if (!destSnap.exists) {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} does not exist. ` +
+          'Provision the prod shop and owner operator before running commit mode.',
+      );
+    }
+    if (typeof ownerUid !== 'string' || ownerUid === '') {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} is missing a non-empty ownerUid. ` +
+          'Provision the prod shop before running commit mode.',
+      );
+    }
+    if (destData.shopLifecycle !== 'active') {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} has shopLifecycle ` +
+          `'${String(destData.shopLifecycle)}'. Commit mode only seeds active shops.`,
+      );
+    }
+    const operatorSnap = await destRef.collection('operators').doc(ownerUid).get();
+    if (!operatorSnap.exists) {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath}/operators/${ownerUid} does not exist. ` +
+          'Provision the prod owner operator before running commit mode.',
+      );
+    }
+    return {
+      ownerUid,
+      createdAt: destData.createdAt,
+      commit,
+    };
+  }
+
+  return {
+    ownerUid: typeof ownerUid === 'string' ? ownerUid : '',
+    createdAt: destData.createdAt,
+    commit,
+  };
+}
+
+async function writeShopDocument(
+  destDb: Firestore,
+  destBasePath: string,
+  data: Record<string, unknown>,
+  destState: DestinationShopState,
+): Promise<{ seeded: number; skipped: number }> {
+  const destRef = destDb.doc(destBasePath);
+  const payload: Record<string, unknown> = {
+    ...data,
+    ownerUid: destState.ownerUid,
+    createdAt: destState.createdAt ?? FieldValue.serverTimestamp(),
+  };
+  if (destState.commit) {
+    // Keep destination-owned lifecycle/operational fields, but remove the
+    // provisioner email from the publicly readable shop document.
+    payload.ownerEmail = FieldValue.delete();
+    await destRef.set(payload, { merge: true });
+  } else {
+    await destRef.set(payload);
+  }
+  console.log('[shop] seeded=1 skipped=0');
+  return { seeded: 1, skipped: 0 };
+}
+
 async function copyCollection(
   srcDb: Firestore,
   destDb: Firestore,
@@ -467,12 +635,43 @@ async function main(): Promise<void> {
     perCollection: {},
   };
 
+  const shopDocument = await readShopDocument(srcDb, args.shopId);
+  const destShopState = await readDestinationShopState(
+    destDb,
+    destBasePath,
+    args.commit,
+  );
+
+  let catalogSeeded = 0;
   for (const coll of CATALOG_COLLECTIONS) {
     const result = await copyCollection(srcDb, destDb, args.shopId, coll, destBasePath);
     summary.perCollection[coll] = result;
     summary.totalSeeded += result.seeded;
     summary.totalSkipped += result.skipped;
+    catalogSeeded += result.seeded;
   }
+
+  // Guard: refuse to write the shop doc or audit row if no catalog was seeded.
+  // A zero-doc result most likely means the source shop ID is wrong or the
+  // source catalog is empty — fail loudly before the commit step so the
+  // workflow surface is red, not a silent green no-op.
+  if (catalogSeeded === 0) {
+    throw new Error(
+      `[seed-prod-catalog] ABORT: 0 catalog docs seeded from source shop '${args.shopId}' ` +
+        `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
+        `incorrect. Run in dry-run mode first to verify the source data exists.`,
+    );
+  }
+
+  const shopResult = await writeShopDocument(
+    destDb,
+    destBasePath,
+    shopDocument,
+    destShopState,
+  );
+  summary.perCollection.shop = shopResult;
+  summary.totalSeeded += shopResult.seeded;
+  summary.totalSkipped += shopResult.skipped;
 
   console.log('');
   console.log('[seed-prod-catalog] Summary:');
@@ -481,18 +680,6 @@ async function main(): Promise<void> {
   }
   console.log(`  TOTAL: seeded=${summary.totalSeeded} skipped=${summary.totalSkipped}`);
   console.log('');
-
-  // Guard: refuse to write an audit row if nothing was actually seeded.
-  // A zero-doc result most likely means the source shop ID is wrong or the
-  // source catalog is empty — fail loudly before the commit step so the
-  // workflow surface is red, not a silent green no-op.
-  if (args.commit && summary.totalSeeded === 0) {
-    throw new Error(
-      `[seed-prod-catalog] ABORT: 0 docs seeded from source shop '${args.shopId}' ` +
-        `on ${args.srcEnv}. Source catalog may be empty or the shop ID may be ` +
-        `incorrect. Run in dry-run mode first to verify the source data exists.`,
-    );
-  }
 
   if (args.commit) {
     const seedId = `${Date.now()}_${args.shopId}`;
