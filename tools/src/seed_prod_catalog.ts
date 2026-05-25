@@ -375,6 +375,36 @@ function sanitizeShopDocument(
   return out;
 }
 
+function validateShopDocument(
+  data: Record<string, unknown>,
+  shopId: string,
+): void {
+  if (data.shopId !== shopId) {
+    throw new Error(
+      `[shop] ABORT: sanitized shop doc has invalid shopId '${String(data.shopId)}'.`,
+    );
+  }
+  for (const field of ['brandName', 'brandNameDevanagari', 'market']) {
+    if (typeof data[field] !== 'string' || data[field] === '') {
+      throw new Error(`[shop] ABORT: sanitized shop doc is missing '${field}'.`);
+    }
+  }
+  if (!data.activeFromDay) {
+    throw new Error("[shop] ABORT: sanitized shop doc is missing 'activeFromDay'.");
+  }
+  const lifecycle = data.shopLifecycle;
+  if (
+    lifecycle !== 'active' &&
+    lifecycle !== 'deactivating' &&
+    lifecycle !== 'purge_scheduled' &&
+    lifecycle !== 'purged'
+  ) {
+    throw new Error(
+      `[shop] ABORT: sanitized shop doc has invalid shopLifecycle '${String(lifecycle)}'.`,
+    );
+  }
+}
+
 async function readShopDocument(
   srcDb: Firestore,
   shopId: string,
@@ -393,6 +423,8 @@ async function readShopDocument(
   }
 
   const sanitized = sanitizeShopDocument(data);
+  sanitized.shopLifecycle ??= 'active';
+  validateShopDocument(sanitized, shopId);
   const decision = shouldSkipDoc(sanitized);
   if (decision.skip) {
     throw new Error(
