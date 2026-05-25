@@ -68,7 +68,8 @@ class OpsSignInScreen extends ConsumerWidget {
                 _UnauthorizedBanner(strings: strings),
 
               // Permission revoked message
-              if (authState.valueOrNull?.status == OpsAuthStatus.permissionRevoked)
+              if (authState.valueOrNull?.status ==
+                  OpsAuthStatus.permissionRevoked)
                 _PermissionRevokedBanner(strings: strings),
 
               const SizedBox(height: YugmaSpacing.s8),
@@ -87,7 +88,8 @@ class OpsSignInScreen extends ConsumerWidget {
               // Sign-out escape hatch — visible when stuck in unauthorized or
               // permissionRevoked so the operator can switch Google accounts.
               if (authState.valueOrNull?.status == OpsAuthStatus.unauthorized ||
-                  authState.valueOrNull?.status == OpsAuthStatus.permissionRevoked)
+                  authState.valueOrNull?.status ==
+                      OpsAuthStatus.permissionRevoked)
                 Padding(
                   padding: const EdgeInsets.only(top: YugmaSpacing.s3),
                   child: TextButton(

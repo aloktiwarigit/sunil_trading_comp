@@ -8,6 +8,7 @@
 // =============================================================================
 
 import 'package:customer_app/features/project/draft_controller.dart';
+import 'package:customer_app/features/project/line_item_display_name.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -195,6 +196,7 @@ class DraftListScreen extends ConsumerWidget {
                   item: item,
                   theme: theme,
                   strings: strings,
+                  shopId: draftState.project?.shopId,
                   canEdit: canEditLineItems,
                   onRemove: canEditLineItems
                       ? () {
@@ -359,6 +361,7 @@ class _DraftLineItemTile extends StatelessWidget {
     required this.item,
     required this.theme,
     required this.strings,
+    this.shopId,
     required this.canEdit,
     this.onRemove,
     this.onQuantityChanged,
@@ -367,6 +370,7 @@ class _DraftLineItemTile extends StatelessWidget {
   final LineItem item;
   final YugmaThemeExtension theme;
   final AppStrings strings;
+  final String? shopId;
   final bool canEdit;
   final VoidCallback? onRemove;
   final ValueChanged<int>? onQuantityChanged;
@@ -384,7 +388,7 @@ class _DraftLineItemTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.skuName,
+                  localizedLineItemName(item, strings, shopId: shopId),
                   style: theme.bodyDeva.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: YugmaSpacing.s1),

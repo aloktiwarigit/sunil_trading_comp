@@ -23,6 +23,7 @@ import 'package:customer_app/features/auth/consent_repo.dart';
 import 'package:customer_app/features/auth/dpdp_consent_sheet.dart';
 import 'package:customer_app/features/project/commit_controller.dart';
 import 'package:customer_app/features/project/draft_controller.dart';
+import 'package:customer_app/features/project/line_item_display_name.dart';
 import 'package:customer_app/main.dart';
 
 /// The commit flow screen.
@@ -246,7 +247,11 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            item.skuName,
+                            localizedLineItemName(
+                              item,
+                              widget.strings,
+                              shopId: draftState.project?.shopId,
+                            ),
                             style: theme.bodyDeva
                                 .copyWith(fontWeight: FontWeight.w600),
                           ),
@@ -519,7 +524,14 @@ class _CommitScreenState extends ConsumerState<CommitScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(item.skuName, style: theme.bodyDeva),
+                            child: Text(
+                              localizedLineItemName(
+                                item,
+                                widget.strings,
+                                shopId: project?.shopId,
+                              ),
+                              style: theme.bodyDeva,
+                            ),
                           ),
                           Text(
                             '${item.quantity} × ₹${formatInr(item.effectivePrice)}',

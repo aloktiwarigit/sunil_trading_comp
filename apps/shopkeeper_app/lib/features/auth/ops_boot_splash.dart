@@ -92,8 +92,7 @@ class _OpsBootSplashState extends ConsumerState<OpsBootSplash>
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () =>
-                        ref.invalidate(opsAuthControllerProvider),
+                    onPressed: () => ref.invalidate(opsAuthControllerProvider),
                     child: const Text(
                       'फिर कोशिश कीजिए',
                       style: TextStyle(

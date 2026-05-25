@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:customer_app/features/project/draft_controller.dart';
+import 'package:customer_app/features/project/line_item_display_name.dart';
 import '../../main.dart' show authProviderInstanceProvider;
 import '../onboarding/onboarding_controller.dart';
 import 'invoice_fonts.dart';
@@ -414,7 +415,11 @@ class OrderDetailScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      project.lineItems[i].skuName,
+                      localizedLineItemName(
+                        project.lineItems[i],
+                        strings,
+                        shopId: project.shopId,
+                      ),
                       style: theme.bodyDeva.copyWith(
                         color: theme.shopTextPrimary,
                       ),
