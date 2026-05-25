@@ -1,15 +1,16 @@
 // =============================================================================
 // seed_prod_catalog.ts
 //
-// Copies catalog collections from a source Firebase project (dev/staging) to
-// a destination project (staging/prod) for a specific shopId. Used to bring
-// production up to a populated catalog state before pilot launch (A6 gate).
+// Copies the shop document and catalog collections from a source Firebase
+// project (dev/staging) to a destination project (staging/prod) for a specific
+// shopId. Used to bring production up to a populated catalog state before pilot
+// launch (A6 gate).
 //
-// Collections copied (catalog-only — never PII collections):
+// Documents/collections copied (catalog-only; never PII collections):
+//   - /shops/{shopId}   (shop identity/lifecycle doc)
 //   - inventory          (SKU records)
 //   - curatedShortlists  (occasion-keyed picks per ADR-010 enum)
 //   - theme              (per-shop branding doc)
-//   - voiceNotes         (METADATA only — storagePath/durationMs; no audio)
 //   - golden_hour_photos (METADATA only — cloudinaryPublicId; no binary)
 //
 // SAFETY GATES:
@@ -351,6 +352,38 @@ interface SeedSummary {
   perCollection: Record<string, { seeded: number; skipped: number }>;
 }
 
+async function copyShopDocument(
+  srcDb: Firestore,
+  destDb: Firestore,
+  shopId: string,
+  destBasePath: string,
+): Promise<{ seeded: number; skipped: number }> {
+  const srcSnap = await srcDb.collection('shops').doc(shopId).get();
+  if (!srcSnap.exists) {
+    throw new Error(
+      `[shop] ABORT: source shop doc /shops/${shopId} does not exist. ` +
+        'Seed or provision the source shop before copying to production.',
+    );
+  }
+
+  const data = srcSnap.data();
+  if (!data) {
+    throw new Error(`[shop] ABORT: source shop doc /shops/${shopId} is empty.`);
+  }
+
+  const decision = shouldSkipDoc(data);
+  if (decision.skip) {
+    throw new Error(
+      `[shop] ABORT: source shop doc failed PII check - ${decision.reason}`,
+    );
+  }
+
+  const normalized = normalizeTimestamps(stripVoiceNoteRefs(data));
+  await destDb.doc(destBasePath).set(normalized, { merge: true });
+  console.log('[shop] seeded=1 skipped=0');
+  return { seeded: 1, skipped: 0 };
+}
+
 async function copyCollection(
   srcDb: Firestore,
   destDb: Firestore,
@@ -466,6 +499,16 @@ async function main(): Promise<void> {
     totalSkipped: 0,
     perCollection: {},
   };
+
+  const shopResult = await copyShopDocument(
+    srcDb,
+    destDb,
+    args.shopId,
+    destBasePath,
+  );
+  summary.perCollection.shop = shopResult;
+  summary.totalSeeded += shopResult.seeded;
+  summary.totalSkipped += shopResult.skipped;
 
   for (const coll of CATALOG_COLLECTIONS) {
     const result = await copyCollection(srcDb, destDb, args.shopId, coll, destBasePath);

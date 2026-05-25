@@ -1,7 +1,7 @@
 # Production catalog seed — runbook (A6)
 
-Routine operation: copy catalog collections (inventory, curatedShortlists,
-theme, golden_hour_photos metadata) from a source env
+Routine operation: copy the shop document plus catalog collections
+(inventory, curatedShortlists, theme, golden_hour_photos metadata) from a source env
 (dev or staging) into `yugma-dukaan-prod` for a specific tenant `shopId`.
 
 > **Why this exists.** Production catalog is empty until the product team
@@ -26,8 +26,9 @@ Run this when **all** are true:
 - The source env (`dev` or `staging`) for the named `shopId` has been
   reviewed by Sunil-bhaiya / Sunita-ji and signed off as the catalog they
   want customers to see on Day 1.
-- Dest env is `yugma-dukaan-prod` AND that project currently has zero docs
-  in `/shops/{shopId}/{inventory,curatedShortlists,theme,golden_hour_photos}`,
+- Dest env is `yugma-dukaan-prod` AND that project currently has no
+  `/shops/{shopId}` doc and zero docs in
+  `/shops/{shopId}/{inventory,curatedShortlists,theme,golden_hour_photos}`,
   OR an explicit decision has been logged to overwrite existing prod docs.
 
 Do **not** run this to "fix" an in-flight customer flow. The seed overwrites
@@ -38,8 +39,19 @@ patches, use a per-doc Firestore Console edit instead.
 
 ## Containment — dry-run first, always
 
-Every run starts in dry-run mode. The workflow_dispatch path forces
-`--commit`; for a dry-run preview, use the local CLI path below.
+Every run starts in dry-run mode. Use the workflow dry-run path when local
+service-account files are unavailable; use the local CLI path when you need to
+inspect the sandbox before opening GitHub Actions.
+
+### GitHub dry-run preview
+
+1. Navigate to GitHub -> Actions -> **Seed — production catalog** -> Run workflow.
+2. Inputs:
+   - `mode` = `dry-run`
+   - `confirm` = `DRY-RUN` (literal string)
+   - `shop_id` = e.g. `sunil-trading-company`
+   - `src_env` = `dev` (or `staging`)
+3. Click Run.
 
 ### Local dry-run preview (recommended before every prod run)
 
@@ -93,6 +105,7 @@ After a clean dry-run review, run the workflow:
 
 1. Navigate to GitHub → Actions → **Seed — production catalog** → Run workflow.
 2. Inputs:
+   - `mode` = `commit`
    - `confirm` = `SEED-PROD` (literal string)
    - `shop_id` = e.g. `sunil-trading-company`
    - `src_env` = `dev` (or `staging`)
@@ -100,11 +113,11 @@ After a clean dry-run review, run the workflow:
 
 The workflow:
 
-- Validates `confirm == SEED-PROD`.
+- Validates `mode == commit` and `confirm == SEED-PROD`.
 - Loads `FIREBASE_DEV_SA_KEY` (or `FIREBASE_STAGING_SA_KEY`) and
   `FIREBASE_PRODUCTION_SA_KEY` from repo secrets.
 - Sets `YUGMA_ALLOW_PROD_COMMIT=1` and runs the script with `--commit`.
-- Writes catalog docs to `/shops/{shopId}/...`.
+- Writes the shop doc and catalog docs to `/shops/{shopId}/...`.
 - Writes a synchronous audit row to `/system/catalog_seed_log/runs/{seedId}`
   with `{seedId, shopId, srcEnv, destEnv, docsSeeded, docsSkipped,
   perCollection, seededByUid: 'system_catalog_seeder', seededAt}`.
