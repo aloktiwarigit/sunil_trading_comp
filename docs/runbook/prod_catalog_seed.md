@@ -26,10 +26,13 @@ Run this when **all** are true:
 - The source env (`dev` or `staging`) for the named `shopId` has been
   reviewed by Sunil-bhaiya / Sunita-ji and signed off as the catalog they
   want customers to see on Day 1.
-- Dest env is `yugma-dukaan-prod` AND that project currently has no
-  `/shops/{shopId}` doc and zero docs in
+- For commit mode, dest env is `yugma-dukaan-prod` AND `/shops/{shopId}`
+  has already been created by the shop provisioning flow with a non-empty
+  `ownerUid` plus `/shops/{shopId}/operators/{ownerUid}`.
+- The prod catalog collections are empty at
   `/shops/{shopId}/{inventory,curatedShortlists,theme,golden_hour_photos}`,
-  OR an explicit decision has been logged to overwrite existing prod docs.
+  OR an explicit decision has been logged to overwrite existing prod catalog
+  docs by ID.
 
 Do **not** run this to "fix" an in-flight customer flow. The seed overwrites
 docs by ID; mid-flight customers may see partial state. For corrective
@@ -71,7 +74,9 @@ npm run seed-prod-catalog -- \
 ```
 
 Output goes to `/sandbox/sunil-trading-company/{collection}/...` in
-`yugma-dukaan-prod`. Inspect the sandbox tree in Firebase Console:
+`yugma-dukaan-prod`. Dry-run mode may create `/sandbox/{shopId}`; commit mode
+must never be used to create `/shops/{shopId}`. Inspect the sandbox tree in
+Firebase Console:
 
 ```
 firestore-prod / sandbox / sunil-trading-company / inventory / sku-...
@@ -117,7 +122,9 @@ The workflow:
 - Loads `FIREBASE_DEV_SA_KEY` (or `FIREBASE_STAGING_SA_KEY`) and
   `FIREBASE_PRODUCTION_SA_KEY` from repo secrets.
 - Sets `YUGMA_ALLOW_PROD_COMMIT=1` and runs the script with `--commit`.
-- Writes the shop doc and catalog docs to `/shops/{shopId}/...`.
+- Verifies `/shops/{shopId}` and `/shops/{shopId}/operators/{ownerUid}` already
+  exist from the provisioning flow, then writes the sanitized shop doc and
+  catalog docs to `/shops/{shopId}/...`.
 - Writes a synchronous audit row to `/system/catalog_seed_log/runs/{seedId}`
   with `{seedId, shopId, srcEnv, destEnv, docsSeeded, docsSkipped,
   perCollection, seededByUid: 'system_catalog_seeder', seededAt}`.

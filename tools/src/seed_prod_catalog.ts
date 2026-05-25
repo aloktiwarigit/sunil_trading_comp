@@ -372,6 +372,9 @@ function sanitizeShopDocument(
     if (!SHOP_DOC_COPY_FIELDS.has(k)) continue;
     out[k] = v;
   }
+  out.market ??= '';
+  out.activeFromDay ??= data.createdAt;
+  out.shopLifecycle ??= 'active';
   return out;
 }
 
@@ -384,13 +387,18 @@ function validateShopDocument(
       `[shop] ABORT: sanitized shop doc has invalid shopId '${String(data.shopId)}'.`,
     );
   }
-  for (const field of ['brandName', 'brandNameDevanagari', 'market']) {
+  for (const field of ['brandName', 'brandNameDevanagari']) {
     if (typeof data[field] !== 'string' || data[field] === '') {
       throw new Error(`[shop] ABORT: sanitized shop doc is missing '${field}'.`);
     }
   }
+  if (typeof data.market !== 'string') {
+    throw new Error("[shop] ABORT: sanitized shop doc has invalid 'market'.");
+  }
   if (!data.activeFromDay) {
-    throw new Error("[shop] ABORT: sanitized shop doc is missing 'activeFromDay'.");
+    throw new Error(
+      "[shop] ABORT: sanitized shop doc is missing 'activeFromDay' and source 'createdAt'.",
+    );
   }
   const lifecycle = data.shopLifecycle;
   if (
@@ -423,7 +431,6 @@ async function readShopDocument(
   }
 
   const sanitized = sanitizeShopDocument(data);
-  sanitized.shopLifecycle ??= 'active';
   validateShopDocument(sanitized, shopId);
   const decision = shouldSkipDoc(sanitized);
   if (decision.skip) {
@@ -435,21 +442,65 @@ async function readShopDocument(
   return stripVoiceNoteRefs(sanitized);
 }
 
+interface DestinationShopState {
+  ownerUid: string;
+  createdAt: unknown;
+}
+
+async function readDestinationShopState(
+  destDb: Firestore,
+  destBasePath: string,
+  commit: boolean,
+): Promise<DestinationShopState> {
+  const destRef = destDb.doc(destBasePath);
+  const destSnap = await destRef.get();
+  const destData = destSnap.data() ?? {};
+  const ownerUid = destData.ownerUid;
+
+  if (commit) {
+    if (!destSnap.exists) {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} does not exist. ` +
+          'Provision the prod shop and owner operator before running commit mode.',
+      );
+    }
+    if (typeof ownerUid !== 'string' || ownerUid === '') {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath} is missing a non-empty ownerUid. ` +
+          'Provision the prod shop before running commit mode.',
+      );
+    }
+    const operatorSnap = await destRef.collection('operators').doc(ownerUid).get();
+    if (!operatorSnap.exists) {
+      throw new Error(
+        `[shop] ABORT: destination /${destBasePath}/operators/${ownerUid} does not exist. ` +
+          'Provision the prod owner operator before running commit mode.',
+      );
+    }
+    return {
+      ownerUid,
+      createdAt: destData.createdAt,
+    };
+  }
+
+  return {
+    ownerUid: typeof ownerUid === 'string' ? ownerUid : '',
+    createdAt: destData.createdAt,
+  };
+}
+
 async function writeShopDocument(
   destDb: Firestore,
   destBasePath: string,
   data: Record<string, unknown>,
+  destState: DestinationShopState,
 ): Promise<{ seeded: number; skipped: number }> {
   const destRef = destDb.doc(destBasePath);
-  const destSnap = await destRef.get();
-  const payload = destSnap.exists
-    ? data
-    : {
-        ownerUid: '',
-        createdAt: FieldValue.serverTimestamp(),
-        ...data,
-      };
-  await destRef.set(payload, { merge: true });
+  await destRef.set({
+    ...data,
+    ownerUid: destState.ownerUid,
+    createdAt: destState.createdAt ?? FieldValue.serverTimestamp(),
+  });
   console.log('[shop] seeded=1 skipped=0');
   return { seeded: 1, skipped: 0 };
 }
@@ -571,6 +622,11 @@ async function main(): Promise<void> {
   };
 
   const shopDocument = await readShopDocument(srcDb, args.shopId);
+  const destShopState = await readDestinationShopState(
+    destDb,
+    destBasePath,
+    args.commit,
+  );
 
   let catalogSeeded = 0;
   for (const coll of CATALOG_COLLECTIONS) {
@@ -593,7 +649,12 @@ async function main(): Promise<void> {
     );
   }
 
-  const shopResult = await writeShopDocument(destDb, destBasePath, shopDocument);
+  const shopResult = await writeShopDocument(
+    destDb,
+    destBasePath,
+    shopDocument,
+    destShopState,
+  );
   summary.perCollection.shop = shopResult;
   summary.totalSeeded += shopResult.seeded;
   summary.totalSkipped += shopResult.skipped;
