@@ -1,4 +1,4 @@
-﻿name: shopkeeper_app
+name: shopkeeper_app
 description: Yugma Dukaan shopkeeper ops app â€” Aarav Living Furniture.
 version: 0.1.0+1
 publish_to: none
@@ -45,7 +45,7 @@ dependencies:
   flutter_colorpicker: ^1.0.3
 
   # ---- Audio recording (B1.6 + B1.7 voice notes) ----
-  record: ^5.1.2
+  record: ^7.0.0
   path_provider: ^2.1.5
 
   # ---- Localization ----
