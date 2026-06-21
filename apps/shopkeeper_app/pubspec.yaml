@@ -1,4 +1,4 @@
-﻿name: shopkeeper_app
+name: shopkeeper_app
 description: Yugma Dukaan shopkeeper ops app â€” Aarav Living Furniture.
 version: 0.1.0+1
 publish_to: none
@@ -57,7 +57,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.13
   freezed: ^2.5.7
   json_serializable: ^6.8.0
