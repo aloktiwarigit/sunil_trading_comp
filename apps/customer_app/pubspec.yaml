@@ -37,7 +37,7 @@ dependencies:
   url_launcher: ^6.3.1
 
   # ---- Audio playback (B1.3, B1.7, B1.10, P2.6 — voice notes) ----
-  just_audio: ^0.9.40
+  just_audio: ^0.10.6
   firebase_storage: ^12.3.4
 
   # ---- Invoice sharing (B1.13) ----
