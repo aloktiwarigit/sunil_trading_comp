@@ -9,7 +9,7 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^6.3.3",
+    "astro": "^7.0.6",
     "firebase-admin": "^13.10.0"
   }
 }
