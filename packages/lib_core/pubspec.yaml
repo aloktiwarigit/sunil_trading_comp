@@ -55,7 +55,7 @@ dependencies:
   shimmer: ^3.0.0
 
   # ---- Deep linking (WS1: TenantResolver) ----
-  app_links: ^6.3.4
+  app_links: ^7.2.1
 
   # ---- Persistence (WS1: TenantResolver) ----
   shared_preferences: ^2.3.3
